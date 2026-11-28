@@ -5,7 +5,7 @@ class Article < ApplicationRecord
                 admin: %w[ body author_id created_at updated_at deleted_at ],
                 admin_associations: %w[ author ]
 
-  enum :kind, { news: 0, article: 1, announcement: 2 }, default: :news, validate: true
+  enum :kind, { news: 0, article: 1, announcement: 2, deaths: 3 }, default: :news, validate: true
   # Review of an author's submission, beside published_at (when it goes live). Only an approved
   # article is ever public; authors who can publish directly create approved ones.
   enum :review_status, { pending: 0, approved: 1, rejected: 2 }, default: :approved, validate: true
