@@ -354,3 +354,59 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: Root filesystem below 15% free (Postgres, Prometheus, Loki and Tempo all live there).
+
+  # Notifications rather than problems: they fire when something happened (kind=event routes them to
+  # Slack without a "resolved" message). One message per 5-minute window per rule (and per surface),
+  # with the count at the time it fired; who it was is not in metrics on purpose (no personal data).
+  - orgId: 1
+    name: aghour-events
+    folder: Aghour
+    interval: 1m
+    rules:
+      - uid: aghour-event-registration
+        title: New user registered
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: round(sum(increase(aghour_auth_registrations_total[5m])))
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions: [ { evaluator: { type: gt, params: [ 0 ] } } ]
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: info, kind: event }
+        annotations:
+          summary: '{{ $values.A.Value }} new account(s) registered in the last 5 minutes.'
+
+      # A completed sign-in: password alone (API, or admin without MFA), or the admin's second step.
+      # mfa_required is the halfway point and is not counted.
+      - uid: aghour-event-login
+        title: User logged in
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: round(sum by (surface) (increase(aghour_auth_logins_total{result=~"success|mfa_success|recovery_code_used|mfa_enrolled"}[5m])))
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions: [ { evaluator: { type: gt, params: [ 0 ] } } ]
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: info, kind: event }
+        annotations:
+          summary: '{{ $values.A.Value }} sign-in(s) to the {{ $labels.surface }} in the last 5 minutes.'
