@@ -1,0 +1,7 @@
+# Argo CD, installed by k3s' helm-controller like the observability charts. bin/deploy applies this,
+# then ../apps once the Application CRD exists (README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - argocd.yaml

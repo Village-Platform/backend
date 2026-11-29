@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Deploys the current commit to the single-node k3s server (see deploy/k8s/README.md).
+# Deploys the current commit to the single-node k3s server (see deploy/argocd/README.md).
 #
-#   bin/deploy                 build HEAD on the server, then roll it out
-#   bin/deploy rollback SHA    roll back to an image already on the server
-#   bin/deploy observability   apply deploy/observability only (dashboards, alerts, the stack)
-#   bin/deploy status          pods, the running image and the images kept on the node
+#   bin/deploy                 build HEAD's image on the server, publish it, wait for Argo CD
+#   bin/deploy manifests       publish deploy/ from HEAD with the running image (no build)
+#   bin/deploy rollback SHA    publish an image already on the server, manifests unchanged
+#   bin/deploy status          pods, Argo CD apps, the running image and the images kept on the node
+#
+# Argo CD applies everything; this script never runs `kubectl apply` on the app. "Publish" means a
+# commit to the `production` branch: deploy/k8s (with the image tag) and deploy/observability from HEAD.
+# Argo CD syncs that branch, so it is exactly what is live, and its history is the deploy history.
 #
 # The server is DEPLOY_HOST (e.g. root@1.2.3.4), from the environment or .env. DEPLOY_HOST=local runs
 # on this machine instead of over ssh: that is how the GitHub Actions runner on the node deploys
@@ -21,6 +25,8 @@ fi
 
 APP_DIR=${APP_DIR:-/opt/village-platform}
 DEPLOY_DIR=${DEPLOY_DIR:-/opt/village-deploy}
+DEPLOY_BRANCH=production
+APPS="application/village application/observability"
 
 if [[ "$DEPLOY_HOST" == local ]]; then
   remote() { bash -c "$*"; }
@@ -32,90 +38,167 @@ else
 fi
 step() { printf '\n==> %s\n' "$*"; }
 
-# Points the server's manifests at an image tag and waits for the web pod to pass its probes.
-roll_out() {
-  local sha=$1
-  remote "$CTR images ls -q | grep -q 'village-platform:$sha\$'" ||
-    { echo "Image village-platform:$sha is not on the server." >&2; exit 1; }
+# publish() works in a temporary worktree; remove it however the script ends.
+WORKTREE=
+cleanup() {
+  [[ -n "$WORKTREE" ]] || return 0
+  git worktree remove --force "$WORKTREE" >/dev/null 2>&1 || rm -rf "$WORKTREE"
+  git worktree prune
+  git branch -D "$DEPLOY_BRANCH-new" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+die() { echo "$*" >&2; exit 1; }
 
-  step "Applying manifests with image village-platform:$sha"
-  tar -czf - deploy/k8s | remote "rm -rf $DEPLOY_DIR/deploy/k8s && mkdir -p $DEPLOY_DIR \
-    && tar -xzf - -C $DEPLOY_DIR \
-    && sed -i 's/newTag: .*/newTag: $sha/' $DEPLOY_DIR/deploy/k8s/kustomization.yaml \
-    && kubectl apply -k $DEPLOY_DIR/deploy/k8s"
+image_on_server() { remote "$CTR images ls -q | grep -q 'village-platform:$1\$'"; }
 
-  step "Waiting for the rollout"
-  if ! remote "kubectl -n village rollout status deploy/web --timeout=6m"; then
-    echo "Rollout did not finish. Inspect: kubectl -n village get pods / logs deploy/web" >&2
-    echo "Roll back with: bin/deploy rollback ${PREVIOUS:-<sha>}" >&2
-    exit 1
-  fi
+running_image() {
+  remote "kubectl -n village get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'" | sed 's/.*://'
 }
 
-# Applies the committed deploy/observability. Idempotent, so every deploy runs it: dashboards reload
-# on their own within a minute, alert rules are read only at startup, hence the Grafana restart.
-apply_observability() {
-  step "Applying deploy/observability"
-  local out
-  out=$(git archive --format=tar.gz HEAD deploy/observability | remote "rm -rf $DEPLOY_DIR/deploy/observability \
+require_pushed_head() {
+  # Untracked files are ignored: git archive never ships them anyway.
+  [[ -z "$(git status --porcelain --untracked-files=no)" ]] ||
+    die "Uncommitted changes; commit or stash first (only HEAD gets deployed)."
+  git fetch --quiet origin
+  [[ -n "$(git branch -r --contains HEAD)" ]] ||
+    die "HEAD is not pushed to origin; push it so the deployed code is in shared history."
+}
+
+build_image() {
+  local sha=$1
+  if image_on_server "$sha"; then
+    step "Image village-platform:$sha already on the server, skipping the build"
+    return
+  fi
+  step "Building village-platform:$sha on the server"
+  git archive --format=tar.gz HEAD | remote "rm -rf $APP_DIR && mkdir -p $APP_DIR \
+    && tar -xzf - -C $APP_DIR && cd $APP_DIR \
+    && docker build -f Dockerfile --build-arg APP_REVISION=$sha -t village-platform:$sha . \
+    && docker save village-platform:$sha | $CTR images import -"
+}
+
+# Installs or upgrades Argo CD and its Applications from HEAD. Idempotent, so every deploy runs it.
+ensure_argocd() {
+  step "Applying deploy/argocd"
+  git archive --format=tar.gz HEAD deploy/argocd | remote "rm -rf $DEPLOY_DIR/deploy/argocd \
     && mkdir -p $DEPLOY_DIR && tar -xzf - -C $DEPLOY_DIR \
-    && kubectl apply -k $DEPLOY_DIR/deploy/observability")
-  echo "$out"
-  if grep -q '^configmap/grafana-alerting configured' <<<"$out"; then
+    && kubectl apply -k $DEPLOY_DIR/deploy/argocd/install \
+    && for i in \$(seq 60); do kubectl get crd applications.argoproj.io >/dev/null 2>&1 && break; sleep 5; done \
+    && kubectl wait --for condition=established crd/applications.argoproj.io --timeout=60s >/dev/null \
+    && kubectl apply -k $DEPLOY_DIR/deploy/argocd/apps"
+}
+
+# Commits deploy/ from HEAD (or keeps the branch's manifests with `keep`) and the image tag to the
+# production branch, and pushes it. Sets PUBLISHED (the commit Argo CD must reach) and ALERTS_CHANGED.
+publish() {
+  local tag=$1 mode=${2:-}
+  local src wt base msg
+  src=$(git rev-parse --short HEAD)
+  wt=$(mktemp -d)
+  WORKTREE=$wt
+  git worktree prune
+
+  git fetch --quiet origin "+refs/heads/$DEPLOY_BRANCH:refs/remotes/origin/$DEPLOY_BRANCH" 2>/dev/null || true
+  if base=$(git rev-parse -q --verify "refs/remotes/origin/$DEPLOY_BRANCH"); then
+    git worktree add -q --detach "$wt" "$base"
+  else
+    [[ "$mode" != keep ]] || die "No $DEPLOY_BRANCH branch yet; run a normal deploy first."
+    step "Creating the $DEPLOY_BRANCH branch"
+    git worktree add -q --detach "$wt" HEAD
+    git -C "$wt" checkout -q --orphan "$DEPLOY_BRANCH-new"
+    git -C "$wt" rm -rqf .
+    cat >"$wt/README.md" <<'EOF'
+# production branch
+
+Written only by `bin/deploy` (on main). Argo CD syncs this branch into the cluster, so it is
+exactly what is live. Do not edit or push here by hand: deploy from main, or roll back with
+`bin/deploy rollback SHA` / Actions → Deploy → Run workflow.
+EOF
+  fi
+
+  if [[ "$mode" != keep ]]; then
+    rm -rf "$wt/deploy/k8s" "$wt/deploy/observability"
+    git archive HEAD deploy/k8s deploy/observability | tar -xf - -C "$wt"
+  fi
+  sed -i.bak "s/newTag: .*/newTag: $tag/" "$wt/deploy/k8s/kustomization.yaml"
+  rm -f "$wt/deploy/k8s/kustomization.yaml.bak"
+
+  git -C "$wt" add -A .
+  ALERTS_CHANGED=$(git -C "$wt" diff --cached --name-only -- deploy/observability/grafana-alerting | head -1)
+  if git -C "$wt" diff --cached --quiet; then
+    step "$DEPLOY_BRANCH branch already has image $tag and these manifests"
+  else
+    if [[ "$mode" == keep ]]; then msg="Roll back to $tag"; else msg="Deploy $tag from $src: $(git log -1 --format=%s)"; fi
+    local ident=()
+    git config user.email >/dev/null ||
+      ident=(-c "user.name=github-actions[bot]" -c "user.email=41898282+github-actions[bot]@users.noreply.github.com")
+    git -C "$wt" ${ident[@]+"${ident[@]}"} commit -q -m "$msg"
+    step "Pushing $DEPLOY_BRANCH: $msg"
+    git -C "$wt" push -q origin "HEAD:refs/heads/$DEPLOY_BRANCH"
+  fi
+  PUBLISHED=$(git -C "$wt" rev-parse HEAD)
+}
+
+# Asks Argo CD to look now instead of at its next poll, then waits until it has applied PUBLISHED
+# and the web Deployment has rolled out.
+sync_and_wait() {
+  step "Waiting for Argo CD to sync ${PUBLISHED:0:7}"
+  remote "kubectl -n argocd annotate $APPS argocd.argoproj.io/refresh=normal --overwrite >/dev/null \
+    && kubectl -n argocd wait $APPS --for=jsonpath='{.status.sync.revision}'=$PUBLISHED --timeout=10m \
+    && kubectl -n argocd wait $APPS --for=jsonpath='{.status.sync.status}'=Synced --timeout=5m" ||
+    die "Argo CD did not sync. Inspect: kubectl -n argocd get applications, or the Argo CD UI."
+
+  if ! remote "kubectl -n village rollout status deploy/web --timeout=6m"; then
+    echo "Rollout did not finish. Inspect: kubectl -n village get pods / logs deploy/web" >&2
+    die "Roll back with: bin/deploy rollback ${PREVIOUS:-<sha>}"
+  fi
+
+  # Grafana reads alert rules only at startup; dashboards reload on their own.
+  if [[ -n "${ALERTS_CHANGED:-}" ]]; then
     step "Alert rules changed, restarting Grafana"
     remote "kubectl -n observability rollout restart deploy/grafana \
       && kubectl -n observability rollout status deploy/grafana --timeout=3m"
   fi
 }
 
-running_image() {
-  remote "kubectl -n village get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'" | sed 's/.*://'
-}
-
 deploy() {
-  # Untracked files are ignored: git archive never ships them anyway.
-  if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
-    echo "Uncommitted changes; commit or stash first (only HEAD gets deployed)." >&2
-    exit 1
-  fi
-  git fetch --quiet origin
-  if [[ -z "$(git branch -r --contains HEAD)" ]]; then
-    echo "HEAD is not pushed to origin; push it so the deployed code is in shared history." >&2
-    exit 1
-  fi
-
+  require_pushed_head
   local sha
   sha=$(git rev-parse --short HEAD)
   PREVIOUS=$(running_image)
   echo "Deploying $sha ($(git log -1 --format=%s)) to $DEPLOY_HOST, replacing $PREVIOUS"
-
-  if remote "$CTR images ls -q | grep -q 'village-platform:$sha\$'"; then
-    step "Image village-platform:$sha already on the server, skipping the build"
-  else
-    step "Building village-platform:$sha on the server"
-    git archive --format=tar.gz HEAD | remote "rm -rf $APP_DIR && mkdir -p $APP_DIR \
-      && tar -xzf - -C $APP_DIR && cd $APP_DIR \
-      && docker build -f Dockerfile --build-arg APP_REVISION=$sha -t village-platform:$sha . \
-      && docker save village-platform:$sha | $CTR images import -"
-  fi
-
-  roll_out "$sha"
-  apply_observability
+  build_image "$sha"
+  publish "$sha"
+  ensure_argocd
+  sync_and_wait
   step "Deployed $sha. Roll back with: bin/deploy rollback $PREVIOUS"
+}
+
+manifests() {
+  require_pushed_head
+  PREVIOUS=$(running_image)
+  echo "Publishing deploy/ from $(git rev-parse --short HEAD) with the running image $PREVIOUS"
+  publish "$PREVIOUS"
+  ensure_argocd
+  sync_and_wait
+  step "Manifests deployed, image unchanged ($PREVIOUS)"
 }
 
 case "${1:-deploy}" in
   deploy) deploy ;;
+  manifests | observability) manifests ;;
   rollback)
     sha=${2:?usage: bin/deploy rollback SHA}
+    image_on_server "$sha" || die "Image village-platform:$sha is not on the server."
     PREVIOUS=$(running_image)
-    roll_out "$sha"
-    step "Rolled back to $sha"
+    publish "$sha" keep
+    sync_and_wait
+    step "Rolled back to $sha (was $PREVIOUS)"
     ;;
-  observability) apply_observability ;;
   status)
-    remote "kubectl -n village get pods; echo; echo running: \$(kubectl -n village get deploy web \
-      -o jsonpath='{.spec.template.spec.containers[0].image}'); echo; $CTR images ls -q | grep village-platform"
+    remote "kubectl -n village get pods; echo; kubectl -n argocd get applications 2>/dev/null; echo; \
+      echo running: \$(kubectl -n village get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'); \
+      echo; $CTR images ls -q | grep village-platform"
     ;;
-  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

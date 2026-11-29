@@ -37,30 +37,23 @@ them makes the stored TOTP secrets unreadable.
 
 **Merging to `main` deploys it:** a self-hosted GitHub Actions runner on the node long-polls GitHub
 and runs `bin/deploy` locally (`.github/workflows/deploy.yml`, setup and security in
-[`deploy/runner/README.md`](../runner/README.md)). Roll back from Actions → Deploy → Run workflow.
+[`deploy/runner/README.md`](../runner/README.md)). That builds the image and commits the release to
+the `production` branch, which Argo CD applies ([`deploy/argocd/README.md`](../argocd/README.md)).
+Roll back from Actions → Deploy → Run workflow. Do not `kubectl apply` or `kubectl edit` these
+resources: Argo CD reverts it.
 
 By hand from the LAN (the fallback, same script): set `DEPLOY_HOST=root@<server ip>` in `.env`,
 commit and push, then:
 
 ```bash
-make deploy                    # bin/deploy: build HEAD on the server, apply, wait for the rollout
-make deploy-status             # pods, running image, images kept on the node
+make deploy                    # bin/deploy: build HEAD on the server, publish, wait for Argo CD
+make deploy-status             # pods, Argo CD apps, running image, images kept on the node
 make rollback SHA=<short sha>  # any image still listed by deploy-status
 ```
 
 `bin/deploy` refuses uncommitted or unpushed changes (it ships `git archive HEAD`), skips the build when
-the image is already on the node, and only changes `newTag` in the server's copy of the manifests, so
-`kustomization.yaml` in the repo does not track what is live. What it runs, by hand:
-
-```bash
-SHA=$(git rev-parse --short HEAD)
-git archive --format=tar.gz HEAD | ssh root@HOST "rm -rf /opt/village-platform && mkdir -p /opt/village-platform \
-  && tar -xzf - -C /opt/village-platform && cd /opt/village-platform \
-  && docker build -f Dockerfile --build-arg APP_REVISION=$SHA -t village-platform:$SHA . \
-  && docker save village-platform:$SHA | k3s ctr images import -"
-# bump images[].newTag in kustomization.yaml to $SHA, copy deploy/k8s to the server, then:
-ssh root@HOST "kubectl apply -k /opt/village-deploy/deploy/k8s && kubectl -n village rollout status deploy/web"
-```
+the image is already on the node, and writes `newTag` only on the `production` branch, so
+`kustomization.yaml` on main does not track what is live: `git show origin/production:deploy/k8s/kustomization.yaml` does.
 
 ## Useful commands
 

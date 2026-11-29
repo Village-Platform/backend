@@ -101,11 +101,11 @@ To import a dashboard into another Grafana: **Dashboards → New → Import**, u
 ## Change
 
 - **A dashboard.** Edit the JSON in `dashboards/`, or edit in a scratch Grafana and paste the exported
-  JSON over the file, keeping `uid` and the `${datasource}` variable. Then `kubectl apply -k`; Grafana
-  picks the file up within a minute. Provisioned dashboards are read-only in the UI on purpose: git is
+  JSON over the file, keeping `uid` and the `${datasource}` variable. Merge it: the deploy publishes it
+  and Argo CD applies it (`deploy/argocd/README.md`); Grafana picks the file up within a minute. Provisioned dashboards are read-only in the UI on purpose: git is
   the source of truth.
-- **An alert.** `grafana-alerting/rules.yaml`, then apply and restart Grafana
-  (`kubectl -n observability rollout restart deploy/grafana`).
+- **An alert.** `grafana-alerting/rules.yaml`, then merge. `bin/deploy` restarts Grafana when these
+  files changed, since Grafana reads alert rules only at startup.
 - **A metric.** Declare it in `Observability::Metrics::DEFINITIONS` (`lib/observability/metrics.rb`)
   with the attribute keys it may carry, and record it with `Observability::Metrics.increment/record`.
   Attribute values must come from a closed set; an undeclared key raises in development and test.
