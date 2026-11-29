@@ -195,6 +195,11 @@ These are easy to break from a single file and are covered by request specs:
   `subscribe`/`unsubscribe` to the topicSubscriptions REST API before then. Specs get `FakeFcm`
   automatically (`spec/support/fake_fcm.rb`); nothing in the suite reaches the network. No
   `FCM_SERVICE_ACCOUNT_JSON` = logged no-op.
+- **Sign-ups and sign-ins post to Slack #activity** through `SlackActivity` (`SLACK_ACTIVITY_WEBHOOK_URL`,
+  off when unset): controllers call `SlackActivity.registered` / `.signed_in` after the save and
+  `SlackActivityJob` does the HTTP, so Slack can never break a sign-in. Only completed sign-ins count
+  (the admin's MFA step, not the password before it). Messages carry name, role and the phone's last
+  four digits only, and escape `<>&` so a name cannot ping the channel.
 - **Payment screenshots are never public.** Controllers authorize first, then redirect to a URL that
   expires in 5 minutes (`ScreenshotRedirect`). Max 4MB, PNG/JPEG/WEBP.
 - **Payment account numbers live in ENV** (`INSTAPAY_ADDRESS`, `VODAFONE_CASH_NUMBER`), surfaced by
