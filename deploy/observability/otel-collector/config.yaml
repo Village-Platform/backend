@@ -2,7 +2,7 @@
 # (hashed name, so a change rolls the DaemonSet).
 #   app --OTLP/HTTP:4318--> metrics -> :8889/metrics (scraped by Prometheus)
 #                           traces  -> Tempo
-#   /var/log/pods/village_web-* -> logs -> Loki (native OTLP)
+#   /var/log/pods/{village,observability,argocd}_* -> logs -> Loki (native OTLP)
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -12,25 +12,38 @@ receivers:
     protocols:
       http:
         endpoint: 0.0.0.0:4318
-  # Rails logs of the web pods only; start_at end, so a collector restart skips rather than
-  # replays (no offset storage on purpose: logs here are a convenience, not an audit trail).
+  # Every container in our namespaces: the app (web, Postgres, the reminders CronJob), the
+  # observability stack and Argo CD. start_at end, so a collector restart skips rather than replays
+  # (no offset storage on purpose: logs here are a convenience, not an audit trail).
   filelog:
-    include: [ /var/log/pods/village_web-*/web/*.log ]
+    include:
+      - /var/log/pods/village_*/*/*.log
+      - /var/log/pods/observability_*/*/*.log
+      - /var/log/pods/argocd_*/*/*.log
     start_at: end
-    include_file_path: false
+    # The container operator reads namespace, pod and container from the path, into resource
+    # attributes that Loki indexes (k8s_namespace_name, k8s_pod_name, k8s_container_name).
+    include_file_path: true
     operators:
       - type: container
+      # Rails (config/environments/production.rb) starts each line with its severity. Other
+      # containers are left alone: Loki guesses their level from the text (detected_level).
       - type: regex_parser
-        regex: '(?P<severity>DEBUG|INFO|WARN|ERROR|FATAL)'
+        if: 'attributes["log.file.path"] matches "^/var/log/pods/village_web-[^/]+/web/"'
+        regex: '^(?P<severity>DEBUG|INFO|WARN|ERROR|FATAL|UNKNOWN) '
         on_error: send_quiet
         severity:
           parse_from: attributes.severity
       - type: regex_parser
+        if: 'attributes["log.file.path"] matches "^/var/log/pods/village_web-[^/]+/web/"'
         regex: 'trace=(?P<trace_id>[0-9a-f]{32})'
         on_error: send_quiet
       - type: trace_parser
+        if: 'attributes.trace_id != nil'
         trace_id:
           parse_from: attributes.trace_id
+      - type: remove
+        field: attributes["log.file.path"]
 
 processors:
   memory_limiter:
@@ -38,10 +51,14 @@ processors:
     limit_mib: 160
     spike_limit_mib: 40
   batch: {}
-  # File logs carry no service.name; give them the app's, so Loki's service_name matches the traces.
-  resource/app-logs:
-    attributes:
-      - { key: service.name, value: aghour-api, action: upsert }
+  # File logs carry no service.name. The web container gets the app's, so Loki's service_name
+  # matches the traces; every other container is named after itself (postgres, grafana, …).
+  transform/service-name:
+    log_statements:
+      - context: resource
+        statements:
+          - set(attributes["service.name"], "aghour-api") where attributes["k8s.namespace.name"] == "village" and attributes["k8s.container.name"] == "web"
+          - set(attributes["service.name"], attributes["k8s.container.name"]) where attributes["service.name"] == nil
 
 exporters:
   # Resource attributes stay out of the labels (pids and instance ids would mint new series on
@@ -74,5 +91,5 @@ service:
       exporters: [ otlphttp/tempo ]
     logs:
       receivers: [ filelog ]
-      processors: [ memory_limiter, resource/app-logs, batch ]
+      processors: [ memory_limiter, transform/service-name, batch ]
       exporters: [ otlphttp/loki ]

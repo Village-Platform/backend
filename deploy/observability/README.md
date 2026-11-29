@@ -12,6 +12,7 @@ Metrics, traces, logs, dashboards and alerts for the API on the single-node k3s 
                                      │ Prometheus also scrapes Traefik, kubelet,      │
                                      │ node-exporter, kube-state-metrics, postgres-exp│
                                      └───────────────────────────────────────────────┘
+ Logs: every container in village, observability and argocd (/var/log/pods) → collector → Loki.
  Outside the node: uptime probe on /up, healthchecks.io pinged by the reminders CronJob.
 ```
 
@@ -21,7 +22,7 @@ Metrics, traces, logs, dashboards and alerts for the API on the single-node k3s 
 | Prometheus + node-exporter + kube-state-metrics | `prometheus.yaml` (HelmChart) | ~560Mi / ~2.1Gi | 15 days, ≤ 4GB |
 | Grafana | `grafana.yaml` (HelmChart) | 256Mi / 1Gi | dashboards and alerts come from git |
 | Tempo | `tempo.yaml` (HelmChart) | 256Mi / 1Gi | 72 hours |
-| Loki | `loki.yaml` (HelmChart) | 256Mi / 1Gi | 7 days |
+| Loki | `loki.yaml` (HelmChart) | 256Mi / 1Gi | 30 days |
 | postgres-exporter | `postgres-exporter.yaml` | 24Mi / 64Mi | — |
 
 **Capacity.** That's ~1.5Gi requested and ~5.5Gi in limits on top of k3s, the app and Postgres, sized
@@ -91,9 +92,16 @@ Dashboards are in the **Aghour** folder:
   payment method, logins and sign-ups, notifications, the daily reminders job.
 - **Aghour · Runtime & Infra**: Puma threads, DB pool, Ruby memory and GC; pods; node; Postgres;
   the collector itself and Prometheus' series count.
+- **Aghour · Logs**: log volume by level and by service, errors and warnings, and all lines, with
+  Namespace / Service filters and a regex search box.
 
-Traces: **Explore → Tempo**, or from a Loki log line through its `trace_id`. Logs: **Explore → Loki**,
-`{service_name="aghour-api"}`.
+Traces: **Explore → Tempo**, or from a Loki log line through its `trace_id`. Logs: **Aghour · Logs**,
+or **Explore → Loki**. Labels: `service_name` (`aghour-api` for Rails, else the container name),
+`k8s_namespace_name`, `k8s_pod_name`, `k8s_container_name`; filter levels with
+`| detected_level="error"`. Rails writes its severity first on each line
+(`config/environments/production.rb`), so its levels are exact; other containers' are Loki's guess.
+Kept 30 days. Traefik access logs are not collected (Traefik is k3s-managed in `kube-system`, with
+access logging off); its metrics cover request counts.
 
 To import a dashboard into another Grafana: **Dashboards → New → Import**, upload the JSON from
 `dashboards/` and pick a Prometheus datasource in the `datasource` variable.
