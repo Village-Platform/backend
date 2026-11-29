@@ -33,6 +33,9 @@ merge to main
   a bad commit cannot delete Postgres or a chart with its volume. Delete such resources by hand
   (or with the UI's Sync → Prune) after checking.
 - Secrets (`village-env`, `grafana-admin`, …) are not in git and Argo CD never touches them.
+- The collector's ConfigMap has a hashed name, so each config change leaves the previous one
+  behind. It is annotated `IgnoreExtraneous`, so leftovers do not hold `observability` OutOfSync;
+  delete old `otel-collector-*` ConfigMaps by hand now and then.
 - Alert rules: Grafana reads them only at startup. `bin/deploy` restarts it when
   `deploy/observability/grafana-alerting/` changed; a manual sync from the UI does not.
 
