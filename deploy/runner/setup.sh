@@ -4,9 +4,21 @@
 #
 #   sudo bash setup.sh
 #
-# It prompts for a registration token: GitHub → repo Settings → Actions → Runners → New self-hosted
-# runner (valid for one hour). Re-running is safe; it skips what is already in place.
+# It needs a registration token only when it registers: GitHub → repo Settings → Actions → Runners →
+# New self-hosted runner (valid for one hour; used once, then the runner has its own key). It prompts,
+# or reads RUNNER_TOKEN. Re-running is safe: it skips what is in place, and registers again by itself
+# when GitHub has deleted the runner (offline for 14 days, or removed in Settings).
+#
+#   sudo bash setup.sh                 install, or repair
+#   sudo bash setup.sh --reregister    drop the current registration and register anew
 set -euo pipefail
+
+REREGISTER=0
+case "${1:-}" in
+  "") ;;
+  --reregister) REREGISTER=1 ;;
+  *) echo "usage: sudo bash setup.sh [--reregister]" >&2; exit 1 ;;
+esac
 
 REPO_URL=https://github.com/Village-Platform/backend
 RUNNER_USER=github-runner
@@ -18,7 +30,7 @@ say() { printf '\n==> %s\n' "$*"; }
 die() { echo "error: $*" >&2; exit 1; }
 
 [[ $EUID -eq 0 ]] || die "run as root"
-for cmd in docker k3s kubectl git curl python3 tar sha256sum visudo; do
+for cmd in docker k3s kubectl git curl python3 tar sha256sum visudo journalctl; do
   command -v "$cmd" >/dev/null || die "$cmd not found"
 done
 K3S_BIN=$(command -v k3s)
@@ -41,9 +53,14 @@ visudo -cf "$sudoers" >/dev/null || die "generated sudoers file is invalid"
 install -m 440 "$sudoers" /etc/sudoers.d/github-runner
 rm -f "$sudoers"
 
-if [[ -f "$RUNNER_DIR/.runner" ]]; then
-  say "Runner already registered ($RUNNER_DIR), skipping download and registration"
-else
+# GitHub deletes a runner that has not connected for 14 days (or someone removes it from the Runners
+# page); it then logs this and never picks up a job again. Its credentials are useless from then on.
+registration_deleted() {
+  journalctl -u 'actions.runner.*' -o cat --no-pager 2>/dev/null |
+    grep -iE 'registration has been deleted|Listening for Jobs' | tail -1 | grep -qi 'deleted'
+}
+
+if [[ ! -x "$RUNNER_DIR/config.sh" ]]; then
   case "$(uname -m)" in
     x86_64) arch=x64 ;;
     aarch64 | arm64) arch=arm64 ;;
@@ -70,14 +87,40 @@ print(r["tag_name"].lstrip("v"), m.group(1) if m else "")
   rm -rf "$tmp"
   "$RUNNER_DIR/bin/installdependencies.sh" >/dev/null
 
+fi
+
+if [[ -f "$RUNNER_DIR/.runner" ]]; then
+  if [[ "$REREGISTER" == 1 ]]; then
+    reason="--reregister"
+  elif registration_deleted; then
+    reason="GitHub deleted this runner's registration"
+  else
+    reason=
+  fi
+  if [[ -z "$reason" ]]; then
+    say "Runner already registered ($RUNNER_DIR), keeping it (--reregister forces a new registration)"
+  else
+    say "Re-registering: $reason"
+    (cd "$RUNNER_DIR" && { ./svc.sh stop || true; ./svc.sh uninstall || true; })
+    # config.sh remove needs the registration to still exist on GitHub; dropping the local files is
+    # GitHub's documented reset. --replace below takes over the name if GitHub still lists it.
+    rm -f "$RUNNER_DIR/.runner" "$RUNNER_DIR/.credentials" "$RUNNER_DIR/.credentials_rsaparams" "$RUNNER_DIR/.service"
+  fi
+fi
+
+if [[ ! -f "$RUNNER_DIR/.runner" ]]; then
   say "Registering with $REPO_URL (label $RUNNER_LABELS)"
-  read -rsp "Registration token: " token
-  echo
+  # From the environment (sudo RUNNER_TOKEN=… bash setup.sh) or a prompt, never the command line.
+  token=${RUNNER_TOKEN:-}
+  if [[ -z "$token" ]]; then
+    read -rsp "Registration token: " token
+    echo
+  fi
   [[ -n "$token" ]] || die "empty token"
   # --disableupdate is not used: GitHub stops queueing jobs for runners that fall too far behind.
   sudo -u "$RUNNER_USER" -H bash -c 'cd "$1" && ./config.sh --unattended --url "$2" --token "$3" \
     --name "$(hostname)-deploy" --labels "$4" --work _work --replace' _ "$RUNNER_DIR" "$REPO_URL" "$token" "$RUNNER_LABELS"
-  unset token
+  unset token RUNNER_TOKEN
 fi
 
 say "systemd service"

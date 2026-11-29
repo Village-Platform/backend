@@ -74,6 +74,11 @@ journalctl -u 'actions.runner.*' -f               # runner log; job logs are in 
   the Actions tab. Jobs queue on GitHub and expire after 24h.
 - **Remove the runner:** in `/home/github-runner/actions-runner`, `sudo ./svc.sh uninstall`, then
   `sudo -u github-runner ./config.sh remove --token <removal token from the Runners page>`.
+- **Re-register:** GitHub deletes a runner that has not connected for 14 days (or that someone
+  removed under Settings → Runners). Re-run `sudo bash setup.sh` with a new token: it sees the
+  deletion in the runner's log and registers again by itself. `--reregister` forces it, e.g. after
+  moving to a new node. The token is only used to register; after that the runner authenticates with
+  its own key (`.credentials*` in its directory), so the token's one-hour expiry does not matter.
 - **Updates:** the runner updates itself; GitHub stops sending jobs to runners that fall too far
   behind, so do not pass `--disableupdate`.
 - **Kubeconfig:** a copy of `/etc/rancher/k3s/k3s.yaml`. If k3s rotates its certificates, re-run
