@@ -1,5 +1,5 @@
 class ArticleSerializer
-  # Expects :author to be preloaded on collections.
+  # Expects :author and the attachments' blobs to be preloaded on collections.
   # `can` tells the apps which controls to show for `user` (nil = guest); the policy still decides.
   def self.render(article, user: nil)
     policy = ArticlePolicy.new(user, article)
@@ -12,6 +12,7 @@ class ArticleSerializer
       review_status: article.review_status,
       rejection_reason: article.rejection_reason,
       author: { id: article.author.id, name: article.author.try(:name) },
+      attachments: article.attachments.map { AttachmentSerializer.render(_1) },
       can: { update: policy.update?, destroy: policy.destroy?, review: policy.review? }
     }
   end

@@ -16,6 +16,7 @@ ar:
       rate_limited: "طلبات كثيرة، حاول مرة أخرى بعد قليل."
       invalid_image_type: "يجب أن تكون صورة بصيغة PNG أو JPEG أو WEBP"
       file_too_large: "يجب أن يكون حجمها أقل من %{size}"
+      too_many_images: "لا يمكن أن تزيد عن %{count} صور"
       too_many_pending: "لديك عدد كبير من الطلبات قيد المراجعة. انتظر حتى تتم مراجعتها."
       already_reviewed: "تمت مراجعة هذا العنصر بالفعل."
       phone_taken: "رقم الهاتف مستخدم في حساب آخر. إذا كان هذا رقمك، تواصل مع الإدارة."
@@ -82,6 +83,7 @@ ar:
         email: "البريد الإلكتروني"
         password: "كلمة المرور"
         role: "الصلاحية"
+        avatar: "الصورة الشخصية"
       category:
         name: "اسم القسم"
         description: "الوصف"
@@ -90,10 +92,12 @@ ar:
         category: "القسم"
         phone: "رقم الهاتف"
         status: "الحالة"
+        attachments: "الصور"
       article:
         title: "العنوان"
         body: "المحتوى"
         kind: "النوع"
+        attachments: "الصور"
       feature_flag:
         key: "المفتاح"
         description: "الوصف"

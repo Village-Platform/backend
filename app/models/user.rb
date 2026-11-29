@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include ImageValidation
+
   # No public endpoint lists users, and no public association reaches one: nothing is public.
   ransack_tiers admin: %w[ id name phone email role created_at updated_at deleted_at ],
                 admin_associations: %w[ firms articles subscriptions ]
@@ -30,6 +32,10 @@ class User < ApplicationRecord
   # Reviewer two-factor sign-in. Kept on soft delete: a restored reviewer keeps their device.
   has_one  :totp_credential, dependent: nil
   has_many :recovery_codes, dependent: nil
+  # The profile picture (PUT /api/v1/me/avatar). The app scales it down to 512px before upload.
+  # Purged with the account (Users::DeleteAccount) and on any destroy, soft or not.
+  has_one_attached :avatar
+  AVATAR_MAX_SIZE = 2.megabytes
 
   normalizes :phone, with: ->(phone) { phone.to_s.gsub(/[^\d+]/, "") }
   normalizes :email, with: ->(email) { email.strip.downcase.presence }
@@ -44,6 +50,7 @@ class User < ApplicationRecord
   validates :email, format: { with: /@[^@\s]+\.[^@\s.]+\z/ }, allow_nil: true,
                     if: -> { will_save_change_to_email? && !errors.of_kind?(:email, :invalid) }
   validates :password, length: { minimum: 8, maximum: 72 }, allow_nil: true
+  validate :avatar_is_valid, if: -> { attachment_changes.key?("avatar") && avatar.attached? }
 
   scope :not_deleted, -> { where(deleted_at: nil) }
 
@@ -101,6 +108,10 @@ class User < ApplicationRecord
   end
 
   private
+
+  def avatar_is_valid
+    validate_image(:avatar, avatar.blob, max_size: AVATAR_MAX_SIZE, size_label: "2MB")
+  end
 
   def revoke_tokens
     self.token_version += 1

@@ -7,13 +7,17 @@ module Firms
   # Edits by reviewers, by subscribed firm admins of their active firms, edits of pending or
   # moderation-suspended firms, and saves that change nothing keep the status. A firm that turns
   # pending notifies the reviewers.
+  #
+  # A new image (`image:`, one uploaded file) is an edit like any other: a reviewer must see it before
+  # it shows on an approved firm. Removing an image is not: it cannot add anything unseen.
   class Update
-    def self.call(firm:, editor:, attributes:) = new(firm:, editor:, attributes:).call
+    def self.call(firm:, editor:, attributes: {}, image: nil) = new(firm:, editor:, attributes:, image:).call
 
-    def initialize(firm:, editor:, attributes:)
+    def initialize(firm:, editor:, attributes:, image:)
       @firm = firm
       @editor = editor
       @attributes = attributes
+      @image = image
     end
 
     def call
@@ -26,6 +30,9 @@ module Firms
           @firm.status = :pending
           @firm.rejection_reason = nil
         end
+        # Attached after the status is set: on an unchanged record attach saves at once, and the
+        # save! below re-raises its validation errors (type, size, at most ImageAttachments::MAX).
+        @firm.attachments.attach(@image) if @image
         @firm.save!
       end
       notify_reviewers if submitted
@@ -35,7 +42,7 @@ module Firms
     private
 
     def needs_review?
-      return false if @editor.reviewer? || !@firm.changed?
+      return false if @editor.reviewer? || !(@firm.changed? || @image)
 
       @firm.rejected? || (@firm.active? && !@editor.can_publish_directly?)
     end

@@ -9,7 +9,7 @@ module Api
       # Lists published articles. Authors list all of their own with mine=true, reviewers the ones
       # waiting for review with review=pending (and, as before, every article without it).
       def index
-        scope = policy_scope(Article).includes(:author).latest_first
+        scope = policy_scope(Article).includes(:author, attachments_attachments: :blob).latest_first
         scope = if params[:mine].present? && current_user
           scope.where(author_id: current_user.id)
         elsif current_user&.reviewer?

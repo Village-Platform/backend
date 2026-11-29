@@ -3,8 +3,8 @@ module Users
   #
   # The users row is kept as an anonymised tombstone: subscriptions are payment records the
   # platform keeps for reconciliation, and they hold a NOT NULL user_id. Everything personal is
-  # removed: firms, notifications, payment screenshots, payer phone and notes, and the user's own
-  # name / phone / email / password. Their phones become guests and leave the user's push topics.
+  # removed: firms, notifications, payment screenshots, payer phone and notes, the profile picture,
+  # and the user's own name / phone / email / password. Their phones become guests and leave the user's push topics.
   # Authentication refuses any user with `deleted_at` set.
   class DeleteAccount
     DELETED_NAME = "حساب محذوف".freeze
@@ -25,6 +25,7 @@ module Users
         @user.notifications.delete_all
         @user.devices.each { |device| Devices::Detach.call(device:) }
         @user.topic_subscriptions.delete_all
+        @user.avatar.purge if @user.avatar.attached?
         TotpCredential.where(user: @user).delete_all
         RecoveryCode.where(user: @user).delete_all
         @user.subscriptions.find_each do |subscription|

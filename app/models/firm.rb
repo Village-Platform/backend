@@ -12,6 +12,7 @@ class Firm < ApplicationRecord
   # Note: every active firm is public, whoever owns it. A subscription buys publishing without
   # review and the plan's firm quota, not visibility.
   acts_as_paranoid
+  include ImageAttachments
 
   enum :status, { pending: 0, active: 1, suspended: 2 }, default: :pending, validate: true
 
