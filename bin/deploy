@@ -3,6 +3,7 @@
 #
 #   bin/deploy                 build HEAD on the server, then roll it out
 #   bin/deploy rollback SHA    roll back to an image already on the server
+#   bin/deploy observability   apply deploy/observability only (dashboards, alerts, the stack)
 #   bin/deploy status          pods, the running image and the images kept on the node
 #
 # The server is DEPLOY_HOST (e.g. root@1.2.3.4), from the environment or .env.
@@ -42,6 +43,22 @@ roll_out() {
   fi
 }
 
+# Applies the committed deploy/observability. Idempotent, so every deploy runs it: dashboards reload
+# on their own within a minute, alert rules are read only at startup, hence the Grafana restart.
+apply_observability() {
+  step "Applying deploy/observability"
+  local out
+  out=$(git archive --format=tar.gz HEAD deploy/observability | remote "rm -rf $DEPLOY_DIR/deploy/observability \
+    && mkdir -p $DEPLOY_DIR && tar -xzf - -C $DEPLOY_DIR \
+    && kubectl apply -k $DEPLOY_DIR/deploy/observability")
+  echo "$out"
+  if grep -q '^configmap/grafana-alerting configured' <<<"$out"; then
+    step "Alert rules changed, restarting Grafana"
+    remote "kubectl -n observability rollout restart deploy/grafana \
+      && kubectl -n observability rollout status deploy/grafana --timeout=3m"
+  fi
+}
+
 running_image() {
   remote "kubectl -n village get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'" | sed 's/.*://'
 }
@@ -74,6 +91,7 @@ deploy() {
   fi
 
   roll_out "$sha"
+  apply_observability
   step "Deployed $sha. Roll back with: bin/deploy rollback $PREVIOUS"
 }
 
@@ -85,9 +103,10 @@ case "${1:-deploy}" in
     roll_out "$sha"
     step "Rolled back to $sha"
     ;;
+  observability) apply_observability ;;
   status)
     remote "kubectl -n village get pods; echo; echo running: \$(kubectl -n village get deploy web \
       -o jsonpath='{.spec.template.spec.containers[0].image}'); echo; k3s ctr images ls -q | grep village-platform"
     ;;
-  *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
