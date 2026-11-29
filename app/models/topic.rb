@@ -1,3 +1,21 @@
+# == Schema Information
+#
+# Table name: topics
+#
+#  id          :bigint           not null, primary key
+#  description :text
+#  key         :string           not null
+#  name        :string           not null
+#  public      :boolean          default(FALSE), not null
+#  system      :boolean          default(FALSE), not null
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#
+# Indexes
+#
+#  index_topics_on_key  (key) UNIQUE
+#
+
 # An FCM topic whose membership this database owns. FCM cannot list a topic's members, so FCM holds
 # a mirror kept in step by SyncDeviceTopicsJob; drift is repaired by re-syncing, never by reading FCM.
 class Topic < ApplicationRecord

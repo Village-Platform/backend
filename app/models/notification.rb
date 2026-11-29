@@ -1,3 +1,39 @@
+# == Schema Information
+#
+# Table name: notifications
+#
+#  id          :bigint           not null, primary key
+#  body        :text             not null
+#  data        :jsonb            not null
+#  dedupe_key  :string
+#  kind        :integer          not null
+#  read_at     :datetime
+#  title       :string           not null
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  campaign_id :bigint
+#  device_id   :bigint
+#  user_id     :bigint
+#
+# Indexes
+#
+#  index_notifications_on_campaign_id               (campaign_id)
+#  index_notifications_on_dedupe_key                (dedupe_key) UNIQUE WHERE (dedupe_key IS NOT NULL)
+#  index_notifications_on_device_id_and_created_at  (device_id,created_at) WHERE (device_id IS NOT NULL)
+#  index_notifications_on_user_id_and_created_at    (user_id,created_at)
+#  index_notifications_unread_by_user               (user_id) WHERE (read_at IS NULL)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (campaign_id => notification_campaigns.id)
+#  fk_rails_...  (device_id => devices.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id)
+#
+# Check Constraints
+#
+#  notifications_one_recipient  (num_nonnulls(user_id, device_id) = 1)
+#
+
 # In-app notification. Addressed to a user, or to a guest install (campaigns only); exactly one of
 # the two, enforced by the database.
 class Notification < ApplicationRecord
