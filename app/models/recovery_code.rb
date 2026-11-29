@@ -1,3 +1,24 @@
+# == Schema Information
+#
+# Table name: recovery_codes
+#
+#  id          :bigint           not null, primary key
+#  code_digest :string           not null
+#  used_at     :datetime
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  user_id     :bigint           not null
+#
+# Indexes
+#
+#  index_recovery_codes_on_code_digest  (code_digest) UNIQUE
+#  index_recovery_codes_on_user_id      (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
+#
+
 # Single-use codes a reviewer keeps for a lost phone. Only an HMAC of each code is stored: the codes
 # are random enough (about 50 bits) that a keyed hash is safe without bcrypt's slowness, and the
 # plaintext is shown exactly once, right after enrollment.

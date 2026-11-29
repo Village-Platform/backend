@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
 
   create_table "active_storage_attachments", force: :cascade do |t|
@@ -137,7 +138,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_130000) do
     t.index "lower((name)::text) gin_trgm_ops", name: "index_firms_on_name_trigram", using: :gin
     t.index "lower((phone)::text) gin_trgm_ops", name: "index_firms_on_phone_trigram", using: :gin
     t.index ["category_id", "status"], name: "index_firms_on_category_id_and_status"
-    t.index ["category_id"], name: "index_firms_on_category_id"
     t.index ["owner_id"], name: "index_firms_on_owner_id"
     t.index ["status"], name: "index_firms_on_status"
   end
@@ -389,7 +389,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_130000) do
     t.index ["status", "ends_at"], name: "index_subscriptions_on_status_and_ends_at"
     t.index ["subscription_plan_id"], name: "index_subscriptions_on_subscription_plan_id"
     t.index ["user_id", "status", "ends_at"], name: "index_subscriptions_on_user_id_and_status_and_ends_at"
-    t.index ["user_id"], name: "index_subscriptions_on_user_id"
     t.index ["user_id"], name: "index_subscriptions_one_pending_per_user", unique: true, where: "(status = 0)"
   end
 
