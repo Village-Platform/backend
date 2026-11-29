@@ -30,6 +30,11 @@ APPS="application/village application/observability"
 
 if [[ "$DEPLOY_HOST" == local ]]; then
   remote() { bash -c "$*"; }
+  # k3s' kubectl reads the root-only /etc/rancher/k3s/k3s.yaml unless KUBECONFIG says otherwise;
+  # setup.sh gives the runner user its own copy.
+  if [[ -z "${KUBECONFIG:-}" && $EUID -ne 0 && -r "$HOME/.kube/config" ]]; then
+    export KUBECONFIG=$HOME/.kube/config
+  fi
   # k3s' containerd socket is root's; the runner user may sudo exactly these (deploy/runner/setup.sh).
   if [[ $EUID -eq 0 ]]; then CTR="k3s ctr"; else CTR="sudo -n k3s ctr"; fi
 else
