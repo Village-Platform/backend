@@ -14,10 +14,15 @@ resources:
   - loki.yaml
 
 configMapGenerator:
-  # Hashed name: a config change rolls the collector.
+  # Hashed name: a config change rolls the collector. The superseded ConfigMap stays behind (Argo CD
+  # does not prune, deploy/argocd/README.md); IgnoreExtraneous keeps it from holding the app
+  # OutOfSync, which would make every bin/deploy time out. It applies to copies made from now on.
   - name: otel-collector
     files:
       - config.yaml=otel-collector/config.yaml
+    options:
+      annotations:
+        argocd.argoproj.io/compare-options: IgnoreExtraneous
   # Fixed names: Grafana's chart mounts them by name (grafana.yaml).
   - name: aghour-dashboards
     files:
