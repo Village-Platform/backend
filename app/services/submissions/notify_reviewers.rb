@@ -9,6 +9,7 @@ module Submissions
   # while a retried call does not.
   module NotifyReviewers
     def self.call(record:, kind:, screen:, author:, name:)
+      SlackActivity.submitted(record, kind: screen, author:, name:)
       destination = Notifications::Destination.new(screen:, id: record.id)
       User.super_admin.where.not(id: author.id).find_each do |reviewer|
         Notifier.notify(

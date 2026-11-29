@@ -69,3 +69,32 @@ jobs:
           else
             bin/deploy
           fi
+
+      # Success or failure, with the PR title and a link to this run, in Slack #alerts. Off without the
+      # SLACK_DEPLOY_WEBHOOK_URL repository secret.
+      - name: Tell Slack
+        if: always()
+        env:
+          WEBHOOK: ${{ secrets.SLACK_DEPLOY_WEBHOOK_URL }}
+          OUTCOME: ${{ job.status }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          ROLLBACK_SHA: ${{ inputs.rollback_sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          [[ -n "$WEBHOOK" ]] || exit 0
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          e = os.environ
+          lines = [l for l in (e.get("MESSAGE") or "").splitlines() if l.strip()]
+          title = lines[0] if lines else "manual run"
+          m = re.match(r"Merge pull request (#\d+)", title)
+          if m and len(lines) > 1:
+              title = f"{m.group(1)} {lines[1]}"
+          what = f"rollback to {e['ROLLBACK_SHA']}" if e.get("ROLLBACK_SHA") else f"{e['SHA'][:7]} {title}"
+          what = what.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+          icon, word = {"success": ("🚀", "Deployed"), "cancelled": ("⏹️", "Deploy cancelled:")}.get(e["OUTCOME"], ("🔥", "Deploy failed:"))
+          text = f"{icon} {word} {what} · <{e['RUN_URL']}|run>"
+          req = urllib.request.Request(e["WEBHOOK"], json.dumps({"text": text}).encode(), {"Content-Type": "application/json"})
+          urllib.request.urlopen(req, timeout=10)
+          PY

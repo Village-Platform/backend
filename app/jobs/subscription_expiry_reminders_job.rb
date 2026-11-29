@@ -15,6 +15,7 @@ class SubscriptionExpiryRemindersJob < ApplicationJob
     sent = send_reminders
     Observability::Metrics.increment(:reminder_runs, result: "success")
     Observability::Metrics.increment(:reminders_sent, sent)
+    SlackActivity.reminders_sent(sent)
     sent
   rescue StandardError
     Observability::Metrics.increment(:reminder_runs, result: "failure")

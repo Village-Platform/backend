@@ -6,6 +6,7 @@ module Admin
     rate_limit to: 10, within: 3.minutes, only: :create,
                with: -> {
                  Observability::Metrics.increment(:logins, surface: "admin", result: "rate_limited")
+                 SlackActivity.admin_rate_limited("login", params[:phone])
                  redirect_to admin_login_path, alert: I18n.t("admin.sessions.too_many_attempts")
                }
 
