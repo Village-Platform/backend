@@ -355,3 +355,10 @@ groups:
         annotations:
           summary: Root filesystem below 15% free (Postgres, Prometheus, Loki and Tempo all live there).
 
+# Provisioned rules are not removed by leaving the file. The sign-up / sign-in event rules were
+# replaced by instant messages from the app (SlackActivity, Slack #activity).
+deleteRules:
+  - orgId: 1
+    uid: aghour-event-registration
+  - orgId: 1
+    uid: aghour-event-login
