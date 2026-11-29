@@ -8,7 +8,7 @@ Metrics, traces, logs, dashboards and alerts for the API on the single-node k3s 
   ├─ OTel metrics ─┐                 ┌───────────────────────────────────────────────┐
   ├─ OTel traces ──┼─ OTLP/HTTP ────▶│ otel-collector ─ metrics ▶ :8889 ◀─ Prometheus │◀─ Grafana
   └─ logs (stdout) ┘ /var/log/pods ─▶│      (DaemonSet) ─ traces ▶ Tempo              │   (alerts →
-                                     │                  ─ logs ──▶ Loki               │    Telegram)
+                                     │                  ─ logs ──▶ Loki               │    Slack)   
                                      │ Prometheus also scrapes Traefik, kubelet,      │
                                      │ node-exporter, kube-state-metrics, postgres-exp│
                                      └───────────────────────────────────────────────┘
@@ -49,10 +49,11 @@ kubectl -n observability create secret generic postgres-exporter \
 kubectl -n observability create secret generic grafana-admin \
   --from-literal=admin-user=admin --from-literal=admin-password="$(openssl rand -base64 18)"
 
-# Telegram: create a bot with @BotFather, send it a message, then read the chat id from
-# https://api.telegram.org/bot<TOKEN>/getUpdates. Grafana will not start without this Secret.
-kubectl -n observability create secret generic grafana-telegram \
-  --from-literal=TELEGRAM_BOT_TOKEN=... --from-literal=TELEGRAM_CHAT_ID=...
+# Slack: an app with an incoming webhook to #alerts (api.slack.com/apps → the app → Incoming
+# Webhooks). The webhook fixes the channel. Grafana will not start without this Secret. Read the URL
+# from stdin so it stays out of shell history.
+read -rsp "Webhook URL: " URL; echo
+kubectl -n observability create secret generic grafana-slack --from-literal=SLACK_WEBHOOK_URL="$URL"; unset URL
 ```
 
 **2. The stack.** Copy `deploy/observability` to the server, then:
@@ -124,7 +125,8 @@ To import a dashboard into another Grafana: **Dashboards → New → Import**, u
 
 ## Alerts
 
-All Grafana-managed (`grafana-alerting/rules.yaml`), sent to Telegram.
+All Grafana-managed (`grafana-alerting/rules.yaml`), sent to Slack **#alerts**
+(`grafana-alerting/contact-points.yaml`).
 
 | Alert | Fires when |
 |---|---|
@@ -138,6 +140,11 @@ All Grafana-managed (`grafana-alerting/rules.yaml`), sent to Telegram.
 | Postgres is down | `pg_up` is 0 or missing for 2m |
 | Pod restarting | more than 2 restarts in 30m (`village`, `observability`) |
 | Node memory below 10% / disk below 15% | 10m / 30m |
+| New user registered *(event)* | any registration; one message per 5 minutes, with the count |
+| User logged in *(event)* | any completed sign-in, per surface (api / admin); one message per 5 minutes |
+
+Event rules carry `kind=event` and go to Slack without a "resolved" message. They carry counts, not
+who: metrics hold no personal data.
 
 "Daily reminders did not run" needs 26 hours of history: expect it once on the first day.
 

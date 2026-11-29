@@ -1,22 +1,43 @@
-# Where alerts go. Telegram for now; the token and chat id come from the grafana-telegram Secret
-# (README.md). Grafana expands $VARS in provisioning files.
+# Where alerts go: Slack, channel #alerts, through one incoming webhook (the channel is fixed by the
+# webhook). The URL comes from the grafana-slack Secret (README.md); Grafana expands $VARS here.
 apiVersion: 1
 contactPoints:
   - orgId: 1
-    name: telegram
+    name: slack
     receivers:
-      - uid: aghour-telegram
-        type: telegram
+      - uid: aghour-slack
+        type: slack
         settings:
-          bottoken: $TELEGRAM_BOT_TOKEN
-          chatid: $TELEGRAM_CHAT_ID
-          parse_mode: HTML
+          url: $SLACK_WEBHOOK_URL
         disableResolveMessage: false
+  # Same channel, for the "something happened" rules (kind=event): no "resolved" follow-up, since
+  # an event does not get fixed.
+  - orgId: 1
+    name: slack-events
+    receivers:
+      - uid: aghour-slack-events
+        type: slack
+        settings:
+          url: $SLACK_WEBHOOK_URL
+        disableResolveMessage: true
+
+# Telegram, replaced by Slack. Provisioned contact points are not removed by leaving the file.
+deleteContactPoints:
+  - orgId: 1
+    uid: aghour-telegram
 
 policies:
   - orgId: 1
-    receiver: telegram
+    receiver: slack
     group_by: [ grafana_folder, alertname ]
     group_wait: 30s
     group_interval: 5m
     repeat_interval: 4h
+    routes:
+      - receiver: slack-events
+        object_matchers: [ [ kind, "=", event ] ]
+        group_by: [ alertname, surface ]
+        group_wait: 0s
+        group_interval: 1m
+        # An event rule stays firing for its 5-minute window; never repeat it.
+        repeat_interval: 24h
