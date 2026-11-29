@@ -11,7 +11,10 @@ Rails.application.configure do
   config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   config.log_tags = [ :request_id, ->(request) { Observability.log_tag(request) } ]
-  config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
+  # Severity first ("INFO [request id] [trace=…] Started …"): the default formatter writes only the
+  # message, so the collector could not tell an error from a request line (deploy/observability).
+  level_first = proc { |severity, _time, _progname, msg| "#{severity} #{msg.is_a?(String) ? msg : msg.inspect}\n" }
+  config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT, formatter: level_first)
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
   config.silence_healthcheck_path = "/up"
 

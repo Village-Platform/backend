@@ -25,6 +25,7 @@ configMapGenerator:
       - dashboards/aghour-api.json
       - dashboards/aghour-business.json
       - dashboards/aghour-infra.json
+      - dashboards/aghour-logs.json
     options:
       disableNameSuffixHash: true
   - name: grafana-alerting
