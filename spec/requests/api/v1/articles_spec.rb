@@ -3,6 +3,10 @@ require "rails_helper"
 RSpec.describe "Articles API", type: :request do
   let(:super_admin) { create(:user, :super_admin) }
 
+  it "keeps the existing kind mappings and assigns deaths to 3" do
+    expect(Article.kinds).to eq("news" => 0, "article" => 1, "announcement" => 2, "deaths" => 3)
+  end
+
   it "lists only published articles, newest first" do
     create(:article, title: "Old", published_at: 2.days.ago)
     create(:article, title: "New", published_at: 1.hour.ago)
@@ -21,6 +25,33 @@ RSpec.describe "Articles API", type: :request do
     get "/api/v1/articles", params: { kind: "announcement" }
 
     expect(json["data"].map { _1["title"] }).to eq([ "Notice" ])
+  end
+
+  it "filters and serializes death notices by kind" do
+    create(:article, kind: :deaths, title: "Condolences")
+    create(:article, kind: :news, title: "News")
+
+    get "/api/v1/articles", params: { kind: "deaths" }
+
+    expect(json["data"].map { _1["title"] }).to eq([ "Condolences" ])
+    expect(json.dig("data", 0, "kind")).to eq("deaths")
+  end
+
+  it "creates and updates an article with the deaths kind" do
+    author = super_admin
+    headers = auth_headers(author)
+    article_params = { title: "Condolences", body: "...", kind: "deaths" }
+
+    post "/api/v1/articles", params: { article: article_params }, headers:, as: :json
+
+    expect(response).to have_http_status(:created)
+    expect(json.dig("data", "kind")).to eq("deaths")
+
+    patch "/api/v1/articles/#{json.dig('data', 'id')}",
+          params: { article: { kind: "deaths" } }, headers:, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(json.dig("data", "kind")).to eq("deaths")
   end
 
   it "lets super admins publish" do

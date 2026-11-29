@@ -28,6 +28,10 @@ Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWO
 `FIREBASE_VAPID_KEY` turn on dashboard web push (`Admin::PushHelper`; it stays off while any is missing).
 `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `…_DETERMINISTIC_KEY`, `…_KEY_DERIVATION_SALT` encrypt reviewer
 TOTP secrets: keep an offline copy, since losing or changing them locks every enrolled reviewer out.
+`ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and
+`ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` (from `bin/rails db:encryption:init`) are required while
+`REVIEWER_MFA_MODE` is not `off`: the pod refuses to boot without them. Keep an offline copy — losing
+them makes the stored TOTP secrets unreadable.
 
 ## Deploy a new version
 
