@@ -24,6 +24,10 @@ kubectl -n village create secret generic village-env --from-env-file=/root/villa
 Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWORD`, `FCM_SERVICE_ACCOUNT_JSON`
 (the **production** Firebase project's service-account key, as one line of JSON; without it pushes are skipped).
 `SUPER_ADMIN_PASSWORD` is only read by the seeds, i.e. on the first boot against an empty database.
+`ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and
+`ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` (from `bin/rails db:encryption:init`) are required while
+`REVIEWER_MFA_MODE` is not `off`: the pod refuses to boot without them. Keep an offline copy — losing
+them makes the stored TOTP secrets unreadable.
 
 ## Deploy a new version
 
