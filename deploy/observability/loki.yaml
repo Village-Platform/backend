@@ -1,5 +1,6 @@
-# Loki, monolithic, filesystem storage, 7 days of logs. The collector pushes the web pods' logs over
-# OTLP; trace_id arrives as structured metadata, which Grafana links to Tempo.
+# Loki, monolithic, filesystem storage, 30 days of logs. The collector pushes every pod's logs in
+# village, observability and argocd over OTLP; trace_id arrives as structured metadata, which
+# Grafana links to Tempo. A few MB a day today: the 5Gi volume (immutable size) has ample room.
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -27,7 +28,7 @@ spec:
               prefix: index_
               period: 24h
       limits_config:
-        retention_period: 168h
+        retention_period: 720h
         allow_structured_metadata: true
       compactor:
         retention_enabled: true
