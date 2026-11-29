@@ -301,7 +301,7 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "GC runs / s",
+      "title": "GC runs / min",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -343,7 +343,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(aghour_ruby_gc_count_total[$__rate_interval]))",
+          "expr": "sum(rate(aghour_ruby_gc_count_total[$__rate_interval])) * 60",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -1537,7 +1537,7 @@
     {
       "id": 27,
       "type": "timeseries",
-      "title": "Transactions / s",
+      "title": "Transactions / min",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1579,7 +1579,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"aghour_services_production\"}[$__rate_interval]))",
+          "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"aghour_services_production\"}[$__rate_interval])) * 60",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -1591,7 +1591,7 @@
           }
         },
         {
-          "expr": "sum(rate(pg_stat_database_xact_rollback{datname=\"aghour_services_production\"}[$__rate_interval]))",
+          "expr": "sum(rate(pg_stat_database_xact_rollback{datname=\"aghour_services_production\"}[$__rate_interval])) * 60",
           "editorMode": "code",
           "range": true,
           "instant": false,
