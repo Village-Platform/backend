@@ -28,6 +28,7 @@ module Admin
         else
           Observability::Metrics.increment(:logins, surface: "admin", result: "success")
           AdminSession.sign_in(session, user)
+          SlackActivity.signed_in(user, surface: "admin")
           redirect_to admin_root_path
         end
       else

@@ -21,6 +21,7 @@ module Api
       def register
         user = User.create!(register_params)
         Observability::Metrics.increment(:registrations)
+        SlackActivity.registered(user)
         render json: auth_payload(user), status: :created
       end
 
@@ -32,6 +33,7 @@ module Api
 
         if user&.authenticate(params.require(:password))
           Observability::Metrics.increment(:logins, surface: "api", result: "success")
+          SlackActivity.signed_in(user, surface: "api")
           render json: auth_payload(user)
         else
           Observability::Metrics.increment(:logins, surface: "api", result: "invalid_credentials")
