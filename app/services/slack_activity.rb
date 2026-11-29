@@ -1,12 +1,16 @@
-# One Slack message per sign-up and per completed sign-in, in #activity, through an incoming webhook
-# (SLACK_ACTIVITY_WEBHOOK_URL). Off when that is unset (development, test, older deployments).
+# Instant Slack messages from the app, through incoming webhooks:
+#   #activity  SLACK_ACTIVITY_WEBHOOK_URL  sign-ups, sign-ins, submissions, reviews, campaigns, …
+#   #alerts    SLACK_ALERTS_WEBHOOK_URL    security events (also where Grafana's alerts go)
+# A channel whose variable is unset is off (development, test, older deployments).
 #
-# Controllers call notify after the record is saved; SlackActivityJob does the HTTP, so a slow or
-# failing Slack never delays or breaks a sign-in. The message carries the name, role, which door and
-# how, and only the last four digits of the phone: the channel is open to the whole workspace.
+# Callers build the text when the event happens and call say after the save; SlackActivityJob does
+# the HTTP, so a slow or failing Slack never delays or breaks a request. Messages name people by name
+# and role, with at most the phone's last four digits: the channels are open to the whole workspace.
+# APP_URL (e.g. https://aghour.dorfsys.com) adds dashboard links.
 module SlackActivity
   class DeliveryError < StandardError; end
 
+  WEBHOOKS = { "activity" => "SLACK_ACTIVITY_WEBHOOK_URL", "alerts" => "SLACK_ALERTS_WEBHOOK_URL" }.freeze
   SURFACES = { "api" => "the app", "admin" => "the dashboard" }.freeze
   # Admin sign-in results (the logins metric's names) as the message words them.
   METHODS = {
@@ -19,36 +23,89 @@ module SlackActivity
 
   module_function
 
-  def webhook_url = ENV["SLACK_ACTIVITY_WEBHOOK_URL"].presence
+  def webhook_url(channel = "activity") = ENV[WEBHOOKS.fetch(channel.to_s)].presence
 
-  def enabled? = webhook_url.present?
+  def enabled?(channel = "activity") = webhook_url(channel).present?
+
+  # Never raises: called from controllers, services and jobs whose work must not depend on Slack.
+  def say(text, channel: "activity")
+    return unless enabled?(channel)
+
+    SlackActivityJob.perform_later(text, channel.to_s)
+  rescue StandardError => e
+    Rails.logger.error("[SlackActivity] not enqueued (#{channel}): #{e.class}: #{e.message}")
+  end
+
+  # For events that can repeat in bursts (rate limiting): one message per key per window. The cache
+  # is per process, which is one web pod here; a second pod would at most double the message.
+  def say_once(key, text, channel: "activity", within: 10.minutes)
+    return unless enabled?(channel)
+    return unless Rails.cache.write("slack_activity:#{key}", true, unless_exist: true, expires_in: within)
+
+    say(text, channel:)
+  end
+
+  # --- messages ----------------------------------------------------------------------------------
 
   def registered(user)
-    enqueue("registered", user, surface: "api")
+    say("🆕 New account: #{who(user)} registered in the app")
   end
 
   def signed_in(user, surface:, method: "success")
-    enqueue("signed_in", user, surface:, method:)
-  end
-
-  def enqueue(event, user, surface:, method: nil)
-    return unless enabled?
-
-    SlackActivityJob.perform_later(event, user.id, surface, method)
-  end
-
-  def text_for(event, user, surface:, method: nil)
-    who = "*#{escape(user.name)}* (#{user.role}, ****#{user.phone.to_s.last(4)})"
-    door = SURFACES.fetch(surface, surface)
-    case event
-    when "registered" then "🆕 New account: #{who} registered in #{door}"
-    when "signed_in" then "🔑 #{who} signed in to #{door} with #{METHODS.fetch(method.to_s, method.to_s)}"
-    else raise ArgumentError, "unknown event #{event.inspect}"
+    say("🔑 #{who(user)} signed in to #{SURFACES.fetch(surface, surface)} with #{METHODS.fetch(method.to_s, method.to_s)}")
+    if method.to_s == "recovery_code_used"
+      say("⚠️ #{who(user)} signed in to the dashboard with a recovery code (#{RecoveryCode.remaining(user)} left). " \
+          "If that was not them, reset their authenticator.", channel: "alerts")
     end
   end
 
-  def post(text)
-    uri = URI(webhook_url)
+  def subscription_requested(subscription)
+    say("💳 #{who(subscription.user)} requested *#{escape(subscription.subscription_plan.name)}*, paid by " \
+        "#{subscription.payment_method.to_s.humanize}#{screenshot_note(subscription)}. Waiting for review#{link("admin/subscriptions/#{subscription.id}")}")
+  end
+
+  def submitted(record, kind:, author:, name:)
+    path = kind == "firm" ? "admin/firms/#{record.id}" : "admin/articles/#{record.id}"
+    say("📝 #{who(author)} submitted the #{kind} *#{escape(name)}* for review#{link(path)}")
+  end
+
+  def reviewed(kind:, name:, outcome:, reviewer:, owner: nil, reason: nil)
+    icon = outcome.to_s == "approved" ? "✅" : "❌"
+    whose = owner ? " (#{who(owner)})" : ""
+    because = reason.present? ? ": #{escape(reason.to_s.truncate(200))}" : ""
+    say("#{icon} #{who(reviewer)} #{outcome} the #{kind} *#{escape(name)}*#{whose}#{because}")
+  end
+
+  def campaign_finished(campaign)
+    case campaign.status.to_s
+    when "sent" then say("📣 Push campaign *#{escape(campaign.title)}* sent to #{campaign.recipients_count} inbox(es)#{link("admin/notification_campaigns/#{campaign.id}")}")
+    when "failed" then say("📣❌ Push campaign *#{escape(campaign.title)}* failed: #{escape(campaign.last_error.to_s.truncate(200))}#{link("admin/notification_campaigns/#{campaign.id}")}", channel: "alerts")
+    end
+  end
+
+  def reminders_sent(count)
+    say("⏰ Daily subscription reminders: #{count} sent")
+  end
+
+  def account_deleted(role)
+    say("🗑️ A #{role} account was deleted by its owner")
+  end
+
+  # Every attempt on a locked authenticator answers :locked again; say it once an hour.
+  def mfa_locked(user)
+    say_once("mfa_locked:#{user.id}", "🔒 #{who(user)}'s authenticator is locked after too many wrong codes. " \
+             "Someone may be guessing.", channel: "alerts", within: 1.hour)
+  end
+
+  def admin_rate_limited(step, phone)
+    tail = phone.present? ? " for ****#{phone.to_s.gsub(/\D/, "").last(4)}" : ""
+    say_once("rate_limited:#{step}:#{phone}", "🚫 Dashboard #{step} rate-limited#{tail}. Someone may be guessing.", channel: "alerts")
+  end
+
+  # --- delivery ----------------------------------------------------------------------------------
+
+  def post(text, channel: "activity")
+    uri = URI(webhook_url(channel))
     response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
                                open_timeout: TIMEOUT, read_timeout: TIMEOUT) do |http|
       http.post(uri.request_uri, { text: }.to_json, "Content-Type" => "application/json")
@@ -56,6 +113,17 @@ module SlackActivity
     raise DeliveryError, "Slack answered #{response.code}: #{response.body.to_s.first(200)}" unless response.is_a?(Net::HTTPSuccess)
   end
 
-  # Slack reads <…> as links and mentions (<!channel>); a name must never ping anyone.
+  # --- helpers -----------------------------------------------------------------------------------
+
+  def who(user) = user ? "*#{escape(user.name)}* (#{user.role}, ****#{user.phone.to_s.last(4)})" : "a deleted user"
+
+  def screenshot_note(subscription) = subscription.payment_screenshot.attached? ? ", screenshot attached" : ""
+
+  def link(path)
+    base = ENV["APP_URL"].presence
+    base ? " · <#{base.chomp("/")}/#{path}|open>" : ""
+  end
+
+  # Slack reads <…> as links and mentions (<!channel>); user text must never ping anyone.
   def escape(text) = text.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")
 end

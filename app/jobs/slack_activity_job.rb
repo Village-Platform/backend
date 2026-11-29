@@ -1,5 +1,5 @@
-# Posts one SlackActivity message. Retried a few times on network errors and non-2xx answers, then
-# dropped: these messages are a convenience, not an audit trail.
+# Posts one SlackActivity message to its channel. Retried a few times on network errors and non-2xx
+# answers, then dropped: these messages are a convenience, not an audit trail.
 class SlackActivityJob < ApplicationJob
   queue_as :default
 
@@ -7,12 +7,9 @@ class SlackActivityJob < ApplicationJob
            Errno::ECONNREFUSED, Errno::ECONNRESET, OpenSSL::SSL::SSLError,
            wait: :polynomially_longer, attempts: 5
 
-  def perform(event, user_id, surface, method = nil)
-    return unless SlackActivity.enabled?
+  def perform(text, channel = "activity")
+    return unless SlackActivity.enabled?(channel)
 
-    user = User.find_by(id: user_id)
-    return unless user
-
-    SlackActivity.post(SlackActivity.text_for(event, user, surface:, method:))
+    SlackActivity.post(text, channel:)
   end
 end

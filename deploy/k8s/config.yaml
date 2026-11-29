@@ -26,6 +26,8 @@ data:
   # HTTPS (also the CronJob's in-cluster http://web call), so FORCE_SSL adds HSTS and secure cookies
   # without redirecting.
   ASSUME_SSL: "1"
+  # Base of the dashboard links in Slack messages (SlackActivity).
+  APP_URL: https://aghour.dorfsys.com
   FORCE_SSL: "1"
   # Telemetry to the collector in deploy/observability (installed). Comment the endpoint out to stop
   # exporting; without it the app sends nothing.

@@ -43,7 +43,9 @@ module Api
         return render_error(:forbidden, "forbidden") if current_user.super_admin?
         return render_error(:unprocessable_content, "invalid_password") unless current_user.authenticate(params.require(:password))
 
+        role = current_user.role
         Users::DeleteAccount.call(user: current_user)
+        SlackActivity.account_deleted(role)
         head :no_content
       end
 

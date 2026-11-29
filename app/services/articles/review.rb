@@ -19,6 +19,7 @@ module Articles
         @article.published_at ||= Time.current
       end
       Articles::SyncPushCampaign.call(@article)
+      announce("approved")
       notify_author(:article_approved)
     end
 
@@ -26,6 +27,7 @@ module Articles
       decide(:rejected, rejection_reason: reason) do
         raise Submissions::ReviewError, "Article is not pending" unless @article.pending?
       end
+      announce("rejected", reason)
       notify_author(:article_rejected, reason:)
     end
 
@@ -37,6 +39,10 @@ module Articles
         @article.update!(review_status:, rejection_reason:, reviewed_by: @reviewer, reviewed_at: Time.current)
       end
       Observability::Metrics.increment(:submissions_reviewed, type: "article", outcome: review_status.to_s)
+    end
+
+    def announce(outcome, reason = nil)
+      SlackActivity.reviewed(kind: "article", name: @article.title, outcome:, reviewer: @reviewer, owner: @article.author, reason:)
     end
 
     def notify_author(kind, **interpolations)
