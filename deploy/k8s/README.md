@@ -24,6 +24,10 @@ kubectl -n village create secret generic village-env --from-env-file=/root/villa
 Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWORD`, `FCM_SERVICE_ACCOUNT_JSON`
 (the **production** Firebase project's service-account key, as one line of JSON; without it pushes are skipped).
 `SUPER_ADMIN_PASSWORD` is only read by the seeds, i.e. on the first boot against an empty database.
+`FIREBASE_WEB_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_WEB_APP_ID`,
+`FIREBASE_VAPID_KEY` turn on dashboard web push (`Admin::PushHelper`; it stays off while any is missing).
+`ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `…_DETERMINISTIC_KEY`, `…_KEY_DERIVATION_SALT` encrypt reviewer
+TOTP secrets: keep an offline copy, since losing or changing them locks every enrolled reviewer out.
 
 ## Deploy a new version
 
