@@ -10,21 +10,14 @@ contactPoints:
         settings:
           url: $SLACK_WEBHOOK_URL
         disableResolveMessage: false
-  # Same channel, for the "something happened" rules (kind=event): no "resolved" follow-up, since
-  # an event does not get fixed.
-  - orgId: 1
-    name: slack-events
-    receivers:
-      - uid: aghour-slack-events
-        type: slack
-        settings:
-          url: $SLACK_WEBHOOK_URL
-        disableResolveMessage: true
 
-# Telegram, replaced by Slack. Provisioned contact points are not removed by leaving the file.
+# Provisioned contact points are not removed by leaving the file. Telegram was replaced by Slack;
+# slack-events carried the sign-up / sign-in rules, which the app now posts itself (SlackActivity).
 deleteContactPoints:
   - orgId: 1
     uid: aghour-telegram
+  - orgId: 1
+    uid: aghour-slack-events
 
 policies:
   - orgId: 1
@@ -33,11 +26,3 @@ policies:
     group_wait: 30s
     group_interval: 5m
     repeat_interval: 4h
-    routes:
-      - receiver: slack-events
-        object_matchers: [ [ kind, "=", event ] ]
-        group_by: [ alertname, surface ]
-        group_wait: 0s
-        group_interval: 1m
-        # An event rule stays firing for its 5-minute window; never repeat it.
-        repeat_interval: 24h

@@ -140,11 +140,9 @@ All Grafana-managed (`grafana-alerting/rules.yaml`), sent to Slack **#alerts**
 | Postgres is down | `pg_up` is 0 or missing for 2m |
 | Pod restarting | more than 2 restarts in 30m (`village`, `observability`) |
 | Node memory below 10% / disk below 15% | 10m / 30m |
-| New user registered *(event)* | any registration; one message per 5 minutes, with the count |
-| User logged in *(event)* | any completed sign-in, per surface (api / admin); one message per 5 minutes |
 
-Event rules carry `kind=event` and go to Slack without a "resolved" message. They carry counts, not
-who: metrics hold no personal data.
+Sign-ups and sign-ins are not Grafana alerts: the app posts each one to Slack **#activity** as it
+happens (`SlackActivity`, `SLACK_ACTIVITY_WEBHOOK_URL`).
 
 "Daily reminders did not run" needs 26 hours of history: expect it once on the first day.
 
