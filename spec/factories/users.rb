@@ -1,3 +1,27 @@
+# == Schema Information
+#
+# Table name: users
+#
+#  id              :bigint           not null, primary key
+#  deleted_at      :datetime
+#  email           :string
+#  name            :string           not null
+#  password_digest :string           not null
+#  phone           :string           not null
+#  role            :integer          default("user"), not null
+#  token_version   :integer          default(0), not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#
+# Indexes
+#
+#  index_users_on_email          (email) UNIQUE WHERE (email IS NOT NULL)
+#  index_users_on_email_trigram  (lower((email)::text) gin_trgm_ops) USING gin
+#  index_users_on_name_trigram   (lower((name)::text) gin_trgm_ops) USING gin
+#  index_users_on_phone          (phone) UNIQUE
+#  index_users_on_phone_trigram  (lower((phone)::text) gin_trgm_ops) USING gin
+#  index_users_on_role           (role)
+#
 FactoryBot.define do
   factory :user do
     sequence(:name) { |n| "User #{n}" }

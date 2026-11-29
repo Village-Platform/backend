@@ -1,3 +1,26 @@
+# == Schema Information
+#
+# Table name: totp_credentials
+#
+#  id                 :bigint           not null, primary key
+#  confirmed_at       :datetime
+#  failed_attempts    :integer          default(0), not null
+#  last_used_timestep :bigint
+#  locked_at          :datetime
+#  otp_secret         :text             not null
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#  user_id            :bigint           not null
+#
+# Indexes
+#
+#  index_totp_credentials_on_user_id  (user_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
+#
+
 # A reviewer's authenticator app (RFC 6238: 6 digits, 30-second steps, SHA-1, as every authenticator
 # app expects). The secret is encrypted at rest; anyone who reads it can mint codes.
 #

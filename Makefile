@@ -13,7 +13,7 @@ dev-console:
 	bin/rails console
 
 up:
-	bin/rails s -p 5000
+	bin/rails s -b 0.0.0.0 -p 5000
 
 restart:
 	bin/rails restart

@@ -7,6 +7,8 @@ gem "bootsnap", require: false
 gem "propshaft" # asset pipeline for the admin dashboard CSS
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 gem "image_processing", "~> 1.2"
+gem "pghero"
+gem "pg_query", ">= 6"
 
 group :production do
   gem "ruby-vips"
@@ -14,6 +16,10 @@ end
 
 group :development do
   gem "actual_db_schema"
+  gem "rails_devtools"
+  gem "better_errors"
+  gem "binding_of_caller"
+  gem "annotaterb"
 end
 
 # Soft Deletion

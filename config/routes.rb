@@ -30,6 +30,14 @@ Rails.application.routes.draw do
 
     root "dashboard#show"
 
+    # Database and dev tools for super admins. Same check as Admin::BaseController (AdminSession):
+    # an expired, revoked or half-finished (no second factor yet) session gets a 404 here.
+    constraints ->(request) { AdminSession.find_admin(request.session)&.super_admin? } do
+      mount PgHero::Engine, at: "pghero"
+      # rails_devtools is in the :development group only; the constant is missing elsewhere.
+      mount RailsDevtools::Engine => "/devtools" if Rails.env.development?
+    end
+
     patch "theme", to: "theme#update", as: :theme
     resource :push_device, only: :create # this browser's web push token (admin_push.js)
     get "search", to: "search#index", as: :search
