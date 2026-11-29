@@ -127,6 +127,7 @@ ar:
         news: "خبر"
         article: "مقال"
         announcement: "إعلان"
+        deaths: "وفيات"
       review_status:
         pending: "قيد المراجعة"
         approved: "معتمد"
