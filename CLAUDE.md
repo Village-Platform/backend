@@ -284,7 +284,10 @@ Production runs on a single-node k3s cluster (`deploy/k8s/`, `deploy/observabili
 `Dockerfile` and rolled out with `bin/deploy`. A merge to `main` runs it on the node through a
 self-hosted GitHub Actions runner (`.github/workflows/deploy.yml`, `deploy/runner/README.md`); the
 node takes no inbound connections. The repo is public, so never give that workflow a `pull_request`
-trigger or run CI on that runner.
+trigger or run CI on that runner. `bin/deploy` builds the image and commits `deploy/k8s` (with the
+tag) and `deploy/observability` to the `production` branch; **Argo CD** (`deploy/argocd/`) applies
+that branch with self-heal, so `kubectl apply`/`edit` on those resources gets reverted, and the
+`newTag` on main is not what is live.
 
 - Background jobs: **Solid Queue**, tables in the primary database, run inside Puma when
   `SOLID_QUEUE_IN_PUMA=1` (set in `deploy/k8s/config.yaml` and `.env.example`; otherwise run

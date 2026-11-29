@@ -1,5 +1,7 @@
 # Deploys main to production from the self-hosted runner on the k3s node (deploy/runner/README.md).
 # The runner long-polls GitHub over outbound HTTPS, so the node never accepts inbound connections.
+# It builds the image and commits the release to the `production` branch; Argo CD, also polling
+# GitHub from the node, applies that branch (deploy/argocd/README.md).
 #
 # The repo is public: this runner is root-equivalent on production. Never add a pull_request (or
 # pull_request_target) trigger here, and keep "Require approval for all external contributors" on.
@@ -32,6 +34,8 @@ jobs:
     runs-on: [ self-hosted, village-prod ]
     environment: production
     timeout-minutes: 30
+    permissions:
+      contents: write # bin/deploy pushes the production branch
     env:
       DEPLOY_HOST: local
     steps:
@@ -57,11 +61,11 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          # A push touching only deploy/observability skips the image build.
+          # A push touching only deploy/ (manifests, dashboards, Argo CD) skips the image build.
           if [[ "${{ github.event_name }}" == push && -n "$BEFORE" && "$BEFORE" != 0000000000000000000000000000000000000000 ]] \
             && changed=$(git diff --name-only "$BEFORE" HEAD) && [[ -n "$changed" ]] \
-            && ! grep -qv '^deploy/observability/' <<<"$changed"; then
-            bin/deploy observability
+            && ! grep -qv '^deploy/' <<<"$changed"; then
+            bin/deploy manifests
           else
             bin/deploy
           fi

@@ -10,18 +10,21 @@ merge to main ──► GitHub queues the "Deploy" job
             github-runner (systemd service on the k3s node)
                         │  bin/deploy, DEPLOY_HOST=local
                         ▼
-     docker build → k3s ctr images import → kubectl apply -k deploy/k8s → rollout status
-     → kubectl apply -k deploy/observability (Grafana restart only if alert rules changed)
+     docker build → k3s ctr images import → commit the release to the `production` branch
+     → Argo CD syncs it (deploy/argocd/README.md) → wait for the web rollout
+     (Grafana restart only if alert rules changed)
 ```
 
 - **Workflow:** `.github/workflows/deploy.yml`. Runs on every push to `main` except docs-only ones
-  (`**.md`, `docs/**`). A push touching only `deploy/observability/` runs `bin/deploy observability`
-  and skips the image build. One deploy at a time: a merge during a deploy waits, and only the newest
+  (`**.md`, `docs/**`). A push touching only `deploy/` runs `bin/deploy manifests` and skips the
+  image build. One deploy at a time: a merge during a deploy waits, and only the newest
   waiting one runs.
 - **Same script as by hand:** the job runs `bin/deploy` with `DEPLOY_HOST=local`, so a laptop
   deploy over ssh (`make deploy`) still works and does exactly the same thing: keep it as the fallback
   when GitHub or the runner is down.
-- **History:** Actions tab and the repo's *production* environment (Deployments).
+- **History:** Actions tab, the repo's *production* environment (Deployments), and the
+  `production` branch's commits.
+- **Write access:** the job's token has `contents: write`, only to push the `production` branch.
 
 ## Security: the repo is public
 

@@ -1,0 +1,51 @@
+# Argo CD syncs the `production` branch (written by bin/deploy) into the cluster. It only makes outbound
+# connections (it polls GitHub), so it works with a node that takes no inbound traffic.
+# Trimmed for a 2 GB node: no Dex (SSO), notifications or ApplicationSet controller; one replica each.
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: argocd
+  namespace: kube-system
+spec:
+  repo: https://argoproj.github.io/argo-helm
+  chart: argo-cd
+  version: 10.20.0
+  targetNamespace: argocd
+  valuesContent: |-
+    global:
+      domain: argocd.dorfsys.com
+    configs:
+      params:
+        # Traefik / Cloudflare terminate TLS, as for Grafana.
+        server.insecure: true
+      cm:
+        # How often Argo CD polls git when nobody asks it to refresh (bin/deploy does, after a push).
+        timeout.reconciliation: 180s
+        # The UI's "exec into pod" stays off: the admin password would be a root shell on production.
+        exec.enabled: false
+        statusbadge.enabled: false
+    dex:
+      enabled: false
+    notifications:
+      enabled: false
+    applicationSet:
+      replicas: 0
+    controller:
+      resources:
+        requests: { cpu: 50m, memory: 192Mi }
+        limits: { memory: 512Mi }
+    repoServer:
+      resources:
+        requests: { cpu: 20m, memory: 64Mi }
+        limits: { memory: 256Mi }
+    server:
+      resources:
+        requests: { cpu: 20m, memory: 64Mi }
+        limits: { memory: 256Mi }
+      ingress:
+        enabled: true
+        ingressClassName: traefik
+    redis:
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { memory: 128Mi }

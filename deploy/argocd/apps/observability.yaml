@@ -1,0 +1,24 @@
+# Metrics, traces, logs, dashboards, alerts: deploy/observability.
+# Source is the `production` branch, which only bin/deploy writes (README.md): never main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: observability
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Village-Platform/backend.git
+    targetRevision: production
+    path: deploy/observability
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated:
+      selfHeal: true # undo hand edits made with kubectl
+      # No pruning: a resource dropped from git shows as OutOfSync instead of being deleted, so a bad
+      # commit cannot take Postgres or a chart (and its volume) with it. Delete by hand.
+      prune: false
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
