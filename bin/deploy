@@ -6,7 +6,9 @@
 #   bin/deploy observability   apply deploy/observability only (dashboards, alerts, the stack)
 #   bin/deploy status          pods, the running image and the images kept on the node
 #
-# The server is DEPLOY_HOST (e.g. root@1.2.3.4), from the environment or .env.
+# The server is DEPLOY_HOST (e.g. root@1.2.3.4), from the environment or .env. DEPLOY_HOST=local runs
+# on this machine instead of over ssh: that is how the GitHub Actions runner on the node deploys
+# (.github/workflows/deploy.yml, deploy/runner/README.md). APP_DIR / DEPLOY_DIR override the scratch dirs.
 # Only committed, pushed code is deployed: the image is built from `git archive HEAD`.
 set -euo pipefail
 
@@ -17,16 +19,23 @@ if [[ -z "${DEPLOY_HOST:-}" && -f .env ]]; then
 fi
 : "${DEPLOY_HOST:?set DEPLOY_HOST (e.g. root@1.2.3.4) in the environment or .env}"
 
-APP_DIR=/opt/village-platform
-DEPLOY_DIR=/opt/village-deploy
+APP_DIR=${APP_DIR:-/opt/village-platform}
+DEPLOY_DIR=${DEPLOY_DIR:-/opt/village-deploy}
 
-remote() { ssh -o BatchMode=yes "$DEPLOY_HOST" "$@"; }
+if [[ "$DEPLOY_HOST" == local ]]; then
+  remote() { bash -c "$*"; }
+  # k3s' containerd socket is root's; the runner user may sudo exactly these (deploy/runner/setup.sh).
+  if [[ $EUID -eq 0 ]]; then CTR="k3s ctr"; else CTR="sudo -n k3s ctr"; fi
+else
+  remote() { ssh -o BatchMode=yes "$DEPLOY_HOST" "$@"; }
+  CTR="k3s ctr"
+fi
 step() { printf '\n==> %s\n' "$*"; }
 
 # Points the server's manifests at an image tag and waits for the web pod to pass its probes.
 roll_out() {
   local sha=$1
-  remote "k3s ctr images ls -q | grep -q 'village-platform:$sha\$'" ||
+  remote "$CTR images ls -q | grep -q 'village-platform:$sha\$'" ||
     { echo "Image village-platform:$sha is not on the server." >&2; exit 1; }
 
   step "Applying manifests with image village-platform:$sha"
@@ -80,14 +89,14 @@ deploy() {
   PREVIOUS=$(running_image)
   echo "Deploying $sha ($(git log -1 --format=%s)) to $DEPLOY_HOST, replacing $PREVIOUS"
 
-  if remote "k3s ctr images ls -q | grep -q 'village-platform:$sha\$'"; then
+  if remote "$CTR images ls -q | grep -q 'village-platform:$sha\$'"; then
     step "Image village-platform:$sha already on the server, skipping the build"
   else
     step "Building village-platform:$sha on the server"
     git archive --format=tar.gz HEAD | remote "rm -rf $APP_DIR && mkdir -p $APP_DIR \
       && tar -xzf - -C $APP_DIR && cd $APP_DIR \
       && docker build -f Dockerfile --build-arg APP_REVISION=$sha -t village-platform:$sha . \
-      && docker save village-platform:$sha | k3s ctr images import -"
+      && docker save village-platform:$sha | $CTR images import -"
   fi
 
   roll_out "$sha"
@@ -106,7 +115,7 @@ case "${1:-deploy}" in
   observability) apply_observability ;;
   status)
     remote "kubectl -n village get pods; echo; echo running: \$(kubectl -n village get deploy web \
-      -o jsonpath='{.spec.template.spec.containers[0].image}'); echo; k3s ctr images ls -q | grep village-platform"
+      -o jsonpath='{.spec.template.spec.containers[0].image}'); echo; $CTR images ls -q | grep village-platform"
     ;;
-  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

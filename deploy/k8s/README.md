@@ -35,7 +35,12 @@ them makes the stored TOTP secrets unreadable.
 
 ## Deploy a new version
 
-Set `DEPLOY_HOST=root@<server ip>` in `.env`, commit and push, then:
+**Merging to `main` deploys it:** a self-hosted GitHub Actions runner on the node long-polls GitHub
+and runs `bin/deploy` locally (`.github/workflows/deploy.yml`, setup and security in
+[`deploy/runner/README.md`](../runner/README.md)). Roll back from Actions → Deploy → Run workflow.
+
+By hand from the LAN (the fallback, same script): set `DEPLOY_HOST=root@<server ip>` in `.env`,
+commit and push, then:
 
 ```bash
 make deploy                    # bin/deploy: build HEAD on the server, apply, wait for the rollout
