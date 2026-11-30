@@ -11,7 +11,8 @@ module Api
       # open: owners and reviewers reach pending / suspended firms through show, owners list all of
       # their own with mine=true, and reviewers list the firms waiting for review with review=pending.
       def index
-        scope = policy_scope(Firm).includes(category: { icon_image_attachment: :blob }).order(:name, :id)
+        scope = policy_scope(Firm).includes(category: { icon_image_attachment: :blob }, attachments_attachments: :blob)
+                                .order(:name, :id)
         scope = if params[:mine].present? && current_user
           scope.where(owner_id: current_user.id)
         elsif params[:review] == "pending" && current_user&.reviewer?

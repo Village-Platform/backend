@@ -91,6 +91,7 @@
       <% else %>—<% end %>
     </dd>
     <dt>الوصف</dt><dd><%= simple_format(@firm.description.presence || "—") %></dd>
+    <dt>الصور</dt><dd><%= render "admin/shared/attachments", record: @firm %></dd>
     <dt>تاريخ الإضافة</dt><dd><%= fmt_time(@firm.created_at) %></dd>
     <% if @firm.deleted? %>
       <dt>تاريخ الحذف</dt><dd class="text-bad"><%= fmt_time(@firm.deleted_at) %> (<%= time_ago_in_words(@firm.deleted_at) %>)</dd>

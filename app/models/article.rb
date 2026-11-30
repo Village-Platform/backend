@@ -37,6 +37,7 @@
 #
 class Article < ApplicationRecord
   acts_as_paranoid
+  include ImageAttachments
   # `author` is admin-only: it leads to a User, and through it to a phone number.
   ransack_tiers public: %w[ id title kind published_at ],
                 admin: %w[ body author_id created_at updated_at deleted_at ],

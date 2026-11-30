@@ -97,4 +97,7 @@
   <div class="prose max-w-none text-sm leading-relaxed p-2 whitespace-pre-wrap">
     <%= @article.body %>
   </div>
+  <% if @article.attachments.attached? %>
+    <div class="p-2"><%= render "admin/shared/attachments", record: @article %></div>
+  <% end %>
 </section>

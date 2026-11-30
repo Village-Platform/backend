@@ -7,7 +7,7 @@ module Api
         # GET /api/v1/admin/users?role=firm_admin
         def index
           authorize User
-          scope = User.order(:id)
+          scope = User.with_attached_avatar.order(:id)
           scope = scope.where(role: params[:role]) if User.roles.key?(params[:role])
 
           records, meta = paginate(filter(scope))

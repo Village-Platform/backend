@@ -43,7 +43,7 @@ RSpec.describe "Token revocation", type: :request do
   end
 
   describe "changing the password through the API" do
-    let(:params) { { user: { password: "newpass456", password_confirmation: "newpass456" } } }
+    let(:params) { { user: { password: "newpass456", password_confirmation: "newpass456", current_password: "password123" } } }
 
     it "revokes every other token and hands back a new one for this device" do
       other_device = login_token

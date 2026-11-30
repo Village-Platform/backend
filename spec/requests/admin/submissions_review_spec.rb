@@ -51,6 +51,15 @@ RSpec.describe "Admin review of firm and article submissions", type: :request do
       expect(flash[:alert]).to be_present
     end
 
+    it "shows the images of a submission to the reviewer" do
+      [ firm, article ].each do |record|
+        record.attachments.attach(io: file_fixture("receipt.png").open, filename: "image.png")
+        get "/admin/#{record.model_name.route_key}/#{record.id}"
+
+        expect(response.body).to include("/rails/active_storage/blobs/proxy/")
+      end
+    end
+
     it "shows the review form and the pending counters" do
       firm
       article

@@ -36,6 +36,7 @@ Rails.application.routes.draw do
       mount PgHero::Engine, at: "pghero"
       # rails_devtools is in the :development group only; the constant is missing elsewhere.
       mount RailsDevtools::Engine => "/devtools" if Rails.env.development?
+      mount SolidQueueDashboard::Engine, at: "/active-jobs"
     end
 
     patch "theme", to: "theme#update", as: :theme
@@ -103,7 +104,9 @@ Rails.application.routes.draw do
       post "auth/login",    to: "auth#login"
       post "auth/guest",    to: "auth#guest"
 
-      resource :me, only: %i[show update destroy], controller: "me"
+      resource :me, only: %i[show update destroy], controller: "me" do
+        resource :avatar, only: %i[update destroy] # PUT /me/avatar (multipart "avatar"), DELETE
+      end
 
       resources :categories do
         get :icon, on: :member
@@ -115,12 +118,14 @@ Rails.application.routes.draw do
           patch :approve
           patch :reject
         end
+        resources :attachments, only: %i[create destroy], controller: "firm_attachments"
       end
       resources :articles do
         member do
           patch :approve
           patch :reject
         end
+        resources :attachments, only: %i[create destroy], controller: "article_attachments"
       end
 
       get "payment_methods", to: "payment_methods#index"

@@ -220,6 +220,20 @@ URLs. It exists because the app was first hosted without a persistent disk. Deve
 production defaults to `database` (override with `ACTIVE_STORAGE_SERVICE`). Switch to S3/R2 before
 files get large or numerous.
 
+## Uploaded images (avatars, firm and article attachments)
+
+`User has_one_attached :avatar` (≤ 2MB) and `ImageAttachments` (`has_many_attached :attachments`, at
+most 5, ≤ 4MB each) on `Firm` and `Article`. PNG/JPEG/WEBP via `ImageValidation`; the API's upload
+actions set the content type from the bytes (`ImageUploadParam`), because Active Storage otherwise
+falls back to the client's claim for bytes it cannot identify. URLs (`AttachmentSerializer`) are
+relative paths to Active Storage's **proxy** route: no token needed (image loaders send none),
+unguessable (signed blob id), cached forever (a new file gets a new URL). They are capability
+URLs: anyone holding one can fetch the image until it is removed. A new image goes through
+`Firms::Update` / `Articles::Update` (`image:`) so it triggers re-review like any edit; removal does
+not. A soft delete removes the images too (Active Storage's attachments association always has
+`dependent: :destroy`, and acts_as_paranoid runs the destroy callbacks). Preload with
+`attachments_attachments: :blob` wherever firms or articles are listed.
+
 ## Category icons
 
 `Category has_one_attached :icon_image` (PNG/JPEG/WEBP, ≤ 512KB). The apps read `icon_url`

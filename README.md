@@ -74,7 +74,8 @@ guest token. Both kinds last 30 days.
 | POST   | `/auth/guest`                      | none — `{ data: { token } }`, 30 per minute per IP |
 | POST   | `/auth/register`                   | none          |
 | POST   | `/auth/login`                      | none          |
-| GET/PATCH | `/me`                           | user          |
+| GET/PATCH | `/me`                           | user — PATCH `user: { name, email }` (empty email clears it); a new `phone` or `password` (+ `password_confirmation`) also needs `current_password` (422 `invalid_password` otherwise), and a new password answers with a fresh token in `meta.token` (every older token is revoked); user JSON has `avatar_url` (null without a picture) |
+| PUT/DELETE | `/me/avatar`                   | user — multipart `avatar`, PNG/JPEG/WEBP up to 2MB; answers with the user |
 | GET    | `/categories`, `/categories/:id`   | public        |
 | POST/PATCH/DELETE | `/categories[/:id]`     | super_admin   |
 | GET    | `/categories/:id/firms`            | public        |
@@ -83,10 +84,12 @@ guest token. Both kinds last 30 days.
 | GET    | `/firms/:id`                       | public — visible firms; owners, admins and the super admin can also open pending / suspended ones |
 | POST   | `/firms`                           | user — `active` or `pending` by role (see Roles); `403 subscription_required` past the plan quota, `403 too_many_pending` past the review cap |
 | PATCH/DELETE | `/firms/:id`                 | owner / super_admin — an edit of an active firm by an owner who cannot publish directly, or of a rejected firm, sends it to `pending`; firm JSON has `rejection_reason` and `can: { update, destroy, moderate, review }` |
+| POST/DELETE | `/firms/:id/attachments`, `/firms/:id/attachments/:attachment_id` | owner / super_admin — one image per request (multipart `file`, PNG/JPEG/WEBP up to 4MB), at most 5; a new image is an edit (same re-review rule); answers with the firm, whose JSON has `attachments: [{ id, url, content_type }]` |
 | PATCH  | `/firms/:id/approve`, `/firms/:id/reject` (`reason`) | admin, super_admin — `422 already_reviewed` when it is not waiting; a rejected firm is `suspended` with `rejection_reason` |
 | GET    | `/articles?kind=news&mine=true&review=pending`, `/articles/:id` | public — published articles; authors see their own (any state), reviewers every article |
 | POST   | `/articles`                        | user — `review_status` `approved` or `pending` by role; `403 too_many_pending` |
 | PATCH/DELETE | `/articles/:id`              | author / super_admin — same re-review rule as firms; article JSON has `review_status`, `rejection_reason`, `can: { update, destroy, review }` |
+| POST/DELETE | `/articles/:id/attachments`, `/articles/:id/attachments/:attachment_id` | author / super_admin — same as firm attachments |
 | PATCH  | `/articles/:id/approve`, `/articles/:id/reject` (`reason`) | admin, super_admin — approving publishes now if no `published_at` was set |
 | GET    | `/admin/users?role=`               | super_admin   |
 | PATCH  | `/admin/users/:id` (`role`)        | super_admin   |

@@ -63,7 +63,10 @@ gem "tailwindcss-rails", "~> 4.7"
 gem "ransack", "~> 6.0"
 gem "pagy", "~> 43.8"
 
+# Background job processing & Dashboard
 gem "solid_queue", "~> 1.7"
+gem "mission_control-jobs"
+gem "solid_queue_dashboard", "~> 0.2.0"
 
 gem "googleauth", "~> 1.17"
 
