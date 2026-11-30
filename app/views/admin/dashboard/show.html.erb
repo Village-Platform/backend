@@ -2,7 +2,7 @@
 <% content_for :subtitle, l(Date.current, format: :long) %>
 
 <div class="quick-actions">
-  <%= link_to new_admin_category_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 14) %>تصنيف<% end %>
+  <%= link_to new_admin_category_path, class: "btn" do %><%= icon(:plus, size: 14) %>تصنيف<% end %>
   <%= link_to new_admin_firm_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 14) %>نشاط<% end %>
   <%= link_to new_admin_article_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 14) %>مقال<% end %>
   <%= link_to new_admin_notification_campaign_path, class: "btn btn-ghost" do %><%= icon(:bell, size: 14) %>حملة إشعار<% end %>
@@ -19,7 +19,7 @@
     <span class="label">الأنشطة المسجلة</span>
     <span class="value"><%= @stats[:firms] %></span>
     <% if @stats[:pending_firms].positive? %>
-      <span class="sub"><%= @stats[:pending_firms] %> بانتظار الموافقة</span>
+      <span class="sub"><%= @stats[:pending_firms] %> بانتظار الاعتماد</span>
     <% end %>
   <% end %>
   <%= link_to admin_subscriptions_path(status: "active"), class: "stat" do %>
@@ -36,8 +36,8 @@
   <% end %>
 </div>
 
-<div class="grid grid-2">
-  <section class="card">
+<div class="grid grid-wide">
+  <section class="card col-2">
     <h2 class="mb-3">الإيرادات الشهرية</h2>
     <% peak = @revenue.map(&:cents).max %>
     <div class="chart" role="img" aria-label="الإيرادات الشهرية لآخر <%= @revenue.size %> شهور">
@@ -58,7 +58,7 @@
       <b class="count"><%= @stats[:pending_subscriptions] %></b>
     <% end %>
     <%= link_to admin_firms_path(status: "pending"), class: "todo-row" do %>
-      <%= icon(:firms, size: 16) %><span class="flex-1">أنشطة بانتظار الموافقة</span>
+      <%= icon(:firms, size: 16) %><span class="flex-1">أنشطة بانتظار الاعتماد</span>
       <b class="count"><%= @stats[:pending_firms] %></b>
     <% end %>
     <%= link_to admin_articles_path(review_status: "pending"), class: "todo-row" do %>
@@ -66,7 +66,7 @@
       <b class="count"><%= @stats[:pending_articles] %></b>
     <% end %>
     <%= link_to admin_subscriptions_path(status: "active"), class: "todo-row" do %>
-      <%= icon(:clock, size: 16) %><span class="flex-1">اشتراكات تنتهي هذا الأسبوع</span>
+      <%= icon(:clock, size: 16) %><span class="flex-1">اشتراكات تنتهي خلال ٧ أيام</span>
       <b class="count"><%= @stats[:expiring_soon] %></b>
     <% end %>
     <% if @stats[:total_deleted].positive? %>
@@ -91,26 +91,7 @@
   </section>
 </div>
 
-<div class="grid grid-2">
-  <section class="card">
-    <h2 class="mb-3">آخر النشاطات</h2>
-    <% if @activity.any? %>
-      <ul class="feed">
-        <% @activity.each do |entry| %>
-          <li>
-            <%= link_to entry.path, class: "feed-row" do %>
-              <span class="feed-icon"><%= icon(entry.icon, size: 14) %></span>
-              <span class="flex-1 truncate"><%= entry.text %></span>
-              <small>منذ <%= time_ago_in_words(entry.at) %></small>
-            <% end %>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <%= empty_state("لا يوجد نشاط بعد") %>
-    <% end %>
-  </section>
-
+<div class="grid grid-wide">
   <section class="card">
     <h2 class="mb-3">الأنشطة حسب التصنيف</h2>
     <% if @firms_by_category.any? %>
@@ -129,12 +110,30 @@
       <%= empty_state("لا توجد أنشطة بعد") %>
     <% end %>
   </section>
+  <section class="card col-2">
+    <h2 class="mb-3">آخر التحديثات</h2>
+    <% if @activity.any? %>
+      <ul class="feed">
+        <% @activity.each do |entry| %>
+          <li>
+            <%= link_to entry.path, class: "feed-row" do %>
+              <span class="feed-icon"><%= icon(entry.icon, size: 14) %></span>
+              <span class="flex-1 truncate"><%= entry.text %></span>
+              <small>منذ <%= time_ago_in_words(entry.at) %></small>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <%= empty_state("لا توجد تحديثات بعد") %>
+    <% end %>
+  </section>
 </div>
 
-<div class="grid grid-2">
+<div class="grid xl:grid-cols-3">
   <section class="card">
     <div class="card-header">
-      <h2>طلبات اشتراك قيد المراجعة</h2>
+      <h2>اشتراكات بانتظار المراجعة</h2>
       <%= link_to "عرض الكل", admin_subscriptions_path(status: "pending") %>
     </div>
     <% if @pending.any? %>
@@ -154,7 +153,7 @@
         </table>
       </div>
     <% else %>
-      <%= empty_state("لا توجد طلبات جديدة") %>
+      <%= empty_state("لا توجد اشتراكات بانتظار المراجعة") %>
     <% end %>
   </section>
 
@@ -179,13 +178,13 @@
         </table>
       </div>
     <% else %>
-      <%= empty_state("لا توجد اشتراكات على وشك الانتهاء.") %>
+      <%= empty_state("لا توجد اشتراكات تنتهي خلال ٧ أيام") %>
     <% end %>
   </section>
 
   <section class="card">
     <div class="card-header">
-      <h2>أنشطة تنتظر الاعتماد</h2>
+      <h2>أنشطة بانتظار الاعتماد</h2>
       <%= link_to "عرض الكل", admin_firms_path(status: "pending") %>
     </div>
     <% if @pending_firms.any? %>
@@ -205,7 +204,7 @@
         </table>
       </div>
     <% else %>
-      <%= empty_state("لا توجد أنشطة جديدة.") %>
+      <%= empty_state("لا توجد أنشطة بانتظار الاعتماد") %>
     <% end %>
   </section>
 </div>

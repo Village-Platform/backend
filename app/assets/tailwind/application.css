@@ -29,67 +29,67 @@
 :root {
   --page: 255 255 255;
   --surface: 255 255 255;
-  --surface2: 243 247 245;
+  --surface2: 245 245 245;
   --ink: 0 0 0;
   --muted: 82 82 82;
-  --line: 224 232 228;
-  --gold: 194 141 64;
-  --goldink: 122 85 22;
+  --line: 226 226 226;
+  --gold: 16 185 129;
+  --goldink: 4 120 87;
   --brand: 11 55 39;
-  --primary: 15 155 108;
-  --onprimary: 255 255 255;
+  --primary: 16 185 129;
+  --onprimary: 0 0 0;
   --ok: 31 122 77;
   --bad: 179 64 47;
-  --highlight: 230 246 238;
+  --highlight: 231 248 242;
   color-scheme: light;
 }
 
 /* The :not() guard is load-bearing: without it an explicit light choice loses to a dark OS. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --page: 9 20 16;
-    --surface: 15 29 23;
-    --surface2: 22 40 32;
-    --ink: 230 240 235;
-    --muted: 150 168 159;
-    --line: 36 58 47;
-    --gold: 210 153 34;
-    --goldink: 227 179 65;
-    --brand: 52 199 140;
-    --primary: 22 163 115;
-    --onprimary: 255 255 255;
-    --ok: 63 185 110;
+    --page: 13 17 23;
+    --surface: 22 27 34;
+    --surface2: 33 38 45;
+    --ink: 230 237 243;
+    --muted: 139 148 158;
+    --line: 48 54 61;
+    --gold: 52 211 153;
+    --goldink: 110 231 183;
+    --brand: 52 211 153;
+    --primary: 52 211 153;
+    --onprimary: 0 0 0;
+    --ok: 63 185 80;
     --bad: 248 81 73;
-    --highlight: 20 52 40;
+    --highlight: 27 55 52;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --page: 9 20 16;
-  --surface: 15 29 23;
-  --surface2: 22 40 32;
-  --ink: 230 240 235;
-  --muted: 150 168 159;
-  --line: 36 58 47;
-  --gold: 210 153 34;
-  --goldink: 227 179 65;
-  --brand: 52 199 140;
-  --primary: 22 163 115;
-  --onprimary: 255 255 255;
-  --ok: 63 185 110;
+  --page: 13 17 23;
+  --surface: 22 27 34;
+  --surface2: 33 38 45;
+  --ink: 230 237 243;
+  --muted: 139 148 158;
+  --line: 48 54 61;
+  --gold: 52 211 153;
+  --goldink: 110 231 183;
+  --brand: 52 211 153;
+  --primary: 52 211 153;
+  --onprimary: 0 0 0;
+  --ok: 63 185 80;
   --bad: 248 81 73;
-  --highlight: 20 52 40;
+  --highlight: 27 55 52;
   color-scheme: dark;
 }
 
 @layer base {
   body {
     @apply bg-page text-ink text-sm;
-    font-family: "Cairo", system-ui, sans-serif;
+    font-family: "Noto Sans Arabic", system-ui, sans-serif;
   }
   a {
-    @apply text-primary no-underline;
+    @apply text-goldink no-underline;
   }
   h1 {
     @apply text-sm font-bold m-0;
@@ -148,9 +148,6 @@
   .nav-count {
     @apply ms-auto w-4 h-4 rounded-full bg-bad text-white text-[9px]
            inline-grid place-items-center shrink-0;
-  }
-  .nav-link.active .nav-count {
-    @apply bg-white text-primary;
   }
   .sidebar-footer {
     @apply flex items-center gap-2 p-3 border-t border-line;
@@ -291,7 +288,7 @@
     @apply flex items-center justify-between gap-2 mb-3;
   }
   .card-header a {
-    @apply text-[10px] text-primary font-semibold;
+    @apply text-[10px] text-goldink font-semibold;
   }
   .grid {
     @apply grid gap-3;
@@ -304,6 +301,10 @@
   }
   .grid-4 {
     @apply grid-cols-2 lg:grid-cols-4;
+  }
+  /* Main column plus a side column, as on the dashboard. Pairs with .col-2. */
+  .grid-wide {
+    @apply grid-cols-1 lg:grid-cols-3;
   }
   .col-2 {
     @apply lg:col-span-2;
@@ -329,7 +330,7 @@
     @apply block text-2xl font-black mt-1 leading-none;
   }
   .stat .sub {
-    @apply block text-[10px] mt-1 text-primary font-semibold;
+    @apply block text-[10px] mt-1 text-goldink font-semibold;
   }
   .stat .stat-icon {
     @apply hidden;
@@ -385,14 +386,14 @@
     @apply border-b-0;
   }
   .feed-icon {
-    @apply w-6 h-6 rounded-lg grid place-items-center shrink-0 bg-highlight text-primary;
+    @apply w-6 h-6 rounded-lg grid place-items-center shrink-0 bg-highlight text-goldink;
   }
 
   .todo-row {
     @apply flex items-center gap-2 p-2 mb-1.5 rounded-lg bg-highlight text-xs text-ink;
   }
   .todo-row .icon {
-    @apply text-primary;
+    @apply text-goldink;
   }
   .todo-row .count {
     @apply font-bold;
@@ -644,7 +645,7 @@
       text-xs font-semibold text-ink no-underline hover:bg-surface2;
   }
   .pagination .pagy a[aria-current="page"] {
-    @apply bg-primary/15 border-primary/40 text-primary;
+    @apply bg-primary/15 border-primary/40 text-goldink;
   }
   .pagination .pagy a[aria-disabled="true"]:not([aria-current]) {
     @apply opacity-40 pointer-events-none;
@@ -681,7 +682,7 @@
   .adv-range { @apply grid grid-cols-2 gap-1.5; }
   .adv-filter-actions { @apply flex gap-2 mt-3 pt-3 border-t border-line; }
   .th-sort { @apply text-muted no-underline hover:text-ink; }
-  th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { @apply text-primary font-bold; }
+  th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { @apply text-goldink font-bold; }
 
   /* ---------- login ---------- */
   .auth {

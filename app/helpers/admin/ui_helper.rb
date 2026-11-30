@@ -9,6 +9,7 @@ module Admin
       "expired" => "gray", "user" => "gray", "news" => "gray", "article" => "gray", false => "gray"
     }.freeze
 
+    # Enum values are English keys; the dashboard shows the Arabic label from ar.yml.
     def enum_label(model, attribute, value)
       return "—" if value.blank?
 
@@ -20,14 +21,17 @@ module Admin
       model.public_send(attribute.to_s.pluralize).keys.map { |key| [ enum_label(model, attribute, key), key ] }
     end
 
+    # One place builds the four badge tones, so views never spell the class names.
     def badge(text, tone = "gray")
       tag.span(text, class: "badge badge-#{tone}")
     end
 
+    # Status columns pick their badge tone from TONES instead of each view deciding.
     def enum_badge(model, attribute, value)
       badge(enum_label(model, attribute, value), TONES.fetch(value.to_s, "gray"))
     end
 
+    # Boolean columns read as a coloured نعم/لا rather than true/false.
     def yes_no_badge(value)
       badge(value ? "نعم" : "لا", TONES[!!value])
     end
@@ -42,16 +46,19 @@ module Admin
                "aria-label": label || (value ? "نعم" : "لا"))
     end
 
+    # Money is stored in piastres; screens show pounds with the ج.م suffix.
     def egp(cents)
       return "—" if cents.nil?
 
       "#{number_with_precision(cents / 100.0, precision: 2, strip_insignificant_zeros: true)} ج.م"
     end
 
+    # Timestamps in tables share one sortable format, and nil shows a dash.
     def fmt_time(time)
       time ? l(time, format: "%Y-%m-%d %H:%M") : "—"
     end
 
+    # Date-only cells (subscription ends) share one format, and nil shows a dash.
     def fmt_date(time)
       time ? l(time.to_date, format: "%Y-%m-%d") : "—"
     end
@@ -102,10 +109,12 @@ module Admin
       @pending_reviews_count ||= Firm.pending.count + Article.pending.count
     end
 
+    # Sidebar sections are a caption above their links; this keeps that markup in one place.
     def nav_group(label, &block)
       safe_join([ tag.p(label, class: "nav-section"), capture(&block) ])
     end
 
+    # Marks the current page in the sidebar and shows a pending count when there is one.
     def nav_link(label, path, icon_name, exact: false, count: nil)
       active = exact ? request.path == path : request.path.start_with?(path)
       link_to path, class: [ "nav-link", ("active" if active) ], "aria-current": (active ? "page" : nil) do
@@ -130,13 +139,15 @@ module Admin
       themed_image("mark", width: size, height: size)
     end
 
+    # The full logo needs the same light/dark pair as the mark.
     def brand_logo(width: 150, height: 150)
       themed_image("logo", width: width, height: height)
     end
 
+    # Pins light or dark through Admin::ThemeController; the cookie overrides the OS setting.
     def theme_toggle
       current = cookies[:admin_theme]
-      # Inline SVG rather than ☀/☾: Cairo has neither glyph, so they fall back to whatever
+      # Inline SVG rather than ☀/☾: Noto Sans Arabic has neither glyph, so they fall back to whatever
       # symbol font the OS happens to carry — tofu on a bare Linux box — and they cannot
       # take currentColor the way the rest of the icon set does.
       buttons = [ [ "light", :sun, "الوضع النهاري" ], [ "dark", :moon, "الوضع الليلي" ] ].map do |value, name, label|
@@ -158,10 +169,12 @@ module Admin
       { "data-theme" => theme }
     end
 
+    # The sidebar avatar has no photo, so it shows the first letters of the name.
     def initials(name)
       name.to_s.split.first(2).map { |part| part[0] }.join
     end
 
+    # Empty tables and lists show the brand mark and a message instead of a blank card.
     def empty_state(message)
       tag.div(class: "empty") do
         safe_join([ brand_mark(size: 56), tag.p(message) ])
@@ -177,12 +190,14 @@ module Admin
     # them or raises UrlGenerationError.
     FILTER_KEYS = %i[ q status role kind category_id payment_method subscription_plan_id deleted page per_page ].freeze
 
+    # Soft-deleted records stay listable, so they need a visible marker.
     def deleted_badge(record)
       return unless record.respond_to?(:deleted?) && record.deleted?
 
       badge("محذوف", "red")
     end
 
+    # Builds link params from the allowlisted filter keys only (see FILTER_KEYS above).
     def filter_params(**overrides)
       request.query_parameters.symbolize_keys.slice(*FILTER_KEYS).merge(overrides)
     end
