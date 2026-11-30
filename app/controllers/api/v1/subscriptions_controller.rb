@@ -25,6 +25,7 @@ module Api
         authorize Subscription
         subscription = current_user.subscriptions.create!(permitted_attributes(Subscription))
         record_metrics(subscription)
+        SlackActivity.subscription_requested(subscription)
         render_record(subscription, SubscriptionSerializer, status: :created)
       end
 

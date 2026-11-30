@@ -35,6 +35,7 @@ module Admin
         Observability::Metrics.increment(:logins, surface: "admin", result: "mfa_enrolled")
         reset_session
         AdminSession.sign_in(session, @reviewer, second_factor: true)
+        SlackActivity.signed_in(@reviewer, surface: "admin", method: "mfa_enrolled")
       else
         flash.now[:alert] = I18n.t("admin.authenticators.invalid")
         render :new, status: :unprocessable_content

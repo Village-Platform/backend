@@ -16,9 +16,10 @@ spec:
   valuesContent: |-
     admin:
       existingSecret: grafana-admin # keys admin-user, admin-password (README.md)
-    # Required: without it the Telegram contact point fails provisioning. Create it first (README.md).
+    # Required: without it Grafana does not start (the Slack contact point needs the URL). Create it
+    # before deploying (README.md).
     envFromSecrets:
-      - name: grafana-telegram # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+      - name: grafana-slack # SLACK_WEBHOOK_URL
     testFramework:
       enabled: false
     persistence:

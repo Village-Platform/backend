@@ -21,7 +21,9 @@ kubectl -n village create secret generic village-env --from-env-file=/root/villa
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWORD`, `FCM_SERVICE_ACCOUNT_JSON`
+Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWORD`, `FCM_SERVICE_ACCOUNT_JSON`,
+`SLACK_ACTIVITY_WEBHOOK_URL` and `SLACK_ALERTS_WEBHOOK_URL` (Slack #activity / #alerts, `SlackActivity`;
+optional, nothing is posted to a channel without its URL)
 (the **production** Firebase project's service-account key, as one line of JSON; without it pushes are skipped).
 `SUPER_ADMIN_PASSWORD` is only read by the seeds, i.e. on the first boot against an empty database.
 `FIREBASE_WEB_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_WEB_APP_ID`,
@@ -35,27 +37,25 @@ them makes the stored TOTP secrets unreadable.
 
 ## Deploy a new version
 
-Set `DEPLOY_HOST=root@<server ip>` in `.env`, commit and push, then:
+**Merging to `main` deploys it:** a self-hosted GitHub Actions runner on the node long-polls GitHub
+and runs `bin/deploy` locally (`.github/workflows/deploy.yml`, setup and security in
+[`deploy/runner/README.md`](../runner/README.md)). That builds the image and commits the release to
+the `production` branch, which Argo CD applies ([`deploy/argocd/README.md`](../argocd/README.md)).
+Roll back from Actions → Deploy → Run workflow. Do not `kubectl apply` or `kubectl edit` these
+resources: Argo CD reverts it.
+
+By hand from the LAN (the fallback, same script): set `DEPLOY_HOST=root@<server ip>` in `.env`,
+commit and push, then:
 
 ```bash
-make deploy                    # bin/deploy: build HEAD on the server, apply, wait for the rollout
-make deploy-status             # pods, running image, images kept on the node
+make deploy                    # bin/deploy: build HEAD on the server, publish, wait for Argo CD
+make deploy-status             # pods, Argo CD apps, running image, images kept on the node
 make rollback SHA=<short sha>  # any image still listed by deploy-status
 ```
 
 `bin/deploy` refuses uncommitted or unpushed changes (it ships `git archive HEAD`), skips the build when
-the image is already on the node, and only changes `newTag` in the server's copy of the manifests, so
-`kustomization.yaml` in the repo does not track what is live. What it runs, by hand:
-
-```bash
-SHA=$(git rev-parse --short HEAD)
-git archive --format=tar.gz HEAD | ssh root@HOST "rm -rf /opt/village-platform && mkdir -p /opt/village-platform \
-  && tar -xzf - -C /opt/village-platform && cd /opt/village-platform \
-  && docker build -f Dockerfile --build-arg APP_REVISION=$SHA -t village-platform:$SHA . \
-  && docker save village-platform:$SHA | k3s ctr images import -"
-# bump images[].newTag in kustomization.yaml to $SHA, copy deploy/k8s to the server, then:
-ssh root@HOST "kubectl apply -k /opt/village-deploy/deploy/k8s && kubectl -n village rollout status deploy/web"
-```
+the image is already on the node, and writes `newTag` only on the `production` branch, so
+`kustomization.yaml` on main does not track what is live: `git show origin/production:deploy/k8s/kustomization.yaml` does.
 
 ## Useful commands
 

@@ -1141,7 +1141,7 @@
     {
       "id": 19,
       "type": "stat",
-      "title": "Requests / s (5m)",
+      "title": "Requests / min (5m)",
       "description": "API requests, all routes.",
       "datasource": {
         "type": "prometheus",
@@ -1155,7 +1155,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "reqpm",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1187,7 +1187,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(http_server_request_duration_seconds_count{app_surface=\"api\"}[5m]))",
+          "expr": "sum(rate(http_server_request_duration_seconds_count{app_surface=\"api\"}[5m])) * 60",
           "editorMode": "code",
           "range": false,
           "instant": true,
@@ -1229,7 +1229,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "reqpm",
           "min": 0,
           "custom": {
             "drawStyle": "line",
@@ -1258,7 +1258,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (class) (label_replace(rate(http_server_request_duration_seconds_count{app_surface=\"api\"}[$__rate_interval]), \"class\", \"${1}xx\", \"http_response_status_code\", \"([0-9]).*\"))",
+          "expr": "sum by (class) (label_replace(rate(http_server_request_duration_seconds_count{app_surface=\"api\"}[$__rate_interval]), \"class\", \"${1}xx\", \"http_response_status_code\", \"([0-9]).*\")) * 60",
           "editorMode": "code",
           "range": true,
           "instant": false,

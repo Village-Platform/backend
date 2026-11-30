@@ -20,6 +20,7 @@ module Firms
           raise Submissions::ReviewError, "Only a super admin lifts a suspension"
         end
       end
+      announce("approved")
       notify_owner(:firm_approved)
     end
 
@@ -27,6 +28,7 @@ module Firms
       decide(:suspended, rejection_reason: reason) do
         raise Submissions::ReviewError, "Firm is not pending" unless @firm.pending?
       end
+      announce("rejected", reason)
       notify_owner(:firm_rejected, reason:)
     end
 
@@ -38,6 +40,10 @@ module Firms
         @firm.update!(status:, rejection_reason:, reviewed_by: @reviewer, reviewed_at: Time.current)
       end
       Observability::Metrics.increment(:submissions_reviewed, type: "firm", outcome: status == :active ? "approved" : "rejected")
+    end
+
+    def announce(outcome, reason = nil)
+      SlackActivity.reviewed(kind: "firm", name: @firm.name, outcome:, reviewer: @reviewer, owner: @firm.owner, reason:)
     end
 
     def notify_owner(kind, **interpolations)

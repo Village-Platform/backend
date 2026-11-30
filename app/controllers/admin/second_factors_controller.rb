@@ -8,6 +8,7 @@ module Admin
     rate_limit to: 10, within: 3.minutes, only: :create,
                with: -> {
                  Observability::Metrics.increment(:logins, surface: "admin", result: "rate_limited")
+                 SlackActivity.admin_rate_limited("second factor", nil)
                  redirect_to new_admin_second_factor_path, alert: I18n.t("admin.sessions.too_many_attempts")
                }
 
@@ -30,12 +31,15 @@ module Admin
       result = ReviewerMfa::CheckCode.call(credential: @credential, input: params[:otp])
 
       if result.in?(%i[ ok recovery_code ])
-        Observability::Metrics.increment(:logins, surface: "admin", result: result == :ok ? "mfa_success" : "recovery_code_used")
+        method = result == :ok ? "mfa_success" : "recovery_code_used"
+        Observability::Metrics.increment(:logins, surface: "admin", result: method)
         reset_session # a new session id for the signed-in state
         AdminSession.sign_in(session, @reviewer, second_factor: true)
+        SlackActivity.signed_in(@reviewer, surface: "admin", method:)
         redirect_to admin_root_path, notice: recovery_notice(result)
       else
         Observability::Metrics.increment(:logins, surface: "admin", result: "mfa_#{result}")
+        SlackActivity.mfa_locked(@reviewer) if result == :locked
         flash.now[:alert] = I18n.t(result == :locked ? "admin.second_factors.locked" : "admin.second_factors.invalid")
         render :new, status: :unprocessable_content
       end

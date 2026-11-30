@@ -30,6 +30,8 @@ module Subscriptions
       end
 
       record_metrics
+      SlackActivity.reviewed(kind: "subscription", name: @subscription.subscription_plan.name, outcome: "approved",
+                             reviewer: @reviewer, owner: @subscription.user)
       notify_owner
       @subscription
     end

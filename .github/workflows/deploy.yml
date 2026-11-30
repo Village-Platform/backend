@@ -1,0 +1,100 @@
+# Deploys main to production from the self-hosted runner on the k3s node (deploy/runner/README.md).
+# The runner long-polls GitHub over outbound HTTPS, so the node never accepts inbound connections.
+# It builds the image and commits the release to the `production` branch; Argo CD, also polling
+# GitHub from the node, applies that branch (deploy/argocd/README.md).
+#
+# The repo is public: this runner is root-equivalent on production. Never add a pull_request (or
+# pull_request_target) trigger here, and keep "Require approval for all external contributors" on.
+name: Deploy
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      rollback_sha:
+        description: "Roll back to this image (short sha from `bin/deploy status`); empty deploys main"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# One deploy at a time; a merge during a deploy waits, and only the newest waiting one runs.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [ self-hosted, village-prod ]
+    environment: production
+    timeout-minutes: 30
+    permissions:
+      contents: write # bin/deploy pushes the production branch
+    env:
+      DEPLOY_HOST: local
+    steps:
+      - name: Scratch dirs # build context and manifests copy, wiped with the job
+        run: |
+          echo "APP_DIR=$RUNNER_TEMP/village-platform" >> "$GITHUB_ENV"
+          echo "DEPLOY_DIR=$RUNNER_TEMP/village-deploy" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # bin/deploy checks HEAD is on origin; a shallow clone can't always tell
+
+      - name: Roll back
+        if: inputs.rollback_sha != ''
+        env:
+          SHA: ${{ inputs.rollback_sha }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{7,40}$ ]] || { echo "Not a commit sha: $SHA" >&2; exit 1; }
+          bin/deploy rollback "$SHA"
+
+      - name: Deploy
+        if: inputs.rollback_sha == ''
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A push touching only deploy/ (manifests, dashboards, Argo CD) skips the image build.
+          if [[ "${{ github.event_name }}" == push && -n "$BEFORE" && "$BEFORE" != 0000000000000000000000000000000000000000 ]] \
+            && changed=$(git diff --name-only "$BEFORE" HEAD) && [[ -n "$changed" ]] \
+            && ! grep -qv '^deploy/' <<<"$changed"; then
+            bin/deploy manifests
+          else
+            bin/deploy
+          fi
+
+      # Success or failure, with the PR title and a link to this run, in Slack #alerts. Off without the
+      # SLACK_DEPLOY_WEBHOOK_URL repository secret.
+      - name: Tell Slack
+        if: always()
+        env:
+          WEBHOOK: ${{ secrets.SLACK_DEPLOY_WEBHOOK_URL }}
+          OUTCOME: ${{ job.status }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          ROLLBACK_SHA: ${{ inputs.rollback_sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          [[ -n "$WEBHOOK" ]] || exit 0
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          e = os.environ
+          lines = [l for l in (e.get("MESSAGE") or "").splitlines() if l.strip()]
+          title = lines[0] if lines else "manual run"
+          m = re.match(r"Merge pull request (#\d+)", title)
+          if m and len(lines) > 1:
+              title = f"{m.group(1)} {lines[1]}"
+          what = f"rollback to {e['ROLLBACK_SHA']}" if e.get("ROLLBACK_SHA") else f"{e['SHA'][:7]} {title}"
+          what = what.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+          icon, word = {"success": ("🚀", "Deployed"), "cancelled": ("⏹️", "Deploy cancelled:")}.get(e["OUTCOME"], ("🔥", "Deploy failed:"))
+          text = f"{icon} {word} {what} · <{e['RUN_URL']}|run>"
+          req = urllib.request.Request(e["WEBHOOK"], json.dumps({"text": text}).encode(), {"Content-Type": "application/json"})
+          urllib.request.urlopen(req, timeout=10)
+          PY

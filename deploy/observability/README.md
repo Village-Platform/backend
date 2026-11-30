@@ -8,10 +8,11 @@ Metrics, traces, logs, dashboards and alerts for the API on the single-node k3s 
   ├─ OTel metrics ─┐                 ┌───────────────────────────────────────────────┐
   ├─ OTel traces ──┼─ OTLP/HTTP ────▶│ otel-collector ─ metrics ▶ :8889 ◀─ Prometheus │◀─ Grafana
   └─ logs (stdout) ┘ /var/log/pods ─▶│      (DaemonSet) ─ traces ▶ Tempo              │   (alerts →
-                                     │                  ─ logs ──▶ Loki               │    Telegram)
+                                     │                  ─ logs ──▶ Loki               │    Slack)   
                                      │ Prometheus also scrapes Traefik, kubelet,      │
                                      │ node-exporter, kube-state-metrics, postgres-exp│
                                      └───────────────────────────────────────────────┘
+ Logs: every container in village, observability and argocd (/var/log/pods) → collector → Loki.
  Outside the node: uptime probe on /up, healthchecks.io pinged by the reminders CronJob.
 ```
 
@@ -21,7 +22,7 @@ Metrics, traces, logs, dashboards and alerts for the API on the single-node k3s 
 | Prometheus + node-exporter + kube-state-metrics | `prometheus.yaml` (HelmChart) | ~560Mi / ~2.1Gi | 15 days, ≤ 4GB |
 | Grafana | `grafana.yaml` (HelmChart) | 256Mi / 1Gi | dashboards and alerts come from git |
 | Tempo | `tempo.yaml` (HelmChart) | 256Mi / 1Gi | 72 hours |
-| Loki | `loki.yaml` (HelmChart) | 256Mi / 1Gi | 7 days |
+| Loki | `loki.yaml` (HelmChart) | 256Mi / 1Gi | 30 days |
 | postgres-exporter | `postgres-exporter.yaml` | 24Mi / 64Mi | — |
 
 **Capacity.** That's ~1.5Gi requested and ~5.5Gi in limits on top of k3s, the app and Postgres, sized
@@ -48,10 +49,11 @@ kubectl -n observability create secret generic postgres-exporter \
 kubectl -n observability create secret generic grafana-admin \
   --from-literal=admin-user=admin --from-literal=admin-password="$(openssl rand -base64 18)"
 
-# Telegram: create a bot with @BotFather, send it a message, then read the chat id from
-# https://api.telegram.org/bot<TOKEN>/getUpdates. Grafana will not start without this Secret.
-kubectl -n observability create secret generic grafana-telegram \
-  --from-literal=TELEGRAM_BOT_TOKEN=... --from-literal=TELEGRAM_CHAT_ID=...
+# Slack: an app with an incoming webhook to #alerts (api.slack.com/apps → the app → Incoming
+# Webhooks). The webhook fixes the channel. Grafana will not start without this Secret. Read the URL
+# from stdin so it stays out of shell history.
+read -rsp "Webhook URL: " URL; echo
+kubectl -n observability create secret generic grafana-slack --from-literal=SLACK_WEBHOOK_URL="$URL"; unset URL
 ```
 
 **2. The stack.** Copy `deploy/observability` to the server, then:
@@ -91,9 +93,16 @@ Dashboards are in the **Aghour** folder:
   payment method, logins and sign-ups, notifications, the daily reminders job.
 - **Aghour · Runtime & Infra**: Puma threads, DB pool, Ruby memory and GC; pods; node; Postgres;
   the collector itself and Prometheus' series count.
+- **Aghour · Logs**: log volume by level and by service, errors and warnings, and all lines, with
+  Namespace / Service filters and a regex search box.
 
-Traces: **Explore → Tempo**, or from a Loki log line through its `trace_id`. Logs: **Explore → Loki**,
-`{service_name="aghour-api"}`.
+Traces: **Explore → Tempo**, or from a Loki log line through its `trace_id`. Logs: **Aghour · Logs**,
+or **Explore → Loki**. Labels: `service_name` (`aghour-api` for Rails, else the container name),
+`k8s_namespace_name`, `k8s_pod_name`, `k8s_container_name`; filter levels with
+`| detected_level="error"`. Rails writes its severity first on each line
+(`config/environments/production.rb`), so its levels are exact; other containers' are Loki's guess.
+Kept 30 days. Traefik access logs are not collected (Traefik is k3s-managed in `kube-system`, with
+access logging off); its metrics cover request counts.
 
 To import a dashboard into another Grafana: **Dashboards → New → Import**, upload the JSON from
 `dashboards/` and pick a Prometheus datasource in the `datasource` variable.
@@ -101,11 +110,11 @@ To import a dashboard into another Grafana: **Dashboards → New → Import**, u
 ## Change
 
 - **A dashboard.** Edit the JSON in `dashboards/`, or edit in a scratch Grafana and paste the exported
-  JSON over the file, keeping `uid` and the `${datasource}` variable. Then `kubectl apply -k`; Grafana
-  picks the file up within a minute. Provisioned dashboards are read-only in the UI on purpose: git is
+  JSON over the file, keeping `uid` and the `${datasource}` variable. Merge it: the deploy publishes it
+  and Argo CD applies it (`deploy/argocd/README.md`); Grafana picks the file up within a minute. Provisioned dashboards are read-only in the UI on purpose: git is
   the source of truth.
-- **An alert.** `grafana-alerting/rules.yaml`, then apply and restart Grafana
-  (`kubectl -n observability rollout restart deploy/grafana`).
+- **An alert.** `grafana-alerting/rules.yaml`, then merge. `bin/deploy` restarts Grafana when these
+  files changed, since Grafana reads alert rules only at startup.
 - **A metric.** Declare it in `Observability::Metrics::DEFINITIONS` (`lib/observability/metrics.rb`)
   with the attribute keys it may carry, and record it with `Observability::Metrics.increment/record`.
   Attribute values must come from a closed set; an undeclared key raises in development and test.
@@ -116,7 +125,8 @@ To import a dashboard into another Grafana: **Dashboards → New → Import**, u
 
 ## Alerts
 
-All Grafana-managed (`grafana-alerting/rules.yaml`), sent to Telegram.
+All Grafana-managed (`grafana-alerting/rules.yaml`), sent to Slack **#alerts**
+(`grafana-alerting/contact-points.yaml`).
 
 | Alert | Fires when |
 |---|---|
@@ -130,6 +140,9 @@ All Grafana-managed (`grafana-alerting/rules.yaml`), sent to Telegram.
 | Postgres is down | `pg_up` is 0 or missing for 2m |
 | Pod restarting | more than 2 restarts in 30m (`village`, `observability`) |
 | Node memory below 10% / disk below 15% | 10m / 30m |
+
+Sign-ups and sign-ins are not Grafana alerts: the app posts each one to Slack **#activity** as it
+happens (`SlackActivity`, `SLACK_ACTIVITY_WEBHOOK_URL`).
 
 "Daily reminders did not run" needs 26 hours of history: expect it once on the first day.
 

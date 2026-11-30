@@ -107,6 +107,7 @@ class DeliverCampaignJob < ApplicationJob
     attributes.merge!(sent_at: Time.current, recipients_count:) if status == :sent
     campaign.update_columns(**attributes, updated_at: Time.current)
     Observability::Metrics.increment(:campaigns_delivered, result: status.to_s)
+    SlackActivity.campaign_finished(campaign)
   end
 
   # Called by FcmRetries when the last attempt still failed.
