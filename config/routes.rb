@@ -36,6 +36,7 @@ Rails.application.routes.draw do
       mount PgHero::Engine, at: "pghero"
       # rails_devtools is in the :development group only; the constant is missing elsewhere.
       mount RailsDevtools::Engine => "/devtools" if Rails.env.development?
+      mount SolidQueueDashboard::Engine, at: "/active-jobs"
     end
 
     patch "theme", to: "theme#update", as: :theme

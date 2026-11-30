@@ -2,7 +2,7 @@
 # libraries) under a size cap. The API's upload actions set the type from the file's bytes first
 # (ImageUploadParam), so what the client declared does not count.
 module ImageValidation
-  CONTENT_TYPES = %w[ image/png image/jpeg image/webp ].freeze
+  CONTENT_TYPES = %w[ image/png image/jpg image/jpeg image/webp ].freeze
 
   private
 

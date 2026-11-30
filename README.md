@@ -74,7 +74,7 @@ guest token. Both kinds last 30 days.
 | POST   | `/auth/guest`                      | none — `{ data: { token } }`, 30 per minute per IP |
 | POST   | `/auth/register`                   | none          |
 | POST   | `/auth/login`                      | none          |
-| GET/PATCH | `/me`                           | user — PATCH `user: { name, email }` (empty email clears it); user JSON has `avatar_url` (null without a picture) |
+| GET/PATCH | `/me`                           | user — PATCH `user: { name, email }` (empty email clears it); a new `phone` or `password` (+ `password_confirmation`) also needs `current_password` (422 `invalid_password` otherwise), and a new password answers with a fresh token in `meta.token` (every older token is revoked); user JSON has `avatar_url` (null without a picture) |
 | PUT/DELETE | `/me/avatar`                   | user — multipart `avatar`, PNG/JPEG/WEBP up to 2MB; answers with the user |
 | GET    | `/categories`, `/categories/:id`   | public        |
 | POST/PATCH/DELETE | `/categories[/:id]`     | super_admin   |

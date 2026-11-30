@@ -74,12 +74,21 @@ RSpec.describe "Me API", type: :request do
       expect(user.reload.phone).to eq("01012345678")
     end
 
-    # The released Android app's change-password screen sends no current_password.
-    it "changes the password without the current one, for released app versions" do
-      update_me(password: "new-password1", password_confirmation: "new-password1")
+    it "changes the password given the current one" do
+      update_me(password: "new-password1", password_confirmation: "new-password1", current_password: "password123")
 
       expect(response).to have_http_status(:ok)
       expect(user.reload.authenticate("new-password1")).to be_truthy
+    end
+
+    it "requires the current password to change the password, with 422 so the app keeps the session" do
+      [ {}, { current_password: "wrong-pass" } ].each do |extra|
+        update_me(password: "new-password1", password_confirmation: "new-password1", **extra)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json.dig("error", "code")).to eq("invalid_password")
+        expect(user.reload.authenticate("password123")).to be_truthy
+      end
     end
 
     it "requires the current password for a phone change sent with a new password" do
