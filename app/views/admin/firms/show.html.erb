@@ -71,7 +71,14 @@
         <small>يظهر فقط بعد اعتماده، وطالما لم يُعلَّق.</small>
       <% end %>
     </dd>
-    <dt>المالك</dt><dd><%= current_admin.super_admin? ? link_to(@firm.owner.name, admin_user_path(@firm.owner)) : @firm.owner.name %> — <span class="ltr"><%= @firm.owner.phone %></span></dd>
+    <dt>رقم النشاط</dt><dd class="ltr">#<%= @firm.id %></dd>
+    <dt>التصنيف</dt><dd><%= current_admin.super_admin? ? link_to(@firm.category.name, edit_admin_category_path(@firm.category)) : @firm.category.name %></dd>
+    <dt>المالك</dt>
+    <dd>
+      <%= current_admin.super_admin? ? link_to(@firm.owner.name, admin_user_path(@firm.owner)) : @firm.owner.name %>
+      — <span class="ltr"><%= @firm.owner.phone %></span>
+      <%= enum_badge(User, :role, @firm.owner.role) %>
+    </dd>
     <% if @firm.reviewed_at %>
       <dt>تمت المراجعة</dt><dd><%= fmt_time(@firm.reviewed_at) %> — <%= @firm.reviewed_by&.name %></dd>
     <% end %>
@@ -85,6 +92,7 @@
     <dt>الموقع</dt>
     <dd>
       <% if @firm.latitude && @firm.longitude %>
+        <span class="ltr"><%= @firm.latitude %>, <%= @firm.longitude %></span> —
         <%= link_to "https://maps.google.com/?q=#{@firm.latitude},#{@firm.longitude}", target: "_blank", rel: "noopener" do %>
           <%= icon(:map, size: 16) %> فتح على الخريطة
         <% end %>
@@ -93,6 +101,7 @@
     <dt>الوصف</dt><dd><%= simple_format(@firm.description.presence || "—") %></dd>
     <dt>الصور</dt><dd><%= render "admin/shared/attachments", record: @firm %></dd>
     <dt>تاريخ الإضافة</dt><dd><%= fmt_time(@firm.created_at) %></dd>
+    <dt>آخر تعديل</dt><dd><%= fmt_time(@firm.updated_at) %></dd>
     <% if @firm.deleted? %>
       <dt>تاريخ الحذف</dt><dd class="text-bad"><%= fmt_time(@firm.deleted_at) %> (<%= time_ago_in_words(@firm.deleted_at) %>)</dd>
     <% end %>
