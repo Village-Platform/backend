@@ -27,6 +27,8 @@
         <%= nav_group "المحتوى" do %>
           <% if current_admin.super_admin? %>
             <%= nav_link "التصنيفات", admin_categories_path, :categories %>
+            <%= nav_link "بانرات الرئيسية", admin_home_banners_path, :image %>
+            <%= nav_link "إعلانات الأنشطة", admin_firm_advertisements_path, :firms %>
           <% end %>
           <%= nav_link "الأنشطة", admin_firms_path, :firms %>
           <%= nav_link "الأخبار والمقالات", admin_articles_path, :articles %>
