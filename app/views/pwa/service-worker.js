@@ -6,10 +6,10 @@
 // leave one admin's pages on a shared device after logout. The only thing cached is a
 // static offline page, shown when a navigation fails because there is no network.
 // Bump VERSION when offline.html or its assets change.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `admin-offline-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [ OFFLINE_URL, "/brand/web/mark.png" ];
+const PRECACHE = [ OFFLINE_URL, "/brand/web/mark.png", "/brand/web/mark-light.png" ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

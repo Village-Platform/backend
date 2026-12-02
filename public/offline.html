@@ -5,27 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>لا يوجد اتصال · أجهور الكبرى</title>
+  <!-- Colours copied from the admin tokens in app/assets/tailwind/application.css. This page is
+       shown offline, so the web font may not load; the stack falls back to an installed copy. -->
   <style>
     :root { color-scheme: light dark; }
     body {
       margin: 0; min-height: 100vh; display: grid; place-items: center;
-      font-family: "Cairo", system-ui, sans-serif; text-align: center;
-      background: #ffffff; color: #0b3727;
+      font-family: "Noto Sans Arabic", system-ui, sans-serif; text-align: center;
+      background: #ffffff; color: #000000;
     }
-    @media (prefers-color-scheme: dark) { body { background: #091410; color: #e6f0eb; } }
     main { padding: 24px; max-width: 360px; }
     img { width: 96px; height: auto; }
-    h1 { font-size: 1.25rem; margin: 16px 0 8px; }
-    p { margin: 0 0 20px; opacity: .75; line-height: 1.7; }
+    h1 { font-size: 1.25rem; font-weight: 700; margin: 16px 0 8px; }
+    p { margin: 0 0 20px; color: #525252; line-height: 1.7; }
     button {
-      font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 22px;
-      background: #0f9b6c; color: #ffffff; cursor: pointer;
+      font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 10px 22px;
+      background: #10b981; color: #000000; cursor: pointer;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0d1117; color: #e6edf3; }
+      p { color: #8b949e; }
+      button { background: #34d399; }
     }
   </style>
 </head>
 <body>
   <main>
-    <img src="/brand/web/mark.png" alt="">
+    <picture>
+      <source srcset="/brand/web/mark-light.png" media="(prefers-color-scheme: dark)">
+      <img src="/brand/web/mark.png" alt="">
+    </picture>
     <h1>لا يوجد اتصال بالإنترنت</h1>
     <p>لوحة الإدارة تحتاج إلى اتصال لعرض البيانات الحالية. تحقق من الشبكة ثم أعد المحاولة.</p>
     <button type="button" onclick="location.reload()">إعادة المحاولة</button>
