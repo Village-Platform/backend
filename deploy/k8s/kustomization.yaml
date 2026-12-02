@@ -9,7 +9,8 @@ resources:
   - postgres.yaml
   - web.yaml
   - cron.yaml
+  - backup.yaml
 # newTag here is not what runs: bin/deploy sets it on the `production` branch, which Argo CD applies.
 images:
   - name: village-platform
-    newTag: e490410
+    newTag: 5b960e9
