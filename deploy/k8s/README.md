@@ -11,6 +11,7 @@ One VM (Ubuntu 24.04) running k3s, with Docker used only to build the image.
 | Files | `database` Active Storage service (PostgreSQL), so the web pod stays stateless |
 | Background jobs | Solid Queue, in the primary database, run inside Puma (`SOLID_QUEUE_IN_PUMA=1` in `config.yaml`): push notifications and scheduled campaigns |
 | Daily reminders | `CronJob` at 09:00 Cairo, curls `/internal/cron/subscription_reminders` with `CRON_SECRET` |
+| Backups | `db-backup` `CronJob` at 03:00 Cairo: `pg_dump`, encrypted by rclone, to Cloudflare R2 (see **Backups**) |
 
 ## Secrets
 
@@ -25,6 +26,8 @@ Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWO
 `SLACK_ACTIVITY_WEBHOOK_URL` and `SLACK_ALERTS_WEBHOOK_URL` (Slack #activity / #alerts, `SlackActivity`;
 optional, nothing is posted to a channel without its URL)
 (the **production** Firebase project's service-account key, as one line of JSON; without it pushes are skipped).
+`R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `BACKUP_PASSPHRASE` and the optional
+`BACKUP_HEALTHCHECK_URL` drive the database backup (see **Backups**).
 `SUPER_ADMIN_PASSWORD` is only read by the seeds, i.e. on the first boot against an empty database.
 `FIREBASE_WEB_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_WEB_APP_ID`,
 `FIREBASE_VAPID_KEY` turn on dashboard web push (`Admin::PushHelper`; it stays off while any is missing).
@@ -64,7 +67,92 @@ kubectl -n village get pods
 kubectl -n village logs deploy/web -f
 kubectl -n village exec -it deploy/web -- bin/rails console
 kubectl -n village create job --from=cronjob/subscription-reminders reminders-manual
+kubectl -n village create job --from=cronjob/db-backup backup-manual
 kubectl -n village exec postgres-0 -- pg_dump -U village aghour_services_production > backup.sql
+```
+
+## Backups
+
+`backup.yaml` runs nightly at 03:00 Cairo. It runs `pg_dump -Fc`, checks the dump with `pg_restore --list`,
+and uploads it to R2 through an rclone `crypt` remote, so the bucket only ever holds ciphertext. The
+dump includes uploaded files, because Active Storage keeps them in PostgreSQL. Each night's file goes to
+`daily/aghour-<UTC time>.dump.bin`, and on Sundays it is also copied to `weekly/`.
+
+**Keep `BACKUP_PASSPHRASE` somewhere other than this node** (a password manager). It is the only way to
+read a backup, and the node is exactly what a backup must survive. The same goes for the Active Record
+encryption keys: a restored database is no use to reviewers without them.
+
+### One-time setup (Cloudflare dashboard → R2)
+
+1. Create a bucket, e.g. `aghour-db-backups` (location hint: Eastern Europe). Keep public access off.
+2. Under the bucket's **Settings → Object lifecycle rules**, add: prefix `daily/`, delete after 14 days;
+   prefix `weekly/`, delete after 90 days.
+3. Optional but recommended: a **Bucket lock rule** on the same prefixes (e.g. 7 days). Then even someone
+   holding the API token cannot delete recent backups.
+4. **R2 → Manage API tokens → Create API token**: permission *Object Read & Write*, applied to this one
+   bucket only. Note the Access Key ID, the Secret Access Key and the S3 endpoint
+   (`https://<account id>.r2.cloudflarestorage.com`).
+5. Optional: create a healthchecks.io check with a daily period and about 2 hours of grace.
+6. Add the keys with `setup-backup-secrets.sh`. It cleans the file, asks for the token with input hidden,
+   generates the passphrase, reloads the Secret and checks the token against R2. Re-run it to rotate the token:
+
+   ```bash
+   scp deploy/k8s/setup-backup-secrets.sh root@<server ip>:/root/
+   ssh -t root@<server ip> bash /root/setup-backup-secrets.sh
+   ```
+
+   It writes these keys to `/root/village-secrets.env`:
+
+   ```bash
+   R2_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+   R2_BUCKET=aghour-db-backups
+   R2_ACCESS_KEY_ID=...
+   R2_SECRET_ACCESS_KEY=...
+   BACKUP_PASSPHRASE=...        # openssl rand -base64 32, and save it off the node
+   BACKUP_HEALTHCHECK_URL=https://hc-ping.com/<uuid>
+   ```
+
+7. Run it once by hand and check the logs:
+
+   ```bash
+   kubectl -n village create job --from=cronjob/db-backup backup-manual
+   kubectl -n village logs job/backup-manual -c dump
+   kubectl -n village logs job/backup-manual -c upload
+   ```
+
+Changing `BACKUP_PASSPHRASE` later does not re-encrypt old files. Keep the old passphrase until they expire.
+
+### Restore
+
+On any machine with `rclone` and PostgreSQL 16 client tools, describe the remote with the same values:
+
+```bash
+export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+export RCLONE_CONFIG_R2_ENDPOINT=... RCLONE_CONFIG_R2_ACCESS_KEY_ID=... RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=...
+export RCLONE_CONFIG_ENC_TYPE=crypt RCLONE_CONFIG_ENC_REMOTE=r2:aghour-db-backups
+export RCLONE_CONFIG_ENC_FILENAME_ENCRYPTION=off RCLONE_CONFIG_ENC_DIRECTORY_NAME_ENCRYPTION=false
+export RCLONE_CONFIG_ENC_PASSWORD="$(printf %s '<BACKUP_PASSPHRASE>' | rclone obscure -)"
+
+rclone lsl enc:daily                                        # newest last
+rclone copyto enc:daily/aghour-<time>.dump ./aghour.dump    # name without .bin, decrypted on the way
+```
+
+Test it locally against a throwaway database:
+
+```bash
+createdb -h localhost -p 5434 -U postgres restore_check
+pg_restore -h localhost -p 5434 -U postgres -d restore_check --no-owner aghour.dump
+psql -h localhost -p 5434 -U postgres -d restore_check -c "select count(*) from users"
+```
+
+Into production, overwriting what is there. Stop the web pod first so nothing writes during the
+restore. Argo CD restores the replica count by self-heal, so turn off auto-sync for the app first:
+
+```bash
+kubectl -n village scale deploy/web --replicas=0
+kubectl -n village exec -i postgres-0 -- \
+  pg_restore -U village -d aghour_services_production --clean --if-exists --no-owner < aghour.dump
+# then turn auto-sync back on; Argo CD scales web back up
 ```
 
 ## Known gaps
@@ -73,5 +161,6 @@ kubectl -n village exec postgres-0 -- pg_dump -U village aghour_services_product
   every request as HTTPS, Rails never redirects plain HTTP itself: keep Cloudflare's
   "Always Use HTTPS" on. Use SSL mode Full (strict) with a Cloudflare Origin Certificate so the
   Cloudflare → origin leg is encrypted too, and firewall ports 80/443 to Cloudflare's IP ranges.
-- No database backups. The data is on one disk of one VM.
+- Backups are nightly, so up to a day of data can be lost. Nothing checks restores automatically:
+  restore one by hand now and then (**Backups → Restore**).
 - No registry: the image exists only on this node.

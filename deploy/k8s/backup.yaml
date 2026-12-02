@@ -1,0 +1,105 @@
+# Nightly encrypted database backup to Cloudflare R2. Setup, retention and restore: README in this folder.
+#
+# Two steps sharing an emptyDir: postgres:16 dumps and checks the dump (init container), then rclone
+# uploads it through a `crypt` remote, so R2 only ever holds ciphertext. BACKUP_PASSPHRASE is the only
+# way to read a backup: keep a copy off this node, or a lost node means unreadable backups.
+#
+# Files go to daily/ every night and also to weekly/ on Sundays; R2 lifecycle rules delete old ones.
+# On success it pings BACKUP_HEALTHCHECK_URL (healthchecks.io), if set, so a backup that silently
+# stops running still alerts.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Africa/Cairo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      # Also ends a pod stuck on a missing Secret key, which would otherwise wait forever.
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          volumes:
+            - name: backup
+              emptyDir:
+                sizeLimit: 2Gi
+          initContainers:
+            - name: dump
+              # Same major version as the server: pg_dump refuses a newer server.
+              image: postgres:16
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: village-env
+                      key: POSTGRES_PASSWORD
+              command:
+                - sh
+                - -euc
+                - |
+                  pg_dump -h postgres -U village -d aghour_services_production -Fc -f /backup/db.dump
+                  # A dump that pg_restore cannot list, or that has no users, is not worth uploading.
+                  pg_restore --list /backup/db.dump | grep -q "TABLE DATA public users"
+                  ls -l /backup/db.dump
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: rclone/rclone:1.75.2
+              env:
+                - name: R2_BUCKET
+                  valueFrom: { secretKeyRef: { name: village-env, key: R2_BUCKET } }
+                - name: RCLONE_CONFIG_R2_ENDPOINT
+                  valueFrom: { secretKeyRef: { name: village-env, key: R2_ENDPOINT } }
+                - name: RCLONE_CONFIG_R2_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: village-env, key: R2_ACCESS_KEY_ID } }
+                - name: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+                  valueFrom: { secretKeyRef: { name: village-env, key: R2_SECRET_ACCESS_KEY } }
+                - name: BACKUP_PASSPHRASE
+                  valueFrom: { secretKeyRef: { name: village-env, key: BACKUP_PASSPHRASE } }
+                - name: BACKUP_HEALTHCHECK_URL
+                  valueFrom: { secretKeyRef: { name: village-env, key: BACKUP_HEALTHCHECK_URL, optional: true } }
+                - name: RCLONE_CONFIG_R2_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_R2_PROVIDER
+                  value: Cloudflare
+                # The API token is scoped to one bucket and cannot create or list buckets.
+                - name: RCLONE_CONFIG_R2_NO_CHECK_BUCKET
+                  value: "true"
+                - name: RCLONE_CONFIG_ENC_TYPE
+                  value: crypt
+                - name: RCLONE_CONFIG_ENC_REMOTE
+                  value: r2:$(R2_BUCKET)
+                # Readable names (the contents are still encrypted), so lifecycle rules and restores can
+                # pick a file by date. rclone adds a .bin suffix to each.
+                - name: RCLONE_CONFIG_ENC_FILENAME_ENCRYPTION
+                  value: "off"
+                - name: RCLONE_CONFIG_ENC_DIRECTORY_NAME_ENCRYPTION
+                  value: "false"
+              command:
+                - sh
+                - -euc
+                - |
+                  RCLONE_CONFIG_ENC_PASSWORD="$(printf %s "$BACKUP_PASSPHRASE" | rclone obscure -)"
+                  export RCLONE_CONFIG_ENC_PASSWORD
+                  name="aghour-$(date -u +%Y-%m-%dT%H%MZ).dump"
+                  rclone copyto /backup/db.dump "enc:daily/$name"
+                  if [ "$(date -u +%u)" = 7 ]; then rclone copyto "enc:daily/$name" "enc:weekly/$name"; fi
+                  rclone lsl "enc:daily/$name"
+                  [ -z "${BACKUP_HEALTHCHECK_URL:-}" ] || wget -q -T 10 -O /dev/null "$BACKUP_HEALTHCHECK_URL"
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup

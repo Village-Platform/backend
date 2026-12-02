@@ -301,6 +301,9 @@ that branch with self-heal, so `kubectl apply`/`edit` on those resources gets re
   `bin/jobs`). Production and development use it; test uses `:test`. Move it to its own Deployment
   before campaigns compete with web requests — and watch memory: the plugin forks extra Ruby
   processes on a 2 GB node.
+- Database backups: the `db-backup` `CronJob` (`deploy/k8s/backup.yaml`) dumps nightly and uploads
+  through an rclone `crypt` remote to Cloudflare R2. Setup and restore are in `deploy/k8s/README.md`.
+  `BACKUP_PASSPHRASE` is the only key to the backups.
 - The daily reminders: a k8s `CronJob` curls `GET /internal/cron/subscription_reminders` with
   `CRON_SECRET`, compared with `secure_compare` (`Internal::CronController`).
 
