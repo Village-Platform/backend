@@ -11,7 +11,7 @@ One VM (Ubuntu 24.04) running k3s, with Docker used only to build the image.
 | Files | `database` Active Storage service (PostgreSQL), so the web pod stays stateless |
 | Background jobs | Solid Queue, in the primary database, run inside Puma (`SOLID_QUEUE_IN_PUMA=1` in `config.yaml`): push notifications and scheduled campaigns |
 | Daily reminders | `CronJob` at 09:00 Cairo, curls `/internal/cron/subscription_reminders` with `CRON_SECRET` |
-| Backups | `db-backup` `CronJob` at 03:00 Cairo: `pg_dump`, encrypted by rclone, to Cloudflare R2 (see **Backups**) |
+| Backups | `db-backup` `CronJob` at 03:00 and 15:00 Cairo: `pg_dump`, encrypted by rclone, to Cloudflare R2, each run reported to Slack (see **Backups**) |
 
 ## Secrets
 
@@ -73,10 +73,13 @@ kubectl -n village exec postgres-0 -- pg_dump -U village aghour_services_product
 
 ## Backups
 
-`backup.yaml` runs nightly at 03:00 Cairo. It runs `pg_dump -Fc`, checks the dump with `pg_restore --list`,
+`backup.yaml` runs every 12 hours, at 03:00 and 15:00 Cairo. It runs `pg_dump -Fc`, checks the dump with `pg_restore --list`,
 and uploads it to R2 through an rclone `crypt` remote, so the bucket only ever holds ciphertext. The
-dump includes uploaded files, because Active Storage keeps them in PostgreSQL. Each night's file goes to
-`daily/aghour-<UTC time>.dump.bin`, and on Sundays it is also copied to `weekly/`.
+dump includes uploaded files, because Active Storage keeps them in PostgreSQL. Every run's file goes to
+`daily/aghour-<UTC time>.dump.bin`, and the Sunday 03:00 run is also copied to `weekly/`.
+
+Every run posts to Slack #activity (`SLACK_ACTIVITY_WEBHOOK_URL`): 💾 with the file name and size, or ❌ on
+failure, which also goes to #alerts. A failed run is not retried; the next one is 12 hours later.
 
 **Keep `BACKUP_PASSPHRASE` somewhere other than this node** (a password manager). It is the only way to
 read a backup, and the node is exactly what a backup must survive. The same goes for the Active Record
@@ -92,7 +95,8 @@ encryption keys: a restored database is no use to reviewers without them.
 4. **R2 → Manage API tokens → Create API token**: permission *Object Read & Write*, applied to this one
    bucket only. Note the Access Key ID, the Secret Access Key and the S3 endpoint
    (`https://<account id>.r2.cloudflarestorage.com`).
-5. Optional: create a healthchecks.io check with a daily period and about 2 hours of grace.
+5. Optional: create a healthchecks.io check with a 12-hour period and about 2 hours of grace. It catches
+   runs that stop happening at all, which Slack cannot report.
 6. Add the keys with `setup-backup-secrets.sh`. It cleans the file, asks for the token with input hidden,
    generates the passphrase, reloads the Secret and checks the token against R2. Re-run it to rotate the token:
 
@@ -161,6 +165,6 @@ kubectl -n village exec -i postgres-0 -- \
   every request as HTTPS, Rails never redirects plain HTTP itself: keep Cloudflare's
   "Always Use HTTPS" on. Use SSL mode Full (strict) with a Cloudflare Origin Certificate so the
   Cloudflare → origin leg is encrypted too, and firewall ports 80/443 to Cloudflare's IP ranges.
-- Backups are nightly, so up to a day of data can be lost. Nothing checks restores automatically:
+- Backups run every 12 hours, so up to 12 hours of data can be lost. Nothing checks restores automatically:
   restore one by hand now and then (**Backups → Restore**).
 - No registry: the image exists only on this node.
