@@ -1,5 +1,5 @@
 <%= page_header "الاشتراكات", subtitle: "#{@meta[:total]} اشتراكاً في النظام" do %>
-  <%= link_to new_admin_subscription_path, class: "btn btn-gold" do %><%= icon(:plus, size: 16) %> إضافة اشتراك يدوي<% end %>
+  <%= link_to new_admin_subscription_path, class: "btn" do %><%= icon(:plus, size: 16) %> إضافة اشتراك يدوي<% end %>
 <% end %>
 
 <div class="flex flex-col gap-3 mb-4">
@@ -72,7 +72,7 @@
             <td><%= fmt_date(s.created_at) %></td>
             <td class="actions">
               <% if s.pending? %>
-                <%= link_to "مراجعة", admin_subscription_path(s), class: "btn btn-sm btn-gold" %>
+                <%= link_to "مراجعة", admin_subscription_path(s), class: "btn btn-sm" %>
               <% else %>
                 <%= link_to admin_subscription_path(s), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %>
               <% end %>

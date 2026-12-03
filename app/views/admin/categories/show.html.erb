@@ -69,7 +69,7 @@
                   <%= enum_badge(Firm, :status, firm.status) %>
                 <% end %>
               </td>
-              <td><%= switch(!firm.deleted? && @visible_ids.include?(firm.id)) %></td>
+              <td><% visible = !firm.deleted? && @visible_ids.include?(firm.id) %><%= check_mark(visible, label: visible ? "ظاهر" : "غير ظاهر") %></td>
               <td class="actions">
                 <%= link_to admin_firm_path(firm), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %>
                 <%= link_to edit_admin_firm_path(firm), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 14) %><% end %>

@@ -25,22 +25,29 @@
   --color-highlight: rgb(var(--highlight));
 }
 
-/* The channel triplets. A theme is a swap of these, not a parallel set of classes. */
+/* The channel triplets. A theme is a swap of these, not a parallel set of classes.
+   Two colours come from the logo and each means one thing:
+   - green (--primary, --brand) is action and selection: buttons, the current tab, links;
+   - gold (--gold, --goldink, --highlight) is "waiting for you": pending counts, the
+     current month. Red stays for errors only, so a pending count is never red.
+   Light neutrals are grey with a faint cast of the logo's green, never pure #000/#fff greys.
+   The dark theme is GitHub Dark (Primer dark default): its canvas greys, borders and text,
+   with its green (success/primary button), yellow (attention) and red (danger) for the roles. */
 :root {
-  --page: 255 255 255;
+  --page: 246 247 245;
   --surface: 255 255 255;
-  --surface2: 245 245 245;
-  --ink: 0 0 0;
-  --muted: 82 82 82;
-  --line: 226 226 226;
-  --gold: 16 185 129;
-  --goldink: 4 120 87;
-  --brand: 11 55 39;
-  --primary: 16 185 129;
-  --onprimary: 0 0 0;
+  --surface2: 240 242 239;
+  --ink: 22 27 24;
+  --muted: 90 98 93;
+  --line: 224 228 224;
+  --gold: 196 138 52;
+  --goldink: 133 88 20;
+  --brand: 11 87 62;
+  --primary: 14 102 72;
+  --onprimary: 255 255 255;
   --ok: 31 122 77;
   --bad: 179 64 47;
-  --highlight: 231 248 242;
+  --highlight: 250 243 228;
   color-scheme: light;
 }
 
@@ -51,16 +58,16 @@
     --surface: 22 27 34;
     --surface2: 33 38 45;
     --ink: 230 237 243;
-    --muted: 139 148 158;
+    --muted: 145 152 161;
     --line: 48 54 61;
-    --gold: 52 211 153;
-    --goldink: 110 231 183;
-    --brand: 52 211 153;
-    --primary: 52 211 153;
-    --onprimary: 0 0 0;
+    --gold: 210 153 34;
+    --goldink: 227 179 65;
+    --brand: 63 185 80;
+    --primary: 35 134 54;
+    --onprimary: 255 255 255;
     --ok: 63 185 80;
     --bad: 248 81 73;
-    --highlight: 27 55 52;
+    --highlight: 46 42 30;
     color-scheme: dark;
   }
 }
@@ -70,16 +77,16 @@
   --surface: 22 27 34;
   --surface2: 33 38 45;
   --ink: 230 237 243;
-  --muted: 139 148 158;
+  --muted: 145 152 161;
   --line: 48 54 61;
-  --gold: 52 211 153;
-  --goldink: 110 231 183;
-  --brand: 52 211 153;
-  --primary: 52 211 153;
-  --onprimary: 0 0 0;
+  --gold: 210 153 34;
+  --goldink: 227 179 65;
+  --brand: 63 185 80;
+  --primary: 35 134 54;
+  --onprimary: 255 255 255;
   --ok: 63 185 80;
   --bad: 248 81 73;
-  --highlight: 27 55 52;
+  --highlight: 46 42 30;
   color-scheme: dark;
 }
 
@@ -89,116 +96,133 @@
     font-family: "Noto Sans Arabic", system-ui, sans-serif;
   }
   a {
-    @apply text-goldink no-underline;
+    @apply text-brand no-underline;
   }
   h1 {
-    @apply text-sm font-bold m-0;
+    @apply text-base font-semibold m-0;
   }
   h2 {
-    @apply text-sm font-bold m-0;
+    @apply text-sm font-semibold m-0;
   }
   small {
     @apply text-muted;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-gold rounded-md;
+    @apply outline-2 outline-offset-2 outline-primary rounded-md;
   }
 }
 
+/* Type floor: Arabic loses its dots and marks below 12px, so nothing here is smaller
+   (11px only for the digits inside a count). */
 @layer components {
   /* ---------- shell ---------- */
   .shell {
     @apply flex min-h-screen;
   }
   .sidebar {
-    @apply w-[200px] shrink-0 sticky top-0 h-screen flex flex-col
+    @apply w-56 shrink-0 sticky top-0 h-screen flex flex-col
            bg-surface border-e border-line;
   }
   .sidebar-brand {
-    @apply flex items-center gap-2 px-4 py-3 border-b border-line;
+    @apply flex items-center gap-3 px-4 h-16 border-b border-line;
   }
   .sidebar-brand strong {
-    @apply block font-bold text-sm leading-tight;
+    @apply block font-semibold text-sm leading-tight;
   }
   .sidebar-brand span {
-    @apply block text-goldink text-[10px] font-semibold;
+    @apply block text-muted text-xs mt-0.5;
   }
   .sidebar nav {
-    @apply flex-1 overflow-y-auto p-2;
+    @apply flex-1 overflow-y-auto px-3 pb-4;
   }
+  /* A caption sits closer to its own links than to the group above it. */
   .nav-section {
-    @apply px-3 pt-2 pb-1 text-[9px] font-bold text-muted;
+    @apply px-3 pt-5 pb-1.5 m-0 text-xs font-medium text-muted;
+  }
+  .nav-section:first-child {
+    @apply pt-3;
   }
   .nav-link {
-    @apply flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-muted
+    @apply flex items-center gap-3 px-3 h-9 rounded-lg text-sm text-muted
            transition-colors;
+  }
+  .nav-link + .nav-link {
+    @apply mt-0.5;
   }
   .nav-link:hover {
     @apply bg-surface2 text-ink;
   }
+  /* The current page is a surface step, not a fill: green stays for actions. */
   .nav-link.active {
-    @apply bg-primary text-onprimary font-bold;
+    @apply bg-surface2 text-ink font-medium;
+  }
+  .nav-link.active .icon {
+    @apply text-primary;
   }
   .nav-link .icon {
-    @apply w-4 h-4 shrink-0;
+    @apply w-[18px] h-[18px] shrink-0;
   }
   .nav-link span:not(.nav-count) {
     @apply flex-1;
   }
+  /* Gold means "waiting for you", wherever a count appears. Red is kept for errors. */
   .nav-count {
-    @apply ms-auto w-4 h-4 rounded-full bg-bad text-white text-[9px]
-           inline-grid place-items-center shrink-0;
+    @apply ms-auto min-w-5 h-5 px-1.5 rounded-full bg-gold text-black/85 text-[11px] font-semibold
+           tabular-nums leading-none inline-grid place-items-center shrink-0;
   }
   .sidebar-footer {
-    @apply flex items-center gap-2 p-3 border-t border-line;
+    @apply flex items-center gap-3 p-3 border-t border-line;
   }
   .sidebar-footer .who {
     @apply flex-1 min-w-0 leading-tight;
   }
   .sidebar-footer .who strong {
-    @apply block text-xs font-semibold truncate;
+    @apply block text-sm font-medium truncate;
   }
   .sidebar-footer .who small {
-    @apply text-muted text-[9px];
+    @apply block text-muted text-xs mt-0.5;
   }
   .avatar {
-    @apply w-7 h-7 rounded-full grid place-items-center shrink-0
-           bg-primary text-onprimary font-bold text-xs;
+    @apply w-8 h-8 rounded-full grid place-items-center shrink-0
+           bg-surface2 text-ink font-medium text-xs;
   }
   .icon-btn {
-    @apply inline-grid place-items-center w-8 h-8 rounded-lg border-0
-           bg-surface2 text-muted cursor-pointer;
+    @apply inline-grid place-items-center w-9 h-9 rounded-lg border-0
+           bg-transparent text-muted cursor-pointer transition-colors;
   }
   .icon-btn:hover {
-    @apply text-ink;
+    @apply bg-surface2 text-ink;
+  }
+  .icon-btn .icon {
+    @apply w-[18px] h-[18px];
   }
 
   .main {
     @apply flex-1 min-w-0 flex flex-col;
   }
   .topbar {
-    @apply flex items-center gap-3 px-5 py-2.5 sticky top-0 z-20
+    @apply flex items-center gap-3 px-4 lg:px-6 h-16 sticky top-0 z-20
            bg-surface border-b border-line;
   }
   .topbar .page-title {
     @apply flex-1 min-w-0;
   }
   .topbar .page-title h1 {
-    @apply text-sm font-bold truncate;
+    @apply text-base font-semibold truncate leading-tight;
   }
   .topbar .page-title p {
-    @apply text-[10px] text-muted m-0 truncate;
+    @apply text-xs text-muted m-0 mt-0.5 truncate;
   }
   .topbar-search {
     @apply relative hidden md:block w-64;
   }
   .admin-search-input {
     @apply w-full bg-surface2 border border-line rounded-lg px-3 py-2
-           text-xs text-ink placeholder:text-muted focus:border-brand;
+           text-sm text-ink placeholder:text-muted focus:border-brand;
   }
   .admin-search-results {
     @apply absolute top-full end-0 z-50 mt-2 w-[min(28rem,90vw)] max-h-[70vh]
-           overflow-y-auto rounded-xl border border-line bg-surface shadow-xl p-1;
+           overflow-y-auto rounded-xl border border-line bg-surface shadow-lg p-1;
   }
   .admin-search-results[hidden] {
     display: none;
@@ -211,19 +235,19 @@
     @apply bg-surface2;
   }
   .admin-search-kind {
-    @apply shrink-0 rounded-md bg-brand/10 px-2 py-1 text-[10px] text-brand;
+    @apply shrink-0 rounded-md bg-surface2 px-2 py-0.5 text-xs text-muted;
   }
   .admin-search-copy {
     @apply min-w-0 flex-1;
   }
   .admin-search-title {
-    @apply block truncate text-xs font-semibold text-ink;
+    @apply block truncate text-sm font-medium text-ink;
   }
   .admin-search-subtitle {
-    @apply mt-0.5 block truncate text-[10px] text-muted;
+    @apply mt-0.5 block truncate text-xs text-muted;
   }
   .admin-search-status {
-    @apply px-3 py-2 text-[11px] text-muted;
+    @apply px-3 py-2 text-xs text-muted;
   }
   .sr-only {
     @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
@@ -239,18 +263,19 @@
     @apply w-full;
   }
 
-  .bell {
-    @apply relative w-8 h-8 rounded-lg bg-surface2 border border-line
-           grid place-items-center text-muted;
+  /* The top-bar shortcut to the review queue: the same check icon as its sidebar link. */
+  .topbar-reviews {
+    @apply relative w-9 h-9 rounded-lg grid place-items-center text-muted
+           transition-colors hover:bg-surface2 hover:text-ink;
   }
-  .bell .nav-count {
+  .topbar-reviews .nav-count {
     @apply absolute -top-1 -end-1 ms-0;
   }
   .brand-mini {
-    @apply flex items-center gap-2 font-bold text-sm;
+    @apply flex items-center gap-2 font-semibold text-sm;
   }
   .content {
-    @apply flex-1 overflow-auto p-5 space-y-4 w-full max-w-[1400px];
+    @apply flex-1 overflow-auto p-4 lg:p-6 space-y-4 w-full max-w-[1440px];
   }
   .backdrop {
     @apply hidden fixed inset-0 bg-black/50 z-30;
@@ -264,11 +289,11 @@
     @apply inline m-0;
   }
   .seg-btn {
-    @apply px-3 py-1 rounded-md text-[11px] font-bold text-muted border-0
-           bg-transparent cursor-pointer;
+    @apply grid place-items-center w-9 h-8 rounded-md text-muted border-0
+           bg-transparent cursor-pointer transition-colors hover:text-ink;
   }
   .seg-on {
-    @apply bg-primary text-onprimary;
+    @apply bg-surface text-ink shadow-sm;
   }
 
   /* ---------- page furniture ---------- */
@@ -282,16 +307,16 @@
 
   /* ---------- cards, stats, charts ---------- */
   .card {
-    @apply bg-surface border border-line rounded-xl p-4;
+    @apply bg-surface border border-line rounded-xl p-5;
   }
   .card-header {
     @apply flex items-center justify-between gap-2 mb-3;
   }
   .card-header a {
-    @apply text-[10px] text-goldink font-semibold;
+    @apply text-xs font-medium -my-2 py-2 px-1;
   }
   .grid {
-    @apply grid gap-3;
+    @apply grid gap-4;
   }
   .grid-2 {
     @apply grid-cols-1 lg:grid-cols-2;
@@ -302,11 +327,12 @@
   .grid-4 {
     @apply grid-cols-2 lg:grid-cols-4;
   }
-  /* Main column plus a side column, as on the dashboard. Pairs with .col-2. */
+  /* Main column plus a side column, as on the dashboard. Pairs with .span-2, which must
+     not be called col-2: Tailwind ships a col-2 utility (grid-column: 2) that would win. */
   .grid-wide {
     @apply grid-cols-1 lg:grid-cols-3;
   }
-  .col-2 {
+  .span-2 {
     @apply lg:col-span-2;
   }
   .mt {
@@ -314,89 +340,144 @@
   }
 
   .stats {
-    @apply grid gap-3 grid-cols-2 lg:grid-cols-4;
+    @apply grid gap-4 grid-cols-2 lg:grid-cols-4;
   }
   .stat {
     @apply block rounded-xl p-4 border bg-surface border-line text-ink;
   }
-  .stat-hi,
-  .stat.attention {
-    @apply bg-highlight border-primary/40;
+  a.stat {
+    @apply transition-colors hover:border-muted/40;
   }
   .stat .label {
-    @apply block text-[11px] text-muted;
+    @apply block text-xs text-muted;
   }
   .stat .value {
-    @apply block text-2xl font-black mt-1 leading-none;
+    @apply block text-2xl font-semibold mt-2 leading-none tabular-nums;
   }
   .stat .sub {
-    @apply block text-[10px] mt-1 text-goldink font-semibold;
+    @apply block text-xs mt-2 text-muted;
   }
-  .stat .stat-icon {
-    @apply hidden;
+  .stat .sub.waiting {
+    @apply text-goldink font-medium;
   }
-
-  .bars {
-    @apply space-y-2;
-  }
-  .bar-row {
-    @apply text-[11px];
-  }
-  .bar-head {
-    @apply flex justify-between mb-0.5;
-  }
-  .bar-track {
-    @apply h-1.5 bg-line rounded-full overflow-hidden;
-  }
-  .bar-fill {
-    @apply h-full bg-primary rounded-full;
-  }
-
-  .quick-actions {
-    @apply flex flex-wrap gap-2;
+  .stat .sub.up {
+    @apply text-ok;
   }
   .stat .sub.down {
     @apply text-bad;
   }
 
-  /* Revenue chart: plain flex columns, no JS. Bar height is a % of the tallest month. */
+  /* A ranked list with thin bars: secondary to the revenue chart, so neutral. */
+  .bars {
+    @apply space-y-3;
+  }
+  .bar-row {
+    @apply text-xs;
+  }
+  .bar-head {
+    @apply flex justify-between mb-1;
+  }
+  .bar-head b {
+    @apply font-medium tabular-nums text-muted;
+  }
+  .bar-track {
+    @apply h-1.5 bg-surface2 rounded-full overflow-hidden;
+  }
+  .bar-fill {
+    @apply h-full bg-muted/50 rounded-full;
+  }
+
+  .quick-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  /* Revenue chart: plain flex columns, no JS. Bar height is a % of the tallest month.
+     Neutral bars, the current month in gold, the amount printed over each bar. */
+  .chart-head {
+    @apply flex items-baseline justify-between gap-2 mb-4;
+  }
+  .chart-head small {
+    @apply text-xs;
+  }
+  /* pt-6 reserves the row the tallest bar's amount hangs into. */
   .chart {
-    @apply flex items-end gap-2 h-44;
+    @apply flex items-end gap-2 sm:gap-3 h-48 pt-6 border-b border-line;
   }
   .chart-col {
-    @apply flex-1 h-full flex flex-col justify-end items-center gap-1.5 min-w-0;
+    @apply flex-1 h-full flex flex-col justify-end items-center min-w-0;
   }
   .chart-bar {
-    @apply w-full rounded-md bg-line;
+    @apply relative w-full max-w-12 rounded-t-md bg-muted/25;
   }
-  .chart-now {
-    @apply bg-primary;
+  .chart-bar.chart-now {
+    @apply bg-gold;
   }
+  /* Centred over its bar; physical left is fine here because centring has no direction. */
+  .chart-amount {
+    @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-xs text-muted
+           tabular-nums whitespace-nowrap hidden sm:block;
+  }
+  .chart-amount.chart-now {
+    @apply block text-goldink font-semibold;
+  }
+  .chart-labels {
+    @apply flex gap-2 sm:gap-3 mt-2;
+  }
+  /* Not truncated: on a phone a month name is ~2px wider than its column and may run into
+     the gap, which reads better than "ديس…". */
   .chart-label {
-    @apply text-[10px] text-muted truncate max-w-full;
+    @apply flex-1 min-w-0 text-center text-xs text-muted whitespace-nowrap;
+  }
+  .chart-label.chart-now {
+    @apply text-ink font-medium;
   }
 
   .feed {
     @apply list-none m-0 p-0;
   }
   .feed-row {
-    @apply flex items-center gap-2 py-2 text-xs text-ink border-b border-line;
+    @apply flex items-center gap-3 py-2.5 text-sm text-ink border-b border-line;
+  }
+  .feed-row .icon {
+    @apply w-4 h-4 text-muted;
+  }
+  .feed-row small {
+    @apply text-xs shrink-0;
   }
   .feed li:last-child .feed-row {
     @apply border-b-0;
   }
-  .feed-icon {
-    @apply w-6 h-6 rounded-lg grid place-items-center shrink-0 bg-highlight text-goldink;
-  }
 
+  /* The work queue, read like a register: one row per kind of waiting item. A row with
+     something in it carries the gold count; an empty row goes quiet. */
+  .todo {
+    @apply list-none m-0 p-0;
+  }
   .todo-row {
-    @apply flex items-center gap-2 p-2 mb-1.5 rounded-lg bg-highlight text-xs text-ink;
+    @apply flex items-center gap-3 px-2 h-11 -mx-2 rounded-lg text-sm text-muted
+           transition-colors hover:bg-surface2;
+  }
+  .todo li + li .todo-row {
+    @apply mt-0.5;
   }
   .todo-row .icon {
-    @apply text-goldink;
+    @apply w-[18px] h-[18px];
+  }
+  .todo-row.waiting {
+    @apply text-ink font-medium;
   }
   .todo-row .count {
-    @apply font-bold;
+    @apply min-w-7 h-6 px-2 rounded-full grid place-items-center text-xs tabular-nums
+           font-medium text-muted;
+  }
+  .todo-row.waiting .count {
+    @apply bg-gold text-black/85 font-semibold;
+  }
+  .trash {
+    @apply mt-4 pt-4 border-t border-line;
+  }
+  .trash-head {
+    @apply flex items-center justify-between text-xs text-muted mb-2;
   }
 
   /* ---------- tables ---------- */
@@ -409,13 +490,13 @@
     @apply border-0 rounded-none;
   }
   table {
-    @apply w-full text-xs border-collapse;
+    @apply w-full text-[13px] border-collapse;
   }
   thead {
     @apply bg-surface2;
   }
   th {
-    @apply px-3 py-2.5 text-[10px] font-semibold text-muted text-start
+    @apply px-3 py-2.5 text-xs font-medium text-muted text-start
            whitespace-nowrap align-middle;
   }
   td {
@@ -429,14 +510,14 @@
     @apply flex flex-wrap gap-1 items-center;
   }
   .cell-main {
-    @apply font-semibold text-ink;
+    @apply font-medium text-ink;
   }
   .cell-sub {
-    @apply block text-[10px] text-muted;
+    @apply block text-xs text-muted mt-0.5;
   }
 
   dl.details {
-    @apply grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-0 m-0 text-xs;
+    @apply grid grid-cols-1 sm:grid-cols-[168px_1fr] gap-0 m-0 text-sm;
   }
   dl.details dt {
     @apply py-2 m-0 text-muted border-b border-line border-dashed;
@@ -450,7 +531,7 @@
   }
 
   .empty {
-    @apply py-8 px-4 text-center text-muted text-xs;
+    @apply py-8 px-4 text-center text-muted text-sm;
   }
   .empty .brand-mark {
     @apply opacity-30 mx-auto;
@@ -464,7 +545,7 @@
 
   /* ---------- badges, switches, tabs ---------- */
   .badge {
-    @apply inline-flex items-center gap-1 text-[10px] font-semibold
+    @apply inline-flex items-center gap-1 text-xs font-medium
            px-2 py-0.5 rounded-full whitespace-nowrap;
   }
   .badge-green {
@@ -489,7 +570,14 @@
   .switch-knob {
     @apply w-4 h-4 rounded-full bg-white shadow;
   }
-  /* A switch that changes state: the read-only .switch inside a button_to. */
+  /* A read-only yes/no in a table cell: a check or a dash, never a control lookalike. */
+  .mark {
+    @apply inline-flex items-center text-muted;
+  }
+  .mark-on {
+    @apply text-ok;
+  }
+  /* A switch that changes state: the .switch inside a button_to. Only real toggles get it. */
   .switch-btn {
     @apply cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-primary;
   }
@@ -498,24 +586,21 @@
     @apply flex gap-2 flex-wrap;
   }
   .tab {
-    @apply px-3 py-1.5 rounded-lg text-xs whitespace-nowrap
-           bg-surface border border-line text-muted;
+    @apply inline-flex items-center h-8 px-3 rounded-lg text-sm whitespace-nowrap
+           bg-surface border border-line text-muted transition-colors hover:text-ink;
   }
   .tab-on {
-    @apply bg-primary text-onprimary font-bold border-primary;
+    @apply bg-primary text-onprimary font-medium border-primary hover:text-onprimary;
   }
 
   /* ---------- buttons ---------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 text-xs font-bold
-           px-3 py-1.5 rounded-lg whitespace-nowrap cursor-pointer
-           border border-transparent bg-primary text-onprimary transition-colors;
+    @apply inline-flex items-center justify-center gap-1.5 text-sm font-medium
+           h-9 px-3.5 rounded-lg whitespace-nowrap cursor-pointer
+           border border-transparent bg-primary text-onprimary transition-[background-color,border-color,color,opacity];
   }
   .btn:hover {
     @apply opacity-90 text-onprimary;
-  }
-  .btn-gold {
-    @apply bg-gold text-black;
   }
   .btn-ghost,
   .btn-light {
@@ -532,13 +617,68 @@
     @apply bg-bad/20 text-bad;
   }
   .btn-sm {
-    @apply px-2 py-1 text-[11px] rounded-md;
+    @apply h-8 px-2.5 text-xs rounded-md;
   }
   .btn .icon {
     @apply w-4 h-4;
   }
   form.button_to {
     @apply inline m-0;
+  }
+  /* The confirm dialog's action for a destructive step: the one filled red button, so the
+     choice reads at a glance. Everywhere else red stays a tint (.btn-danger). */
+  .btn-solid-danger,
+  .btn-solid-danger:hover {
+    @apply bg-bad text-white border-transparent;
+  }
+
+  /* ---------- confirm dialog ---------- */
+  /* A native <dialog> opened with showModal(): top layer, focus kept inside, Escape cancels.
+     Preflight zeroes its margin, so m-auto centres it again. */
+  .confirm-dialog {
+    @apply fixed inset-0 m-auto h-fit w-[min(25rem,calc(100vw-2rem))] p-0
+           rounded-2xl border border-line bg-surface text-ink shadow-2xl;
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+    transition: opacity 0.16s ease-out, transform 0.16s ease-out;
+  }
+  .confirm-dialog[open] {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .confirm-dialog[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+  .confirm-dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+  .confirm-body {
+    @apply flex flex-col items-center text-center p-6 pb-5;
+  }
+  .confirm-icon {
+    @apply grid place-items-center w-12 h-12 rounded-full mb-4 bg-primary/10 text-primary;
+  }
+  .confirm-icon .icon {
+    @apply w-[22px] h-[22px];
+  }
+  .confirm-dialog.is-danger .confirm-icon {
+    @apply bg-bad/10 text-bad;
+  }
+  .confirm-title {
+    @apply text-base font-semibold leading-relaxed text-ink m-0;
+  }
+  .confirm-detail {
+    @apply text-sm text-muted mt-1.5 mb-0 leading-relaxed;
+  }
+  .confirm-actions {
+    @apply grid grid-cols-2 gap-2 w-full mt-6;
+  }
+  .confirm-actions .btn {
+    @apply h-10;
   }
 
   /* ---------- forms ---------- */
@@ -557,10 +697,10 @@
   .lbl,
   .field label,
   .filters label {
-    @apply block text-[11px] font-semibold text-muted mb-1;
+    @apply block text-xs font-medium text-muted mb-1.5;
   }
   .field .hint {
-    @apply text-[10px] text-muted mt-1;
+    @apply text-xs text-muted mt-1;
   }
   .input,
   .select,
@@ -574,7 +714,7 @@
   select,
   textarea {
     @apply w-full border border-line bg-surface2 text-ink rounded-lg
-           px-3 py-2 text-xs;
+           px-3 py-2 text-sm;
   }
   textarea {
     @apply min-h-28 leading-6 resize-y;
@@ -622,7 +762,7 @@
 
   /* ---------- flash & pagination ---------- */
   .flash {
-    @apply flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold;
+    @apply flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium;
   }
   .flash .icon {
     @apply w-4 h-4 shrink-0;
@@ -634,7 +774,7 @@
     @apply bg-bad/10 text-bad;
   }
   .pagination {
-    @apply flex flex-wrap gap-3 items-center justify-center mt-4 text-[11px] text-muted;
+    @apply flex flex-wrap gap-3 items-center justify-center mt-4 text-xs text-muted;
   }
   /* Pagy's series_nav: plain <a> tags; the current page and the disabled ends carry aria-*. */
   .pagination .pagy {
@@ -645,7 +785,7 @@
       text-xs font-semibold text-ink no-underline hover:bg-surface2;
   }
   .pagination .pagy a[aria-current="page"] {
-    @apply bg-primary/15 border-primary/40 text-goldink;
+    @apply bg-primary/15 border-primary/40 text-brand;
   }
   .pagination .pagy a[aria-disabled="true"]:not([aria-current]) {
     @apply opacity-40 pointer-events-none;
@@ -671,7 +811,7 @@
   /* ---------- advanced filter (ransack) ---------- */
   .adv-filter { @apply bg-surface border border-line rounded-xl; }
   .adv-filter > summary {
-    @apply flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-muted cursor-pointer
+    @apply flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium text-muted cursor-pointer
            select-none list-none;
   }
   .adv-filter > summary::-webkit-details-marker { display: none; }
@@ -682,11 +822,16 @@
   .adv-range { @apply grid grid-cols-2 gap-1.5; }
   .adv-filter-actions { @apply flex gap-2 mt-3 pt-3 border-t border-line; }
   .th-sort { @apply text-muted no-underline hover:text-ink; }
-  th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { @apply text-goldink font-bold; }
+  th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { @apply text-ink font-semibold; }
 
   /* ---------- login ---------- */
+  /* The dashboard sign-in is one centred card. The public account-deletion page still sets the
+     scene beside it (.auth-visual), and only then does the page split in two. */
   .auth {
-    @apply min-h-screen grid lg:grid-cols-[1fr_1.1fr] bg-page;
+    @apply min-h-screen grid bg-page;
+  }
+  .auth:has(> .auth-visual) {
+    @apply lg:grid-cols-[1fr_1.1fr];
   }
   .auth-visual {
     @apply relative hidden lg:flex flex-col justify-end p-12 text-white;
@@ -713,6 +858,12 @@
   }
   .auth-card {
     @apply w-full max-w-sm;
+  }
+  .auth:not(:has(> .auth-visual)) .auth-card {
+    @apply max-w-[25rem] p-8 rounded-2xl border border-line bg-surface shadow-sm;
+  }
+  .auth:not(:has(> .auth-visual)) .auth-card-wide {
+    @apply max-w-md;
   }
   .auth-card .logo {
     @apply block w-36 mx-auto mb-2;
@@ -764,7 +915,7 @@
     @apply p-2 rounded-lg bg-surface2 text-ink text-center;
   }
   .auth-foot {
-    @apply text-center text-muted text-[10px] mt-7;
+    @apply text-center text-muted text-xs mt-7;
   }
 }
 
@@ -806,16 +957,21 @@
     display: inline-grid;
   }
 
+  /* Closed, the drawer is visibility:hidden as well as off-screen, so its links leave the
+     tab order and the accessibility tree. visibility flips only after the slide-out ends. */
   .sidebar {
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
     z-index: 40;
     transform: translateX(100%);
-    transition: transform 0.2s ease;
+    visibility: hidden;
+    transition: transform 0.2s ease-out, visibility 0s linear 0.2s;
   }
   body.nav-open .sidebar {
     transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease-out, visibility 0s;
   }
   body.nav-open .backdrop {
     display: block;

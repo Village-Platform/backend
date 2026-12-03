@@ -2,7 +2,7 @@
   <% if @firm.deleted? %>
     <%= badge("محذوف", "red") %>
     <% if current_admin.super_admin? %>
-      <%= button_to restore_admin_firm_path(@firm), method: :patch, class: "btn btn-gold" do %>
+      <%= button_to restore_admin_firm_path(@firm), method: :patch, class: "btn" do %>
         <%= icon(:restore, size: 16) %> استعادة النشاط
       <% end %>
       <%= button_to destroy_fully_admin_firm_path(@firm), method: :delete, class: "btn btn-danger",
@@ -49,7 +49,7 @@
       <span class="text-xs">تم حذف هذا النشاط بتاريخ <%= fmt_time(@firm.deleted_at) %> (<%= time_ago_in_words(@firm.deleted_at) %>).</span>
     </div>
     <div class="flex items-center gap-2">
-      <%= button_to restore_admin_firm_path(@firm), method: :patch, class: "btn btn-sm btn-gold" do %>
+      <%= button_to restore_admin_firm_path(@firm), method: :patch, class: "btn btn-sm" do %>
         <%= icon(:restore, size: 14) %> استعادة النشاط
       <% end %>
       <%= button_to destroy_fully_admin_firm_path(@firm), method: :delete, class: "btn btn-sm btn-danger",

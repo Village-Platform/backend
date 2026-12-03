@@ -20,6 +20,31 @@ RSpec.describe "Admin shell", type: :request do
     expect(response.body).to include(admin_logout_path)
   end
 
+  it "names the icon-only logout button and confirms before logging out" do
+    get "/admin"
+    form = Nokogiri::HTML(response.body).at_css(%(form[action="#{admin_logout_path}"]))
+    expect(form["data-confirm"]).to be_present
+    # Logging out is not destructive, so the dialog must not paint it red like a delete.
+    expect(form["data-confirm-tone"]).to eq("neutral")
+    expect(form.at_css("button")["aria-label"]).to eq("تسجيل الخروج")
+  end
+
+  it "ships the in-page confirm dialog instead of the browser's confirm box" do
+    get "/admin"
+    page = Nokogiri::HTML(response.body)
+    dialog = page.at_css("dialog[data-confirm-dialog]")
+    expect(dialog).to be_present
+    expect(dialog.css("form[method=dialog] button").map { it["value"] }).to contain_exactly("cancel", "confirm")
+    expect(response.body).not_to include("window.confirm")
+  end
+
+  it "says whether the mobile drawer is open" do
+    get "/admin"
+    toggle = Nokogiri::HTML(response.body).at_css("[data-nav-toggle]")
+    expect(toggle["aria-controls"]).to eq("sidebar")
+    expect(toggle["aria-expanded"]).to eq("false")
+  end
+
   it "renders both brand marks in the sidebar so one shows per theme" do
     get "/admin"
     mark = Nokogiri::HTML(response.body).at_css(".sidebar .brand-mark")

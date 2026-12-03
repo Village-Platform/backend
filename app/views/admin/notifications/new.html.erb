@@ -31,7 +31,7 @@
           screen: params.dig(:notification, :screen) || "none", target_id: params.dig(:notification, :target_id) %>
 
     <div class="form-actions mt-4">
-      <%= f.submit "إرسال الإشعار", class: "btn btn-gold" %>
+      <%= f.submit "إرسال الإشعار", class: "btn" %>
       <%= link_to "إلغاء", admin_notifications_path, class: "btn btn-ghost" %>
     </div>
   <% end %>

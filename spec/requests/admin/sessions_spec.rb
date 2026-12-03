@@ -8,6 +8,8 @@ RSpec.describe "Admin dashboard login", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('dir="rtl"')
+    # One centred card: the scene image beside the form is gone.
+    expect(Nokogiri::HTML(response.body).at_css(".auth-visual")).to be_nil
   end
 
   it "redirects guests to the login page" do
@@ -38,13 +40,25 @@ RSpec.describe "Admin dashboard login", type: :request do
     expect(response).to have_http_status(:unprocessable_content)
   end
 
-  it "expires the session after 12 hours" do
+  it "keeps the reviewer signed in for a week, then asks again" do
     sign_in_admin(super_admin)
 
-    travel 13.hours do
+    travel 6.days do
+      get "/admin"
+      expect(response).to have_http_status(:ok)
+    end
+
+    travel 1.week + 1.minute do
       get "/admin"
       expect(response).to redirect_to("/admin/login")
     end
+  end
+
+  it "keeps the cookie when the browser closes" do
+    post "/admin/login", params: { phone: super_admin.phone, password: "password123" }
+
+    cookie = Array(response.headers["Set-Cookie"]).join("\n")[/_aghour_admin_session=[^\n]*/]
+    expect(cookie).to match(/expires=/i)
   end
 
   it "loses access when demoted" do

@@ -8,5 +8,5 @@
     <div class="field"><%= f.label :locale, "اللغة" %><%= f.text_field :locale, dir: "ltr" %></div>
     <div class="field"><%= f.label :app_version, "إصدار التطبيق" %><%= f.text_field :app_version, dir: "ltr" %></div>
   </div>
-  <div class="form-actions"><%= f.submit "حفظ", class: "btn btn-gold" %><%= link_to "إلغاء", device.persisted? ? admin_device_path(device) : admin_devices_path, class: "btn btn-ghost" %></div>
+  <div class="form-actions"><%= f.submit "حفظ", class: "btn" %><%= link_to "إلغاء", device.persisted? ? admin_device_path(device) : admin_devices_path, class: "btn btn-ghost" %></div>
 <% end %>

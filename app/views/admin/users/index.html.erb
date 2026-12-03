@@ -1,5 +1,5 @@
 <%= page_header "المستخدمون", subtitle: "#{@meta[:total]} مستخدم مسجل في النظام" do %>
-  <%= link_to new_admin_user_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة مستخدم<% end %>
+  <%= link_to new_admin_user_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة مستخدم<% end %>
 <% end %>
 
 <div class="flex flex-col gap-3 mb-4">
@@ -71,7 +71,7 @@
             <td><%= fmt_date(user.created_at) %></td>
             <td class="actions">
               <% if user.deleted? %>
-                <%= button_to restore_admin_user_path(user), method: :patch, class: "btn btn-gold btn-sm", title: "استعادة" do %>
+                <%= button_to restore_admin_user_path(user), method: :patch, class: "btn btn-sm", title: "استعادة" do %>
                   <%= icon(:restore, size: 14) %> استعادة
                 <% end %>
                 <% unless user == current_admin %>
