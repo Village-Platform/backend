@@ -50,3 +50,6 @@ logs: ## Tail production web logs
 
 console: ## Rails console on production
 	ssh -t $$(sed -n 's/^DEPLOY_HOST=//p' .env | tail -1) "kubectl -n village exec -it deploy/web -- bin/rails console"
+
+seed: ## Seed the database with initial data
+	bin/rails db:seed
