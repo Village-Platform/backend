@@ -1,5 +1,5 @@
 <%= page_header "الميزات", subtitle: "تشغيل أو إيقاف ميزات التطبيق دون إصدار جديد. يصل التغيير للتطبيق خلال ٥ دقائق" do %>
-  <%= link_to new_admin_feature_flag_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة ميزة<% end %>
+  <%= link_to new_admin_feature_flag_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة ميزة<% end %>
 <% end %>
 <div class="tbl">
   <% if @flags.any? %>

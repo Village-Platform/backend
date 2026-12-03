@@ -1,6 +1,6 @@
 <%= page_header "الأخبار والمقالات", subtitle: "تظهر لكل مستخدمي التطبيق" do %>
   <% if current_admin.super_admin? %>
-    <%= link_to new_admin_article_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة خبر<% end %>
+    <%= link_to new_admin_article_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة خبر<% end %>
   <% end %>
 <% end %>
 
@@ -83,7 +83,7 @@
                   <%= button_to "اعتماد", approve_admin_article_path(article), method: :patch, class: "btn btn-sm" %>
                 <% end %>
               <% elsif article.deleted? %>
-                <%= button_to restore_admin_article_path(article), method: :patch, class: "btn btn-gold btn-sm", title: "استعادة" do %>
+                <%= button_to restore_admin_article_path(article), method: :patch, class: "btn btn-sm", title: "استعادة" do %>
                   <%= icon(:restore, size: 14) %> استعادة
                 <% end %>
                 <%= button_to destroy_fully_admin_article_path(article), method: :delete, class: "btn btn-danger btn-sm", title: "حذف نهائي",

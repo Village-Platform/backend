@@ -1,7 +1,7 @@
 <%= page_header @user.name, subtitle: @user.phone do %>
   <% if @user.deleted? %>
     <%= badge("محذوف", "red") %>
-    <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn btn-gold" do %>
+    <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn" do %>
       <%= icon(:restore, size: 16) %> استعادة الحساب
     <% end %>
     <% unless @user == current_admin %>
@@ -32,7 +32,7 @@
       <span class="text-xs">تم حذف هذا المستخدم بتاريخ <%= fmt_time(@user.deleted_at) %> (<%= time_ago_in_words(@user.deleted_at) %>).</span>
     </div>
     <div class="flex items-center gap-2">
-      <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn btn-sm btn-gold" do %>
+      <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn btn-sm" do %>
         <%= icon(:restore, size: 14) %> استعادة الحساب
       <% end %>
       <% unless @user == current_admin %>
@@ -105,7 +105,7 @@
                   <%= enum_badge(Firm, :status, firm.status) %>
                 <% end %>
               </td>
-              <td><%= switch(!firm.deleted? && @visible_ids.include?(firm.id), label: @visible_ids.include?(firm.id) ? "ظاهر" : "غير ظاهر") %></td>
+              <td><% visible = !firm.deleted? && @visible_ids.include?(firm.id) %><%= check_mark(visible, label: visible ? "ظاهر" : "غير ظاهر") %></td>
               <td>
                 <% unless firm.deleted? %>
                   <%= form_with url: admin_user_firm_path(@user, firm), method: :delete,

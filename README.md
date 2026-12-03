@@ -134,7 +134,7 @@ Open `http://localhost:3000/admin/login` and sign in with the seeded super admin
 - Arabic, right-to-left, dark green and gold. Works on phone screens too.
 - `super_admin` and `admin` users can sign in. An admin reaches only the firm and article lists,
   their pages and approve / reject (`allow_reviewers` in `Admin::BaseController`); every other page
-  redirects to the firms waiting for review. The session lasts 12 hours, login is rate-limited,
+  redirects to the firms waiting for review. The session lasts a week (the cookie survives a browser restart), login is rate-limited,
   and access is re-checked on every request (a demoted admin loses access at once).
 - Brand images: originals in `public/brand/` (logo, cover, splash, village photo). The dashboard uses
   web-optimized copies in `public/brand/web/` (logo, light logo mark for dark backgrounds, favicons,
@@ -199,7 +199,7 @@ bin/deploy rollback <sha>
 | Piece | How it works |
 |-------|--------------|
 | App | `Dockerfile` (Ruby 4.0.1, Puma on `PORT`=3000, non-root) |
-| Migrations / seeds | `bin/docker-entrypoint` runs `db:prepare_locked` on start: migrates, and seeds an empty database. An advisory lock makes pods that start together take turns |
+| Migrations / seeds | The `db-migrate` Job (an Argo CD Sync hook, `deploy/k8s/migrate.yaml`) runs `db:prepare_locked` once per deploy, before the web pod rolls out: migrates, and seeds an empty database. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`) |
 | Files | `database` Active Storage service: screenshots are kept in PostgreSQL (`stored_files`), served by signed 5-minute URLs |
 | Daily reminders | A k8s `CronJob` calls `GET /internal/cron/subscription_reminders`, protected by `CRON_SECRET` |
 | Background jobs | Solid Queue inside Puma (`SOLID_QUEUE_IN_PUMA=1`) |

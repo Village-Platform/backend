@@ -47,7 +47,7 @@ The app is **not** `api_only`. Both halves share the models, policies and servic
   subclass `Api::V1::BaseController` (an empty subclass that exists as the API-only seam); the
   super-admin endpoints live under `Api::V1::Admin::`.
 - **`/admin/*`** — `Admin::BaseController < ActionController::Base`. Cookie session
-  (`AdminSession`, 12h TTL, re-checks `super_admin?` on every request), server-rendered ERB,
+  (`AdminSession`, 1-week TTL from sign-in, persistent cookie, re-checks `super_admin?` on every request), server-rendered ERB,
   Arabic RTL, Tailwind (`app/assets/tailwind/application.css` → `app/assets/builds/tailwind.css`)
   and inline SVG icons (`Admin::IconsHelper`). Deliberately no admin gem and no JS framework —
   keep it that way. `Admin::SessionsController` sits outside `BaseController` (it can't require an
@@ -58,7 +58,10 @@ The app is **not** `api_only`. Both halves share the models, policies and servic
 Colour has exactly one definition site: eleven rgb channel triplets (`--gold`, `--surface`, …) in
 `application.css`, mapped once into `@theme` as `--color-*`. The themes redefine those channels
 under `[data-theme]`, so **every utility flips automatically and there are no `dark:` variants
-anywhere** — add one and you have created a second definition site. Repeated patterns are
+anywhere** — add one and you have created a second definition site. The two logo colours each
+mean one thing: green (`primary`/`brand`) is action and selection, gold (`gold`/`goldink`/`highlight`)
+is "waiting for you" (pending counts, the current month); red is errors only. Buttons are plain
+`.btn`, never gold. Repeated patterns are
 `@apply` components in `@layer components` (`.card`, `.btn`, `.tbl`, `.badge-*`, `.stat`, `.tab`,
 `.switch`); keep them there rather than repeating utility strings across views.
 
@@ -116,7 +119,9 @@ locale file (`available_locales` is `[:ar]`; `en.yml` was removed).
 - **Admin views** build on `Admin::UiHelper` (`page_header`, `nav_link`, `badge` / `enum_badge`,
   `egp`, `fmt_time`, `filter_params`) and `Admin::IconsHelper#icon`. Reach for those before writing
   new markup, and for `like(term)` / `destroy_and_redirect` in `Admin::BaseController` when adding a
-  search box or a delete action.
+  search box or a delete action. Confirm a form with `data: { confirm: "…" }`: one `<dialog>` in
+  the admin layout serves them all (optional `confirm_detail`, `confirm_label`, `confirm_tone`);
+  never call `window.confirm`.
 
 ## Domain rules that span files
 
@@ -315,6 +320,9 @@ that branch with self-heal, so `kubectl apply`/`edit` on those resources gets re
   `bin/jobs`). Production and development use it; test uses `:test`. Move it to its own Deployment
   before campaigns compete with web requests — and watch memory: the plugin forks extra Ruby
   processes on a 2 GB node.
+- Database backups: the `db-backup` `CronJob` (`deploy/k8s/backup.yaml`) dumps every 12 hours, reports each run to Slack #activity, and uploads
+  through an rclone `crypt` remote to Cloudflare R2. Setup and restore are in `deploy/k8s/README.md`.
+  `BACKUP_PASSPHRASE` is the only key to the backups.
 - The daily reminders: a k8s `CronJob` curls `GET /internal/cron/subscription_reminders` with
   `CRON_SECRET`, compared with `secure_compare` (`Internal::CronController`).
 
@@ -322,7 +330,11 @@ that branch with self-heal, so `kubectl apply`/`edit` on those resources gets re
 
 - Payment screenshots cap at 4MB, a leftover of Vercel's 4.5MB request-body limit. Clients may rely
   on it, so treat raising it as an API change (and check the ingress body-size limit).
-- `bin/docker-entrypoint` runs `db:prepare_locked` on boot; the custom rake task takes a PostgreSQL
-  advisory lock because several pods can start at once and plain `db:prepare` races on schema load.
+- **Migrations run only in the `db-migrate` Job** (`deploy/k8s/migrate.yaml`), an Argo CD Sync hook
+  between Postgres (sync wave 0) and `web` (wave 2); web sets `DB_PREPARE_ON_BOOT=0`, so
+  `bin/docker-entrypoint` skips `db:prepare_locked` there (it still runs it by default, e.g. in
+  `docker run`). A failed migration stops the sync before web rolls out. The old pod serves during the
+  migration, so **migrations must be compatible with the running code** (expand, then contract in a
+  later release). `db:prepare_locked` keeps its advisory lock against concurrent schema loads.
 - `ruby-vips` is in the `:production` group only (libvips is installed in the `Dockerfile`), so
   image variants can't be exercised locally without installing it.
