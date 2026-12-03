@@ -106,7 +106,15 @@ Rails.application.routes.draw do
 
       resource :me, only: %i[show update destroy], controller: "me" do
         resource :avatar, only: %i[update destroy] # PUT /me/avatar (multipart "avatar"), DELETE
+        resources :listings, only: %i[index update destroy], controller: "my_listings" do
+          member do
+            post :sold
+            post :renew
+          end
+        end
       end
+
+      resources :listings, only: :create
 
       resources :categories do
         get :icon, on: :member

@@ -28,6 +28,10 @@ module ErrorHandling
       render_error(:forbidden, e.code)
     end
 
+    rescue_from Listings::StateError do |e|
+      render_error(:unprocessable_content, e.code)
+    end
+
     rescue_from ActionController::ParameterMissing do |e|
       render_error(:bad_request, "bad_request", details: { param: e.param })
     end

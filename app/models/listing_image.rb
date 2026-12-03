@@ -25,7 +25,10 @@ class ListingImage < ApplicationRecord
 
   belongs_to :listing, inverse_of: :images
 
-  has_one_attached :file
+  has_one_attached :file do |attachable|
+    attachable.variant :large, resize_to_limit: [ 1280, 1280 ], format: :webp, saver: { quality: 80, strip: true }
+    attachable.variant :thumb, resize_to_limit: [ 400, 400 ], format: :webp, saver: { quality: 75, strip: true }
+  end
 
   validates :file, presence: true
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
