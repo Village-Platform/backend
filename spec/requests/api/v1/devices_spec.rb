@@ -53,6 +53,22 @@ RSpec.describe "Devices API", type: :request do
     expect(Device.sole.token).to eq("token-1")
   end
 
+  it "registers the iPhone web app with its release version" do
+    expect { register(platform: "ios", app_version: "1.2.0", locale: "ar") }.to have_enqueued_job(SyncDeviceTopicsJob)
+
+    expect(response).to have_http_status(:ok)
+    expect(Device.sole).to have_attributes(platform: "ios", app_version: "1.2.0")
+    expect(Device.app).to include(Device.sole)
+  end
+
+  it "refuses to move an install to another platform" do
+    register(platform: "android")
+    register(platform: "ios")
+
+    expect(response).to have_http_status(:forbidden)
+    expect(Device.sole.platform).to eq("android")
+  end
+
   it "refuses the web platform: browsers register through the dashboard" do
     register(platform: "web")
 
