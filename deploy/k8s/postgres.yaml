@@ -13,6 +13,9 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: postgres
+  annotations:
+    # Healthy before the db-migrate hook (wave 1) runs, also on a fresh cluster.
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   serviceName: postgres
   replicas: 1

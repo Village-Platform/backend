@@ -151,7 +151,7 @@ sync_and_wait() {
   remote "kubectl -n argocd annotate $APPS argocd.argoproj.io/refresh=normal --overwrite >/dev/null \
     && kubectl -n argocd wait $APPS --for=jsonpath='{.status.sync.revision}'=$PUBLISHED --timeout=10m \
     && kubectl -n argocd wait $APPS --for=jsonpath='{.status.sync.status}'=Synced --timeout=5m" ||
-    die "Argo CD did not sync. Inspect: kubectl -n argocd get applications, or the Argo CD UI."
+    die "Argo CD did not sync. A failed migration stops it: kubectl -n village logs job/db-migrate. Otherwise: kubectl -n argocd get applications, or the Argo CD UI."
 
   if ! remote "kubectl -n village rollout status deploy/web --timeout=6m"; then
     echo "Rollout did not finish. Inspect: kubectl -n village get pods / logs deploy/web" >&2

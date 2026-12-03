@@ -199,7 +199,7 @@ bin/deploy rollback <sha>
 | Piece | How it works |
 |-------|--------------|
 | App | `Dockerfile` (Ruby 4.0.1, Puma on `PORT`=3000, non-root) |
-| Migrations / seeds | `bin/docker-entrypoint` runs `db:prepare_locked` on start: migrates, and seeds an empty database. An advisory lock makes pods that start together take turns |
+| Migrations / seeds | The `db-migrate` Job (an Argo CD Sync hook, `deploy/k8s/migrate.yaml`) runs `db:prepare_locked` once per deploy, before the web pod rolls out: migrates, and seeds an empty database. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`) |
 | Files | `database` Active Storage service: screenshots are kept in PostgreSQL (`stored_files`), served by signed 5-minute URLs |
 | Daily reminders | A k8s `CronJob` calls `GET /internal/cron/subscription_reminders`, protected by `CRON_SECRET` |
 | Background jobs | Solid Queue inside Puma (`SOLID_QUEUE_IN_PUMA=1`) |
