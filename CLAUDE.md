@@ -47,7 +47,7 @@ The app is **not** `api_only`. Both halves share the models, policies and servic
   subclass `Api::V1::BaseController` (an empty subclass that exists as the API-only seam); the
   super-admin endpoints live under `Api::V1::Admin::`.
 - **`/admin/*`** — `Admin::BaseController < ActionController::Base`. Cookie session
-  (`AdminSession`, 12h TTL, re-checks `super_admin?` on every request), server-rendered ERB,
+  (`AdminSession`, 1-week TTL from sign-in, persistent cookie, re-checks `super_admin?` on every request), server-rendered ERB,
   Arabic RTL, Tailwind (`app/assets/tailwind/application.css` → `app/assets/builds/tailwind.css`)
   and inline SVG icons (`Admin::IconsHelper`). Deliberately no admin gem and no JS framework —
   keep it that way. `Admin::SessionsController` sits outside `BaseController` (it can't require an
@@ -58,7 +58,10 @@ The app is **not** `api_only`. Both halves share the models, policies and servic
 Colour has exactly one definition site: eleven rgb channel triplets (`--gold`, `--surface`, …) in
 `application.css`, mapped once into `@theme` as `--color-*`. The themes redefine those channels
 under `[data-theme]`, so **every utility flips automatically and there are no `dark:` variants
-anywhere** — add one and you have created a second definition site. Repeated patterns are
+anywhere** — add one and you have created a second definition site. The two logo colours each
+mean one thing: green (`primary`/`brand`) is action and selection, gold (`gold`/`goldink`/`highlight`)
+is "waiting for you" (pending counts, the current month); red is errors only. Buttons are plain
+`.btn`, never gold. Repeated patterns are
 `@apply` components in `@layer components` (`.card`, `.btn`, `.tbl`, `.badge-*`, `.stat`, `.tab`,
 `.switch`); keep them there rather than repeating utility strings across views.
 
@@ -116,7 +119,9 @@ locale file (`available_locales` is `[:ar]`; `en.yml` was removed).
 - **Admin views** build on `Admin::UiHelper` (`page_header`, `nav_link`, `badge` / `enum_badge`,
   `egp`, `fmt_time`, `filter_params`) and `Admin::IconsHelper#icon`. Reach for those before writing
   new markup, and for `like(term)` / `destroy_and_redirect` in `Admin::BaseController` when adding a
-  search box or a delete action.
+  search box or a delete action. Confirm a form with `data: { confirm: "…" }`: one `<dialog>` in
+  the admin layout serves them all (optional `confirm_detail`, `confirm_label`, `confirm_tone`);
+  never call `window.confirm`.
 
 ## Domain rules that span files
 

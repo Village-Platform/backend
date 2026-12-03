@@ -22,7 +22,7 @@
                 <td class="cell-main"><%= user.name %></td>
                 <td dir="ltr"><%= user.phone %></td>
                 <td class="actions">
-                  <%= button_to admin_topic_members_path(@topic), params: { user_id: user.id }, class: "btn btn-gold btn-sm" do %><%= icon(:plus, size: 16) %> إضافة<% end %>
+                  <%= button_to admin_topic_members_path(@topic), params: { user_id: user.id }, class: "btn btn-sm" do %><%= icon(:plus, size: 16) %> إضافة<% end %>
                 </td>
               </tr>
             <% end %>

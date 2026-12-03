@@ -60,8 +60,11 @@
           <strong><%= current_admin.name %></strong>
           <small><%= current_admin.super_admin? ? "صلاحيات كاملة" : "مراجعة المحتوى" %></small>
         </div>
+        <%# Confirmed: the session lasts a week, so a stray click costs the password and code again. %>
         <%= button_to admin_logout_path, method: :delete, class: "icon-btn", title: "تسجيل الخروج",
-              form: { data: { confirm: "تسجيل الخروج؟" } } do %>
+              "aria-label": "تسجيل الخروج",
+              form: { data: { confirm: "تسجيل الخروج؟", confirm_detail: "ستحتاج إلى كلمة المرور للدخول مرة أخرى.",
+                              confirm_tone: "neutral" } } do %>
           <%= icon(:logout) %>
         <% end %>
       </div>
@@ -70,7 +73,7 @@
 
     <div class="main">
       <header class="topbar">
-        <button type="button" class="icon-btn nav-toggle" data-nav-toggle aria-controls="sidebar" aria-label="القائمة">
+        <button type="button" class="icon-btn nav-toggle" data-nav-toggle aria-controls="sidebar" aria-expanded="false" aria-label="القائمة">
           <%= icon(:menu) %>
         </button>
         <div class="page-title">
@@ -81,11 +84,12 @@
           <%= search_combobox("all", wrapper_class: "topbar-search") do |attrs| %>
             <label class="sr-only" for="admin-global-search">بحث في النظام</label>
             <%= tag.input id: "admin-global-search", class: "admin-search-input", type: "search",
-                  placeholder: "ابحث في الأنشطة والمستخدمين والاشتراكات…", autocomplete: "off", **attrs %>
+                  placeholder: "بحث", autocomplete: "off", **attrs %>
           <% end %>
         <% end %>
-        <%= link_to admin_reviews_path, class: "bell", title: "طلبات المراجعة", "aria-label": "طلبات المراجعة" do %>
-          <%= icon(:bell, size: 16) %>
+        <%= link_to admin_reviews_path, class: "topbar-reviews", title: "طلبات المراجعة",
+              "aria-label": pending_reviews_count.positive? ? "طلبات المراجعة: #{pending_reviews_count}" : "طلبات المراجعة" do %>
+          <%= icon(:check, size: 18) %>
           <% if pending_reviews_count.positive? %><span class="nav-count"><%= pending_reviews_count %></span><% end %>
         <% end %>
         <%= push_toggle %>
@@ -94,7 +98,7 @@
 
       <main class="content">
         <% flash.each do |type, message| %>
-          <div class="flash flash-<%= type %>" role="status">
+          <div class="flash flash-<%= type %>" role="<%= type.to_s == "alert" ? "alert" : "status" %>">
             <%= icon(type.to_s == "notice" ? :check : :close) %><%= message %>
           </div>
         <% end %>
@@ -103,16 +107,108 @@
     </div>
   </div>
 
+  <%# One dialog serves every form with data-confirm. Optional: data-confirm-detail (a second line),
+      data-confirm-label (the action button; defaults to the submitter's label) and data-confirm-tone
+      ("danger" / "neutral"; defaults to danger for a DELETE or a red submitter). %>
+  <dialog class="confirm-dialog" data-confirm-dialog aria-labelledby="confirm-title" aria-describedby="confirm-detail">
+    <form method="dialog" class="confirm-body">
+      <span class="confirm-icon" data-confirm-icon><%= icon(:alert, size: 22) %></span>
+      <h2 id="confirm-title" class="confirm-title" data-confirm-title></h2>
+      <p id="confirm-detail" class="confirm-detail" data-confirm-detail></p>
+      <div class="confirm-actions">
+        <button type="submit" value="cancel" class="btn btn-ghost" data-confirm-cancel>إلغاء</button>
+        <button type="submit" value="confirm" class="btn" data-confirm-accept></button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
     // Confirm dialogs for forms with data-confirm, and the mobile menu. No JS framework needed.
-    document.addEventListener("submit", function (event) {
-      var message = event.target.dataset.confirm;
-      if (message && !window.confirm(message)) event.preventDefault();
-    });
-    document.addEventListener("click", function (event) {
-      if (event.target.closest("[data-nav-toggle]")) document.body.classList.toggle("nav-open");
-      if (event.target.closest("[data-nav-close]")) document.body.classList.remove("nav-open");
-    });
+    // Without JS the form simply submits, as it would with no confirm at all.
+    (function () {
+      var dialog = document.querySelector("[data-confirm-dialog]");
+      if (!dialog || !dialog.showModal) return;
+      var title = dialog.querySelector("[data-confirm-title]");
+      var detail = dialog.querySelector("[data-confirm-detail]");
+      var iconSlot = dialog.querySelector("[data-confirm-icon]");
+      var fallbackIcon = iconSlot.innerHTML;
+      var accept = dialog.querySelector("[data-confirm-accept]");
+      var cancel = dialog.querySelector("[data-confirm-cancel]");
+      var pending = null;
+
+      function labelOf(button) {
+        if (!button) return "";
+        return button.getAttribute("aria-label") || button.getAttribute("title") ||
+          (button.textContent || button.value || "").trim();
+      }
+      function isDanger(form, submitter) {
+        if (form.dataset.confirmTone) return form.dataset.confirmTone === "danger";
+        if (submitter && submitter.matches(".btn-danger, .text-bad")) return true;
+        var method = form.querySelector('input[name="_method"]');
+        return !!method && method.value.toLowerCase() === "delete";
+      }
+
+      document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (!form.dataset.confirm) return;
+        if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
+        event.preventDefault();
+
+        var submitter = event.submitter || null;
+        var danger = isDanger(form, submitter);
+        var icon = submitter && submitter.querySelector("svg.icon");
+        pending = { form: form, submitter: submitter };
+
+        title.textContent = form.dataset.confirm;
+        detail.textContent = form.dataset.confirmDetail || "";
+        detail.hidden = !form.dataset.confirmDetail;
+        iconSlot.innerHTML = icon ? icon.outerHTML : fallbackIcon;
+        accept.textContent = form.dataset.confirmLabel || labelOf(submitter) || "تأكيد";
+        dialog.classList.toggle("is-danger", danger);
+        accept.classList.toggle("btn-solid-danger", danger);
+        dialog.returnValue = "";
+        dialog.showModal();
+        // A destructive action never sits under Enter: focus starts on Cancel.
+        (danger ? cancel : accept).focus();
+      });
+
+      dialog.addEventListener("close", function () {
+        var go = dialog.returnValue === "confirm" && pending;
+        var target = pending;
+        pending = null;
+        if (!go) return;
+        target.form.dataset.confirmed = "1";
+        target.form.requestSubmit(target.submitter);
+      });
+      // A click on the dimmed backdrop (the dialog element itself, outside its body) cancels.
+      dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) dialog.close("cancel");
+      });
+    })();
+
+    // The drawer (below 960px): the CSS hides it from the tab order while closed; this keeps
+    // aria-expanded true to what is on screen, moves focus in on open and back on close.
+    (function () {
+      var toggle = document.querySelector("[data-nav-toggle]");
+      var sidebar = document.getElementById("sidebar");
+      function setOpen(open, restoreFocus) {
+        document.body.classList.toggle("nav-open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+        if (open) {
+          var first = sidebar.querySelector("a, button");
+          if (first) first.focus();
+        } else if (restoreFocus) {
+          toggle.focus();
+        }
+      }
+      document.addEventListener("click", function (event) {
+        if (event.target.closest("[data-nav-toggle]")) setOpen(!document.body.classList.contains("nav-open"), false);
+        if (event.target.closest("[data-nav-close]")) setOpen(false, true);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && document.body.classList.contains("nav-open")) setOpen(false, true);
+      });
+    })();
   </script>
   <%= javascript_include_tag "admin_search", defer: true %>
   <%= javascript_include_tag "admin_push", type: "module" %>

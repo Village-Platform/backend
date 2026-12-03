@@ -134,7 +134,7 @@ Open `http://localhost:3000/admin/login` and sign in with the seeded super admin
 - Arabic, right-to-left, dark green and gold. Works on phone screens too.
 - `super_admin` and `admin` users can sign in. An admin reaches only the firm and article lists,
   their pages and approve / reject (`allow_reviewers` in `Admin::BaseController`); every other page
-  redirects to the firms waiting for review. The session lasts 12 hours, login is rate-limited,
+  redirects to the firms waiting for review. The session lasts a week (the cookie survives a browser restart), login is rate-limited,
   and access is re-checked on every request (a demoted admin loses access at once).
 - Brand images: originals in `public/brand/` (logo, cover, splash, village photo). The dashboard uses
   web-optimized copies in `public/brand/web/` (logo, light logo mark for dark backgrounds, favicons,

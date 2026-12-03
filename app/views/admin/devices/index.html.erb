@@ -1,5 +1,5 @@
 <%= page_header "الأجهزة", subtitle: "تسجيلات التطبيق التي تستقبل الإشعارات" do %>
-  <%= link_to new_admin_device_path, class: "btn btn-gold" do %><%= icon(:plus, size: 16) %> إضافة جهاز<% end %>
+  <%= link_to new_admin_device_path, class: "btn" do %><%= icon(:plus, size: 16) %> إضافة جهاز<% end %>
 <% end %>
 
 <%= form_with url: admin_devices_path, method: :get, class: "flex flex-wrap gap-2 items-center mb-4" do |f| %>

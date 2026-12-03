@@ -51,6 +51,39 @@ RSpec.describe "Admin dashboard", type: :request do
     end
   end
 
+  it "compares the month so far with the same days of last month" do
+    travel_to Time.zone.local(2026, 12, 2, 12) do
+      plan = create(:subscription_plan)
+      create(:subscription, :current, subscription_plan: plan, amount_cents: 20_000, reviewed_at: Time.zone.local(2026, 12, 1, 9))
+      create(:subscription, :current, subscription_plan: plan, amount_cents: 10_000, reviewed_at: Time.zone.local(2026, 11, 1, 9))
+      # Later in November: outside the first two days, so it must not count.
+      create(:subscription, :current, subscription_plan: plan, amount_cents: 90_000, reviewed_at: Time.zone.local(2026, 11, 20, 9))
+
+      get "/admin"
+
+      sub = Nokogiri::HTML(response.body).css(".stat .sub").find { |node| node.text.include?("الشهر السابق") }
+      expect(sub.at_css("bdi").text).to eq("+100%")
+      expect(sub.text).to include("عن الفترة نفسها من الشهر السابق")
+      expect(sub["class"]).to include("up")
+    end
+  end
+
+  it "points the expiring-soon row at the expiring filter" do
+    get "/admin"
+    row = Nokogiri::HTML(response.body).css(".todo-row").find { |node| node.text.include?("تنتهي خلال") }
+    expect(row["href"]).to eq(admin_subscriptions_path(status: "expiring"))
+  end
+
+  it "prints each month's amount, not only in a tooltip" do
+    travel_to Time.zone.local(2026, 10, 20, 12) do
+      create(:subscription, :current, amount_cents: 124_900, reviewed_at: Time.current)
+      get "/admin"
+      page = Nokogiri::HTML(response.body)
+      expect(page.css(".chart .chart-amount").last.text).to eq("1,249")
+      expect(page.at_css(".chart")["aria-label"]).to include("1,249 ج.م")
+    end
+  end
+
   it "renders the chart flat when there is no revenue" do
     get "/admin"
     expect(response).to have_http_status(:ok)

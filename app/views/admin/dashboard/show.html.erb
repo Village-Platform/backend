@@ -2,80 +2,41 @@
 <% content_for :subtitle, l(Date.current, format: :long) %>
 
 <div class="quick-actions">
-  <%= link_to new_admin_category_path, class: "btn" do %><%= icon(:plus, size: 14) %>تصنيف<% end %>
-  <%= link_to new_admin_firm_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 14) %>نشاط<% end %>
-  <%= link_to new_admin_article_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 14) %>مقال<% end %>
-  <%= link_to new_admin_notification_campaign_path, class: "btn btn-ghost" do %><%= icon(:bell, size: 14) %>حملة إشعار<% end %>
-  <%= link_to new_admin_user_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 14) %>تعيين مشرف<% end %>
+  <%= link_to new_admin_category_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>تصنيف<% end %>
+  <%= link_to new_admin_firm_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>نشاط<% end %>
+  <%= link_to new_admin_article_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>مقال<% end %>
+  <%= link_to new_admin_notification_campaign_path, class: "btn btn-ghost" do %><%= icon(:bell, size: 16) %>حملة إشعار<% end %>
+  <%= link_to new_admin_user_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>تعيين مشرف<% end %>
 </div>
 
-<% this_month, last_month = @revenue.last, @revenue[-2] %>
-<div class="stats">
-  <%= link_to admin_users_path, class: "stat stat-hi" do %>
-    <span class="label">إجمالي الأهالي</span>
-    <span class="value"><%= @stats[:users] %></span>
-  <% end %>
-  <%= link_to admin_firms_path, class: "stat" do %>
-    <span class="label">الأنشطة المسجلة</span>
-    <span class="value"><%= @stats[:firms] %></span>
-    <% if @stats[:pending_firms].positive? %>
-      <span class="sub"><%= @stats[:pending_firms] %> بانتظار الاعتماد</span>
-    <% end %>
-  <% end %>
-  <%= link_to admin_subscriptions_path(status: "active"), class: "stat" do %>
-    <span class="label">الاشتراكات الفعالة</span>
-    <span class="value"><%= @stats[:current_subscriptions] %></span>
-  <% end %>
-  <%= link_to admin_subscriptions_path(status: "active"), class: "stat" do %>
-    <span class="label">إيرادات هذا الشهر</span>
-    <span class="value"><%= egp(this_month.cents) %></span>
-    <% if last_month.cents.positive? %>
-      <% change = ((this_month.cents - last_month.cents) * 100.0 / last_month.cents).round %>
-      <span class="sub <%= "down" if change.negative? %>"><%= change.positive? ? "+" : "" %><%= change %>٪ عن الشهر السابق</span>
-    <% end %>
-  <% end %>
-</div>
-
+<% this_month = @revenue.last %>
+<%# The work queue comes first: it is what the dashboard is opened for. %>
 <div class="grid grid-wide">
-  <section class="card col-2">
-    <h2 class="mb-3">الإيرادات الشهرية</h2>
-    <% peak = @revenue.map(&:cents).max %>
-    <div class="chart" role="img" aria-label="الإيرادات الشهرية لآخر <%= @revenue.size %> شهور">
-      <% @revenue.each do |month| %>
-        <div class="chart-col" title="<%= egp(month.cents) %>">
-          <div class="chart-bar <%= "chart-now" if month == this_month %>"
-               style="height: <%= peak.positive? ? [ (month.cents * 100.0 / peak).round, 3 ].max : 3 %>%"></div>
-          <span class="chart-label"><%= l(month.date, format: "%B") %></span>
-        </div>
-      <% end %>
-    </div>
-  </section>
-
   <section class="card">
     <h2 class="mb-3">تحتاج إجراءك</h2>
-    <%= link_to admin_subscriptions_path(status: "pending"), class: "todo-row" do %>
-      <%= icon(:subscriptions, size: 16) %><span class="flex-1">اشتراكات بانتظار المراجعة</span>
-      <b class="count"><%= @stats[:pending_subscriptions] %></b>
-    <% end %>
-    <%= link_to admin_firms_path(status: "pending"), class: "todo-row" do %>
-      <%= icon(:firms, size: 16) %><span class="flex-1">أنشطة بانتظار الاعتماد</span>
-      <b class="count"><%= @stats[:pending_firms] %></b>
-    <% end %>
-    <%= link_to admin_articles_path(review_status: "pending"), class: "todo-row" do %>
-      <%= icon(:articles, size: 16) %><span class="flex-1">مقالات بانتظار الاعتماد</span>
-      <b class="count"><%= @stats[:pending_articles] %></b>
-    <% end %>
-    <%= link_to admin_subscriptions_path(status: "active"), class: "todo-row" do %>
-      <%= icon(:clock, size: 16) %><span class="flex-1">اشتراكات تنتهي خلال ٧ أيام</span>
-      <b class="count"><%= @stats[:expiring_soon] %></b>
-    <% end %>
+    <% queue = [
+         [ "اشتراكات بانتظار المراجعة", admin_subscriptions_path(status: "pending"), :subscriptions, @stats[:pending_subscriptions] ],
+         [ "أنشطة بانتظار الاعتماد", admin_firms_path(status: "pending"), :firms, @stats[:pending_firms] ],
+         [ "مقالات بانتظار الاعتماد", admin_articles_path(review_status: "pending"), :articles, @stats[:pending_articles] ],
+         [ "اشتراكات تنتهي خلال 7 أيام", admin_subscriptions_path(status: "expiring"), :clock, @stats[:expiring_soon] ]
+       ] %>
+    <ul class="todo">
+      <% queue.each do |label, path, icon_name, count| %>
+        <li>
+          <%= link_to path, class: [ "todo-row", ("waiting" if count.positive?) ] do %>
+            <%= icon(icon_name, size: 18) %><span class="flex-1"><%= label %></span>
+            <span class="count"><%= count %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
     <% if @stats[:total_deleted].positive? %>
-      <div class="mt-4 pt-3 border-t border-line">
-        <div class="text-xs text-muted mb-2 font-semibold flex items-center justify-between">
-          <span>سلة المحذوفات (قابلة للاستعادة)</span>
-          <span class="badge badge-red"><%= @stats[:total_deleted] %></span>
+      <div class="trash">
+        <div class="trash-head">
+          <span>سلة المحذوفات، قابلة للاستعادة</span>
+          <span class="tabular-nums"><%= @stats[:total_deleted] %></span>
         </div>
-        <div class="flex gap-2 flex-wrap text-xs">
+        <div class="flex gap-2 flex-wrap">
           <% if @stats[:deleted_firms].positive? %>
             <%= link_to "أنشطة محذوفة (#{@stats[:deleted_firms]})", admin_firms_path(deleted: "only"), class: "badge badge-gray hover:text-ink" %>
           <% end %>
@@ -89,11 +50,65 @@
       </div>
     <% end %>
   </section>
+
+  <section class="card span-2">
+    <% peak = @revenue.map(&:cents).max %>
+    <% amounts = @revenue.map { |month| "#{l(month.date, format: "%B")} #{egp(month.cents)}" } %>
+    <div class="chart-head">
+      <h2>الإيرادات الشهرية</h2>
+      <small>بالجنيه، آخر <%= @revenue.size %> شهور</small>
+    </div>
+    <div class="chart" role="img" aria-label="الإيرادات الشهرية: <%= amounts.join("، ") %>">
+      <% @revenue.each do |month| %>
+        <% now = ("chart-now" if month == this_month) %>
+        <div class="chart-col" title="<%= egp(month.cents) %>">
+          <div class="chart-bar <%= now %>"
+               style="height: <%= peak.positive? ? [ (month.cents * 100.0 / peak).round, 2 ].max : 2 %>%">
+            <span class="chart-amount <%= now %>"><%= number_with_delimiter((month.cents / 100.0).round) %></span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    <div class="chart-labels" aria-hidden="true">
+      <% @revenue.each do |month| %>
+        <span class="chart-label <%= "chart-now" if month == this_month %>"><%= l(month.date, format: "%B") %></span>
+      <% end %>
+    </div>
+  </section>
+</div>
+
+<div class="stats">
+  <%= link_to admin_users_path, class: "stat" do %>
+    <span class="label">إجمالي الأهالي</span>
+    <span class="value"><%= @stats[:users] %></span>
+  <% end %>
+  <%= link_to admin_firms_path, class: "stat" do %>
+    <span class="label">الأنشطة المسجلة</span>
+    <span class="value"><%= @stats[:firms] %></span>
+    <% if @stats[:pending_firms].positive? %>
+      <span class="sub waiting"><%= @stats[:pending_firms] %> بانتظار الاعتماد</span>
+    <% end %>
+  <% end %>
+  <%= link_to admin_subscriptions_path(status: "active"), class: "stat" do %>
+    <span class="label">الاشتراكات الفعالة</span>
+    <span class="value"><%= @stats[:current_subscriptions] %></span>
+  <% end %>
+  <%# Not a link: no subscriptions filter matches "approved this month". %>
+  <div class="stat">
+    <span class="label">إيرادات هذا الشهر حتى الآن</span>
+    <span class="value"><%= egp(this_month.cents) %></span>
+    <% if @revenue_last_month_to_date.positive? %>
+      <% change = ((this_month.cents - @revenue_last_month_to_date) * 100.0 / @revenue_last_month_to_date).round %>
+      <span class="sub <%= change.negative? ? "down" : ("up" if change.positive?) %>">
+        <bdi dir="ltr"><%= "+" if change.positive? %><%= change %>%</bdi> عن الفترة نفسها من الشهر السابق
+      </span>
+    <% end %>
+  </div>
 </div>
 
 <div class="grid grid-wide">
   <section class="card">
-    <h2 class="mb-3">الأنشطة حسب التصنيف</h2>
+    <h2 class="mb-4">الأنشطة حسب التصنيف</h2>
     <% if @firms_by_category.any? %>
       <% busiest = @firms_by_category.first.last %>
       <div class="bars">
@@ -110,14 +125,14 @@
       <%= empty_state("لا توجد أنشطة بعد") %>
     <% end %>
   </section>
-  <section class="card col-2">
-    <h2 class="mb-3">آخر التحديثات</h2>
+  <section class="card span-2">
+    <h2 class="mb-1">آخر التحديثات</h2>
     <% if @activity.any? %>
       <ul class="feed">
         <% @activity.each do |entry| %>
           <li>
             <%= link_to entry.path, class: "feed-row" do %>
-              <span class="feed-icon"><%= icon(entry.icon, size: 14) %></span>
+              <%= icon(entry.icon, size: 16) %>
               <span class="flex-1 truncate"><%= entry.text %></span>
               <small>منذ <%= time_ago_in_words(entry.at) %></small>
             <% end %>
@@ -134,7 +149,7 @@
   <section class="card">
     <div class="card-header">
       <h2>اشتراكات بانتظار المراجعة</h2>
-      <%= link_to "عرض الكل", admin_subscriptions_path(status: "pending") %>
+      <%= link_to "عرض الكل", admin_subscriptions_path(status: "pending"), "aria-label": "عرض كل الاشتراكات بانتظار المراجعة" %>
     </div>
     <% if @pending.any? %>
       <div class="table-wrap">
@@ -145,7 +160,7 @@
               <tr>
                 <td><%= link_to s.user.name, admin_subscription_path(s), class: "cell-main" %><span class="cell-sub ltr"><%= s.user.phone %></span></td>
                 <td><%= s.subscription_plan.name %></td>
-                <td><%= egp(s.amount_cents) %></td>
+                <td class="tabular-nums"><%= egp(s.amount_cents) %></td>
                 <td><%= time_ago_in_words(s.created_at) %></td>
               </tr>
             <% end %>
@@ -159,7 +174,8 @@
 
   <section class="card">
     <div class="card-header">
-      <h2>اشتراكات تنتهي خلال ٧ أيام</h2>
+      <h2>اشتراكات تنتهي خلال 7 أيام</h2>
+      <%= link_to "عرض الكل", admin_subscriptions_path(status: "expiring"), "aria-label": "عرض كل الاشتراكات التي تنتهي خلال 7 أيام" %>
     </div>
     <% if @expiring.any? %>
       <div class="table-wrap">
@@ -170,7 +186,7 @@
               <tr>
                 <td><%= link_to s.user.name, admin_user_path(s.user), class: "cell-main" %></td>
                 <td><%= s.subscription_plan.name %></td>
-                <td><%= fmt_date(s.ends_at) %></td>
+                <td class="tabular-nums"><%= fmt_date(s.ends_at) %></td>
                 <td><%= badge("#{s.days_left} يوم", s.days_left <= 1 ? "red" : "gold") %></td>
               </tr>
             <% end %>
@@ -178,19 +194,19 @@
         </table>
       </div>
     <% else %>
-      <%= empty_state("لا توجد اشتراكات تنتهي خلال ٧ أيام") %>
+      <%= empty_state("لا توجد اشتراكات تنتهي خلال 7 أيام") %>
     <% end %>
   </section>
 
   <section class="card">
     <div class="card-header">
       <h2>أنشطة بانتظار الاعتماد</h2>
-      <%= link_to "عرض الكل", admin_firms_path(status: "pending") %>
+      <%= link_to "عرض الكل", admin_firms_path(status: "pending"), "aria-label": "عرض كل الأنشطة بانتظار الاعتماد" %>
     </div>
     <% if @pending_firms.any? %>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>النشاط</th><th>التصنيف</th><th>المالك</th><th></th></tr></thead>
+          <thead><tr><th>النشاط</th><th>التصنيف</th><th>المالك</th><th><span class="sr-only">إجراء</span></th></tr></thead>
           <tbody>
             <% @pending_firms.each do |firm| %>
               <tr>
