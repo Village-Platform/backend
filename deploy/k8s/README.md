@@ -7,7 +7,7 @@ One VM (Ubuntu 24.04) running k3s, with Docker used only to build the image.
 | App | `web` Deployment (1 replica), image built on the node and imported into k3s containerd (`imagePullPolicy: Never`) |
 | Database | `postgres` StatefulSet, `postgres:16`, 5Gi `local-path` volume on the node's disk |
 | Ingress | Traefik (bundled with k3s) on the node's port 80 → `web` Service |
-| Migrations / seeds | `bin/docker-entrypoint` runs `db:prepare_locked` before Puma |
+| Migrations / seeds | `db-migrate` Job, an Argo CD Sync hook (`migrate.yaml`): runs `db:prepare_locked` once per sync, after Postgres and before `web` rolls out. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`) |
 | Files | `database` Active Storage service (PostgreSQL), so the web pod stays stateless |
 | Background jobs | Solid Queue, in the primary database, run inside Puma (`SOLID_QUEUE_IN_PUMA=1` in `config.yaml`): push notifications and scheduled campaigns |
 | Daily reminders | `CronJob` at 09:00 Cairo, curls `/internal/cron/subscription_reminders` with `CRON_SECRET` |
@@ -60,6 +60,21 @@ make rollback SHA=<short sha>  # any image still listed by deploy-status
 the image is already on the node, and writes `newTag` only on the `production` branch, so
 `kustomization.yaml` on main does not track what is live: `git show origin/production:deploy/k8s/kustomization.yaml` does.
 
+## Migrations
+
+Each Argo CD sync runs the `db-migrate` Job before it touches `web` (sync waves: postgres 0, the Job 1,
+web 2). If the migration fails, the sync stops there: the running web pod keeps serving, PostgreSQL rolls
+the failed migration back, and `bin/deploy` fails. Read why with `kubectl -n village logs job/db-migrate`,
+fix it, and deploy again.
+
+The old web pod is still serving while the new schema goes in, so each migration must work with the code
+that is already running. Add a column or table in one release; rename or drop one only after a release
+that no longer uses it. A rollback (`make rollback`) runs the older image's `db:prepare`, which migrates
+nothing down: the schema stays at the newer version, which is why migrations must stay compatible.
+
+The Job also runs on syncs that change nothing (self-heal, a manual sync). With nothing pending,
+`db:prepare` does nothing.
+
 ## Useful commands
 
 ```bash
@@ -67,6 +82,7 @@ kubectl -n village get pods
 kubectl -n village logs deploy/web -f
 kubectl -n village exec -it deploy/web -- bin/rails console
 kubectl -n village create job --from=cronjob/subscription-reminders reminders-manual
+kubectl -n village logs job/db-migrate                # the last migration run
 kubectl -n village create job --from=cronjob/db-backup backup-manual
 kubectl -n village exec postgres-0 -- pg_dump -U village aghour_services_production > backup.sql
 ```

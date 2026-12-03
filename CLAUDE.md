@@ -325,7 +325,11 @@ that branch with self-heal, so `kubectl apply`/`edit` on those resources gets re
 
 - Payment screenshots cap at 4MB, a leftover of Vercel's 4.5MB request-body limit. Clients may rely
   on it, so treat raising it as an API change (and check the ingress body-size limit).
-- `bin/docker-entrypoint` runs `db:prepare_locked` on boot; the custom rake task takes a PostgreSQL
-  advisory lock because several pods can start at once and plain `db:prepare` races on schema load.
+- **Migrations run only in the `db-migrate` Job** (`deploy/k8s/migrate.yaml`), an Argo CD Sync hook
+  between Postgres (sync wave 0) and `web` (wave 2); web sets `DB_PREPARE_ON_BOOT=0`, so
+  `bin/docker-entrypoint` skips `db:prepare_locked` there (it still runs it by default, e.g. in
+  `docker run`). A failed migration stops the sync before web rolls out. The old pod serves during the
+  migration, so **migrations must be compatible with the running code** (expand, then contract in a
+  later release). `db:prepare_locked` keeps its advisory lock against concurrent schema loads.
 - `ruby-vips` is in the `:production` group only (libvips is installed in the `Dockerfile`), so
   image variants can't be exercised locally without installing it.

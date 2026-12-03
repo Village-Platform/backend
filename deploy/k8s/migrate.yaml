@@ -1,0 +1,52 @@
+# Migrations run here, once per Argo CD sync, and never in the web pod (it has DB_PREPARE_ON_BOOT=0).
+#
+# An Argo CD Sync hook, ordered by sync waves: postgres (wave 0) is healthy first, then this Job
+# (wave 1) runs db:prepare_locked (migrate; on an empty database, load the schema and seed), and only
+# when it succeeds does web (wave 2) roll out. A failed migration stops the sync: the old web pod
+# keeps serving, PostgreSQL rolls the failed DDL back, and bin/deploy fails.
+#
+# A hook, not a plain Job, because a Job's template is immutable: Argo CD recreates the hook on every
+# sync, with the image tag kustomize sets. The last run stays for its logs:
+#   kubectl -n village logs job/db-migrate
+#
+# The old web pod serves while the new schema goes in, so a migration must not break the running code:
+# add a column in one release, stop using the old one, drop it in a later one.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app: db-migrate
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: village-platform
+          # Built on the node and imported into containerd; there is no registry yet.
+          imagePullPolicy: Never
+          # Replaces the entrypoint, which would otherwise prepare the database a second time.
+          command: [ "./bin/rails", "db:prepare_locked" ]
+          envFrom:
+            - configMapRef:
+                name: village-config
+            - secretRef:
+                name: village-env
+          env:
+            # $(VAR) expands from the secret loaded above.
+            - name: DATABASE_URL
+              value: postgres://village:$(POSTGRES_PASSWORD)@postgres:5432/aghour_services_production
+            - name: OTEL_SERVICE_NAME
+              value: aghour-migrate
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            # More room than web's 640Mi: a data migration or the seeds can load a lot at once.
+            limits: { memory: 1Gi }
