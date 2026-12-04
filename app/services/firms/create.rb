@@ -24,7 +24,12 @@ module Firms
     private
 
     def build
-      firm = @author.firms.build(@attributes)
+      attributes = @attributes.dup
+      hours = HoursInput.extract!(attributes)
+      featured = attributes.delete(:is_featured) { attributes.delete("is_featured") }
+      firm = @author.firms.build(attributes)
+      firm.featured = ActiveModel::Type::Boolean.new.cast(featured) unless featured.nil?
+      hours&.apply(firm)
       if @author.can_publish_directly?
         raise Submissions::LimitError, "subscription_required" unless @author.can_add_firm?
 
