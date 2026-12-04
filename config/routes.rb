@@ -108,6 +108,9 @@ Rails.application.routes.draw do
         resource :avatar, only: %i[update destroy] # PUT /me/avatar (multipart "avatar"), DELETE
       end
 
+      # Public profiles (UsersController#show); 404 for users with nothing public.
+      resources :users, only: :show
+
       resources :categories do
         get :icon, on: :member
         resources :firms, only: :index
