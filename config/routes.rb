@@ -112,9 +112,14 @@ Rails.application.routes.draw do
             post :renew
           end
         end
+        resources :favorites, only: :index, controller: "my_favorites"
       end
 
-      resources :listings, only: :create
+      resources :listing_categories, only: :index
+      resources :listings, only: %i[index show create] do
+        resource :favorite, only: %i[create destroy], controller: "listing_favorites"
+        resource :report, only: :create, controller: "listing_reports"
+      end
 
       resources :categories do
         get :icon, on: :member
