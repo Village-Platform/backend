@@ -14,6 +14,7 @@ Rails.application.routes.draw do
 
   # Called by the k8s CronJob (protected by CRON_SECRET).
   get "internal/cron/subscription_reminders", to: "internal/cron#subscription_reminders"
+  get "internal/cron/listing_expiry", to: "internal/cron#listing_expiry"
 
   # Public account-deletion page (the URL declared in Google Play's Data safety form).
   get  "account/delete", to: "account_deletions#new", as: :account_deletion

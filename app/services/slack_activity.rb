@@ -87,6 +87,10 @@ module SlackActivity
     say("⏰ Daily subscription reminders: #{count} sent")
   end
 
+  def listings_expired(expired:, reminded:)
+    say("🛒 Daily marketplace run: #{expired} listing(s) expired, #{reminded} expiry reminder(s) sent")
+  end
+
   def account_deleted(role)
     say("🗑️ A #{role} account was deleted by its owner")
   end

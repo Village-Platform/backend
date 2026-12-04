@@ -11,6 +11,7 @@ One VM (Ubuntu 24.04) running k3s, with Docker used only to build the image.
 | Files | `database` Active Storage service (PostgreSQL), so the web pod stays stateless |
 | Background jobs | Solid Queue, in the primary database, run inside Puma (`SOLID_QUEUE_IN_PUMA=1` in `config.yaml`): push notifications and scheduled campaigns |
 | Daily reminders | `CronJob` at 09:00 Cairo, curls `/internal/cron/subscription_reminders` with `CRON_SECRET` |
+| Marketplace expiry | `listing-expiry` `CronJob` at 03:00 Cairo, curls `/internal/cron/listing_expiry` with `CRON_SECRET`: expires listings, sends the 3-day reminders |
 | Backups | `db-backup` `CronJob` at 03:00 and 15:00 Cairo: `pg_dump`, encrypted by rclone, to Cloudflare R2, each run reported to Slack (see **Backups**) |
 
 ## Secrets
@@ -82,6 +83,7 @@ kubectl -n village get pods
 kubectl -n village logs deploy/web -f
 kubectl -n village exec -it deploy/web -- bin/rails console
 kubectl -n village create job --from=cronjob/subscription-reminders reminders-manual
+kubectl -n village create job --from=cronjob/listing-expiry listing-expiry-manual
 kubectl -n village logs job/db-migrate                # the last migration run
 kubectl -n village create job --from=cronjob/db-backup backup-manual
 kubectl -n village exec postgres-0 -- pg_dump -U village aghour_services_production > backup.sql
