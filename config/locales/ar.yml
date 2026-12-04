@@ -69,6 +69,12 @@ ar:
     listing_rejected:
       title: "إعلانك محتاج تعديل"
       body: "إعلانك «%{name}» محتاج تعديل: %{reason}"
+    listing_expiring:
+      title: "إعلانك قرب يخلص"
+      body: "إعلانك «%{name}» هيخلص بعد ٣ أيام. لو لسه عايز تبيع، جدّده من إعلاناتي."
+    listing_expired:
+      title: "إعلانك خلص"
+      body: "إعلانك «%{name}» خلص. جدّده لو لسه عايز تبيع."
   payment_methods:
     instapay: "إنستاباي"
     vodafone_cash: "فودافون كاش"
@@ -223,6 +229,8 @@ ar:
         article_rejected: "رفض خبر"
         listing_approved: "نشر إعلان"
         listing_rejected: "رفض إعلان"
+        listing_expiring: "تنبيه قرب انتهاء إعلان"
+        listing_expired: "انتهاء إعلان"
     notification_campaign:
       status:
         scheduled: "مجدولة"

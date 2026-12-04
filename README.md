@@ -186,6 +186,15 @@ bin/rails notifications:subscription_reminders
 # 0 9 * * * cd /path/to/aghour_services && RAILS_ENV=production bin/rails notifications:subscription_reminders
 ```
 
+Marketplace listings expire 30 days after approval or renewal. A daily job turns them `expired` and
+pushes the owner a reminder 3 days before and a notice on expiry, once per expiry cycle
+(idempotent, like the reminders above):
+
+```bash
+bin/rails marketplace:expire_listings
+# In production the listing-expiry CronJob calls GET /internal/cron/listing_expiry at 03:00 Cairo.
+```
+
 ## Deploy
 
 Production runs on a single-node k3s cluster. Manifests, secrets and the full procedure are in
@@ -202,6 +211,7 @@ bin/deploy rollback <sha>
 | Migrations / seeds | The `db-migrate` Job (an Argo CD Sync hook, `deploy/k8s/migrate.yaml`) runs `db:prepare_locked` once per deploy, before the web pod rolls out: migrates, and seeds an empty database. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`) |
 | Files | `database` Active Storage service: screenshots are kept in PostgreSQL (`stored_files`), served by signed 5-minute URLs |
 | Daily reminders | A k8s `CronJob` calls `GET /internal/cron/subscription_reminders`, protected by `CRON_SECRET` |
+| Marketplace expiry | A k8s `CronJob` calls `GET /internal/cron/listing_expiry` at 03:00 Cairo, protected by `CRON_SECRET` |
 | Background jobs | Solid Queue inside Puma (`SOLID_QUEUE_IN_PUMA=1`) |
 
 Run the production image locally:
