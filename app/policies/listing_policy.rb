@@ -8,6 +8,7 @@ class ListingPolicy < ApplicationPolicy
   def destroy? = super_admin? || owner?
   def favorite? = user.present?
   def report?  = user.present? && !owner?
+  def review?  = reviewer?
 
   def permitted_attributes = ATTRIBUTES
 

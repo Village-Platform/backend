@@ -63,6 +63,12 @@ ar:
     article_rejected:
       title: "تم رفض خبرك"
       body: "تم رفض خبر «%{name}» للسبب التالي: %{reason}"
+    listing_approved:
+      title: "إعلانك اتنشر"
+      body: "إعلانك «%{name}» اتنشر في سوق أجهور ✅"
+    listing_rejected:
+      title: "إعلانك محتاج تعديل"
+      body: "إعلانك «%{name}» محتاج تعديل: %{reason}"
   payment_methods:
     instapay: "إنستاباي"
     vodafone_cash: "فودافون كاش"
@@ -215,6 +221,8 @@ ar:
         firm_rejected: "رفض منشأة"
         article_approved: "اعتماد خبر"
         article_rejected: "رفض خبر"
+        listing_approved: "نشر إعلان"
+        listing_rejected: "رفض إعلان"
     notification_campaign:
       status:
         scheduled: "مجدولة"
