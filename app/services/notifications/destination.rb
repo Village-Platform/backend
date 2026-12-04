@@ -3,8 +3,9 @@ module Notifications
   # "screen" to a route and open the inbox for any screen they do not know, which is what keeps old
   # app versions safe when a screen is added here (add it, then ship an app that handles it).
   class Destination
-    SCREENS = %w[ none article firm category subscription ].freeze
-    ADMIN_SCREENS = (SCREENS - %w[ subscription ]).freeze # subscription is for system notifications
+    SCREENS = %w[ none article firm category subscription my_listing ].freeze
+    # subscription and my_listing open the recipient's own record: system notifications only.
+    ADMIN_SCREENS = (SCREENS - %w[ subscription my_listing ]).freeze
 
     attr_reader :screen, :id
 
@@ -36,6 +37,7 @@ module Notifications
       when "firm" then Firm.visible.find_by(id:)
       when "category" then Category.find_by(id:)
       when "subscription" then Subscription.find_by(id:)
+      when "my_listing" then Listing.find_by(id:)
       end
     end
 
@@ -54,6 +56,7 @@ module Notifications
       when "firm" then routes.admin_firm_path(id)
       when "category" then routes.admin_category_path(id)
       when "subscription" then routes.admin_subscription_path(id)
+      when "my_listing" then routes.admin_listing_path(id)
       else routes.admin_root_path
       end
     end

@@ -65,7 +65,7 @@ module SlackActivity
   end
 
   def submitted(record, kind:, author:, name:)
-    path = kind == "firm" ? "admin/firms/#{record.id}" : "admin/articles/#{record.id}"
+    path = "admin/#{{ "firm" => "firms", "listing" => "listings" }.fetch(kind, "articles")}/#{record.id}"
     say("📝 #{who(author)} submitted the #{kind} *#{escape(name)}* for review#{link(path)}")
   end
 

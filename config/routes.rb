@@ -65,6 +65,12 @@ Rails.application.routes.draw do
         patch :toggle
       end
     end
+    resources :listings, only: %i[index show destroy] do
+      member do
+        patch :approve
+        patch :reject
+      end
+    end
     resources :articles do
       member do
         patch :approve
@@ -158,6 +164,12 @@ Rails.application.routes.draw do
       resources :topics, only: :index
 
       namespace :admin do
+        resources :listings, only: %i[index show destroy] do
+          member do
+            patch :approve
+            patch :reject
+          end
+        end
         resources :users, only: %i[index update]
         resources :subscriptions, only: %i[index show] do
           member do

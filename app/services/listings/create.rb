@@ -15,6 +15,7 @@ module Listings
       listing.status = :pending
       @images.each_with_index { |file, position| listing.images.build(file:, position:) }
       listing.save!
+      SlackActivity.submitted(listing, kind: "listing", author: @owner, name: listing.title)
       listing
     end
   end

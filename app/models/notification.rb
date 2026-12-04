@@ -53,7 +53,9 @@ class Notification < ApplicationRecord
     firm_approved: 7,
     firm_rejected: 8,
     article_approved: 9,
-    article_rejected: 10
+    article_rejected: 10,
+    listing_approved: 11,
+    listing_rejected: 12
   }, validate: true
 
   belongs_to :user, optional: true
