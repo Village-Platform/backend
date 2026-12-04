@@ -16,6 +16,8 @@ class FirmSerializer
       status: firm.status,
       rejection_reason: firm.rejection_reason,
       owner_id: firm.owner_id,
+      # Public card for the owner (PublicUserSerializer), null for staff-owned entries (Firm#public_owner).
+      owner: PublicUserSerializer.summary(firm.public_owner),
       category: { id: firm.category.id, name: firm.category.name, icon: firm.category.icon, icon_url: firm.category.icon_url },
       attachments: firm.attachments.map { AttachmentSerializer.render(_1) },
       created_at: firm.created_at,
