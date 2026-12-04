@@ -8,6 +8,7 @@
 #  deleted_at       :datetime
 #  description      :text
 #  expires_at       :datetime
+#  flagged_at       :datetime
 #  location_note    :string
 #  price            :integer
 #  price_type       :integer          not null
@@ -26,6 +27,7 @@
 #
 #  index_listings_on_category_id                            (category_id)
 #  index_listings_on_owner_id_and_status                    (owner_id,status)
+#  index_listings_on_search_text_trigram                    (translate(lower((((title)::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin
 #  index_listings_on_status_and_category_id_and_created_at  (status,category_id,created_at)
 #
 # Foreign Keys
@@ -53,6 +55,18 @@ class Listing < ApplicationRecord
   MAX_IMAGES = 5
   # Fits the integer column with room to spare; nothing sold in the village costs more.
   MAX_PRICE = 100_000_000
+  # Reports since the last approval that send an active listing back to review.
+  REPORTS_TO_REVIEW = 3
+
+  # Arabic spellings people mix up, folded the same way on both sides of a search: أ إ آ ٱ -> ا,
+  # ة -> ه, ى -> ي, and the diacritics and tatweel dropped. "تلاجه" finds "تلاجة".
+  SEARCH_FOLD_FROM = "أإآٱةى".freeze
+  SEARCH_FOLD_TO = "ااااهي".freeze
+  SEARCH_DROP = "ًٌٍَُِّْـ".freeze
+  # Matches the expression index index_listings_on_search_text_trigram. translate() drops the
+  # characters it has no replacement for.
+  SEARCH_TEXT = "translate(lower(((listings.title)::text || ' '::text) || COALESCE(listings.description, ''::text)), " \
+                "'#{SEARCH_FOLD_FROM}#{SEARCH_DROP}'::text, '#{SEARCH_FOLD_TO}'::text)".freeze
 
   enum :status, { pending: 0, active: 1, rejected: 2, sold: 3, expired: 4 }, default: :pending, validate: true
   enum :price_type, { fixed: 0, negotiable: 1, free: 2 }, prefix: :price, validate: true
@@ -77,6 +91,12 @@ class Listing < ApplicationRecord
   # What the market shows. Read public listings through this scope, so the rule stays in one place.
   scope :visible, -> { active.where(expires_at: Time.current..) }
   scope :latest_first, -> { order(created_at: :desc, id: :desc) }
+  # Every word of the term, anywhere in the title or description.
+  scope :search, ->(term) {
+    fold_search(term).split.uniq.inject(all) do |scope, word|
+      scope.where("#{SEARCH_TEXT} LIKE ?", "%#{sanitize_sql_like(word)}%")
+    end
+  }
 
   validates :title, presence: true, length: { in: 3..80 }
   validates :description, length: { maximum: 1000 }
@@ -88,6 +108,10 @@ class Listing < ApplicationRecord
                     unless: :price_free?
   validate :images_are_valid, if: :images_changing?
   validate :category_is_active, if: -> { category && will_save_change_to_category_id? }
+
+  def self.fold_search(text)
+    text.to_s.downcase.tr(SEARCH_FOLD_FROM, SEARCH_FOLD_TO).delete(SEARCH_DROP).squish
+  end
 
   def days_left
     return unless active? && expires_at

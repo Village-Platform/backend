@@ -13,9 +13,9 @@ module Pagination
   # `meta` is a contract with the Android app, so it keeps its shape and its edge cases rather
   # than Pagy's: an empty list has 0 pages (Pagy says 1), and a per_page of 0 or below is
   # clamped to 1 (Pagy falls back to the default for 0 and raises for negatives).
-  def paginate(scope)
+  def paginate(scope, per_page: DEFAULT_PER_PAGE)
     @pagy, records = pagy(:offset, scope, request: pagination_request,
-                          limit: DEFAULT_PER_PAGE, client_limit: MAX_PER_PAGE, limit_key: "per_page")
+                          limit: per_page, client_limit: MAX_PER_PAGE, limit_key: "per_page")
     meta = { page: @pagy.page, per_page: @pagy.limit, total: @pagy.count,
              total_pages: @pagy.count.zero? ? 0 : @pagy.last }
 
