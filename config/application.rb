@@ -47,6 +47,9 @@ module AghourServices
     #   required - every reviewer must enter a code; one without a device enrolls right after the password
     config.x.reviewer_mfa_mode = ENV.fetch("REVIEWER_MFA_MODE", "required")
 
+    # Marketplace durations, limits and blocked words (config/marketplace.yml).
+    config.x.marketplace = config_for(:marketplace)
+
     # Active Record Encryption keeps TOTP secrets encrypted at rest. Production reads the keys from the
     # environment (`bin/rails db:encryption:init` prints a set); development and test set public
     # throwaway keys in their environment files.

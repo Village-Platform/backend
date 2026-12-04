@@ -1,0 +1,28 @@
+# Marketplace (سوق أجهور) settings, read once at boot into Rails.configuration.x.marketplace.
+# The numbers can be overridden per environment with the ENV variables named beside them.
+shared:
+  # How long an approved or renewed listing stays in the market.
+  listing_days: <%= ENV.fetch("MARKETPLACE_LISTING_DAYS", 30) %>
+  # Listings one user may have pending or active at once.
+  max_open_listings: <%= ENV.fetch("MARKETPLACE_MAX_OPEN_LISTINGS", 5) %>
+  # New listings one user may post in 24 hours (deleted ones count).
+  max_listings_per_day: <%= ENV.fetch("MARKETPLACE_MAX_LISTINGS_PER_DAY", 10) %>
+  # Reports since the last approval that send an active listing back to review.
+  reports_to_review: <%= ENV.fetch("MARKETPLACE_REPORTS_TO_REVIEW", 3) %>
+  # Items that may not be sold. A listing whose title or description contains one is flagged and
+  # waits for review; it is not rejected automatically. Matched after Arabic folding
+  # (أ/إ/آ -> ا, ة -> ه, ى -> ي), anywhere in a word.
+  blocked_words:
+    - أدوية
+    - دواء
+    - برشام
+    - ترامادول
+    - مخدرات
+    - حشيش
+    - بانجو
+    - سلاح
+    - مسدس
+    - طبنجة
+    - فرد خرطوش
+    - ذخيرة
+    - رصاص

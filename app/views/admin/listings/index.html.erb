@@ -6,7 +6,7 @@
     <div class="flex gap-2 items-center">
       <%= link_to url_for(filter_params(flagged: params[:flagged].present? ? nil : "1", page: nil)),
             class: [ "tab", ("tab-on" if params[:flagged].present?) ] do %>
-        <span>عليها بلاغات</span>
+        <span>مُعلَّمة للمراجعة</span>
       <% end %>
       <% if params[:status].present? || params[:q].present? || params[:flagged].present? %>
         <%= link_to "إلغاء الفلاتر", admin_listings_path, class: "btn btn-ghost btn-sm text-xs" %>
@@ -49,7 +49,7 @@
             <td><%= @report_counts.fetch(listing.id, 0) %></td>
             <td>
               <%= enum_badge(Listing, :status, listing.status) %>
-              <% if listing.flagged_at %><%= badge("بلاغات", "red") %><% end %>
+              <% if listing.flagged_at %><span title="<%= listing.flag_reason %>"><%= badge(listing.flag_reason.presence || "مُعلَّم", "red") %></span><% end %>
             </td>
             <td class="actions">
               <% if listing.pending? || listing.rejected? %>

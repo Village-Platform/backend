@@ -2,6 +2,8 @@ module Api
   module V1
     class ListingFavoritesController < BaseController
       before_action :authenticate_user!
+      rate_limit to: 30, within: 1.minute, by: -> { current_user.id },
+                 with: -> { render_error(:too_many_requests, "rate_limited") }
 
       def create
         listing = policy_scope(Listing).find(params[:listing_id])

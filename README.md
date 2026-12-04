@@ -91,6 +91,11 @@ guest token. Both kinds last 30 days.
 | PATCH/DELETE | `/articles/:id`              | author / super_admin — same re-review rule as firms; article JSON has `review_status`, `rejection_reason`, `can: { update, destroy, review }` |
 | POST/DELETE | `/articles/:id/attachments`, `/articles/:id/attachments/:attachment_id` | author / super_admin — same as firm attachments |
 | PATCH  | `/articles/:id/approve`, `/articles/:id/reject` (`reason`) | admin, super_admin — approving publishes now if no `published_at` was set |
+| GET    | `/listing_categories`, `/listings?category_id=&q=&condition=&price_type=&min_price=&max_price=&sort=`, `/listings/:id` | public — the marketplace; the seller's phone only in details, and only for a user. Full contract: `docs/marketplace-api.md` |
+| POST   | `/listings` (multipart `listing[...]`, `images[]`) | user — always `pending`; `403 listing_limit_reached` / `listing_daily_limit` |
+| GET/PUT/DELETE | `/me/listings[/:id]`, POST `/me/listings/:id/sold`, `/me/listings/:id/renew` | user (own) |
+| POST/DELETE | `/listings/:id/favorite`, GET `/me/favorites`, POST `/listings/:id/report` | user — 30 per minute |
+| GET/PATCH/DELETE | `/admin/listings[/:id]`, `/admin/listings/:id/approve`, `/admin/listings/:id/reject` | admin, super_admin |
 | GET    | `/admin/users?role=`               | super_admin   |
 | PATCH  | `/admin/users/:id` (`role`)        | super_admin   |
 | GET    | `/payment_methods`                 | public        |
@@ -194,6 +199,10 @@ pushes the owner a reminder 3 days before and a notice on expiry, once per expir
 bin/rails marketplace:expire_listings
 # In production the listing-expiry CronJob calls GET /internal/cron/listing_expiry at 03:00 Cairo.
 ```
+
+The listing duration, the per-user limits (5 pending or active, 10 new a day), the report threshold and
+the blocked words are in `config/marketplace.yml`; each number can be overridden with the ENV variable
+named there (`MARKETPLACE_LISTING_DAYS`, `MARKETPLACE_MAX_OPEN_LISTINGS`, …).
 
 ## Deploy
 
