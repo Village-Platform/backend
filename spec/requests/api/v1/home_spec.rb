@@ -56,6 +56,12 @@ RSpec.describe "Home API", type: :request do
       ])
     end
 
+    it "keeps a name's prefix with the first name" do
+      get "/api/v1/home", headers: auth_headers(create(:user, name: "أم أحمد السيد"))
+
+      expect(json.dig("data", "user")).to include("first_name" => "أم أحمد", "avatar_initial" => "أ")
+    end
+
     it "answers a guest with user null" do
       post "/api/v1/auth/guest"
       token = json.dig("data", "token")
