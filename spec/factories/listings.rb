@@ -20,10 +20,12 @@ FactoryBot.define do
     trait(:sold) { active; status { :sold }; sold_at { Time.current } }
     trait(:expired) { status { :expired }; approved_at { 31.days.ago }; expires_at { 1.day.ago } }
 
-    # Photos, in order (the first is the cover).
-    transient { images_count { 0 } }
-    after(:create) do |listing, context|
-      context.images_count.times { |i| create(:listing_image, listing:, position: i) }
+    # Photos, in order (the first is the cover). A listing needs at least one to be valid.
+    transient { images_count { 1 } }
+    after(:build) do |listing, context|
+      context.images_count.times do |position|
+        listing.images.build(position:, file: Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/files/receipt.png"), "image/png"))
+      end
     end
   end
 

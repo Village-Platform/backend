@@ -66,7 +66,8 @@ class Listing < ApplicationRecord
   # A soft delete runs these too (acts_as_paranoid runs the destroy callbacks): the photos go,
   # and the listing leaves everyone's favorites. Reports stay for moderation; the database
   # removes them only when the row itself is deleted.
-  has_many :images, -> { order(:position, :id) }, class_name: "ListingImage", inverse_of: :listing, dependent: :destroy
+  has_many :images, -> { order(:position, :id) }, class_name: "ListingImage", inverse_of: :listing,
+                    dependent: :destroy, autosave: true, validate: false
   has_many :favorites, class_name: "ListingFavorite", inverse_of: :listing, dependent: :delete_all
   has_many :reports, class_name: "ListingReport", inverse_of: :listing, dependent: nil
 
@@ -85,4 +86,31 @@ class Listing < ApplicationRecord
   validates :price, presence: true,
                     numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PRICE },
                     unless: :price_free?
+  validate :images_are_valid, if: :images_changing?
+  validate :category_is_active, if: -> { category && will_save_change_to_category_id? }
+
+  def days_left
+    return unless active? && expires_at
+
+    [ ((expires_at - Time.current) / 1.day).ceil, 0 ].max
+  end
+
+  private
+
+  def images_changing?
+    new_record? || images.target.any? { |image| image.new_record? || image.marked_for_destruction? }
+  end
+
+  def images_are_valid
+    kept = images.reject(&:marked_for_destruction?)
+    errors.add(:images, I18n.t("errors.api.images_required")) if kept.empty?
+    errors.add(:images, I18n.t("errors.api.too_many_images", count: MAX_IMAGES)) if kept.size > MAX_IMAGES
+    kept.select(&:new_record?).reject(&:valid?).each do |image|
+      image.errors[:file].each { |message| errors.add(:images, message) }
+    end
+  end
+
+  def category_is_active
+    errors.add(:category, :inclusion) unless category.active?
+  end
 end
