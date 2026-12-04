@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -199,8 +199,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "flagged_at"
+    t.string "flag_reason"
     t.index "translate(lower((((title)::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_listings_on_search_text_trigram", using: :gin
     t.index ["category_id"], name: "index_listings_on_category_id"
+    t.index ["expires_at"], name: "index_listings_active_on_expires_at", where: "(status = 1)"
     t.index ["owner_id", "status"], name: "index_listings_on_owner_id_and_status"
     t.index ["status", "category_id", "created_at"], name: "index_listings_on_status_and_category_id_and_created_at"
     t.check_constraint "price_type = 2 AND price IS NULL OR price_type <> 2 AND price > 0", name: "listings_price_matches_price_type"

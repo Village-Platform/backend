@@ -35,7 +35,7 @@ module Api
       def create
         authorize Listing
         listing = Listings::Create.call(owner: current_user, attributes: permitted_attributes(Listing),
-                                        images: image_upload_list(:images) || [])
+                                        images: image_upload_list(:images, strip_metadata: true) || [])
         render_record(listing, ListingSerializer, status: :created)
       end
 
