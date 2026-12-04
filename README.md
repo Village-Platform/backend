@@ -32,8 +32,12 @@ bin/setup --skip-server         # bundle install + db:prepare
 bin/rails db:seed
 bin/rails s                     # http://localhost:3000
 bin/rails tailwindcss:watch     # beside the server, when you change dashboard views
-bundle exec rspec
+bundle exec rake parallel:create parallel:load_schema
+bundle exec rake parallel:spec
 ```
+
+`make test` uses four workers by default. Override it with
+`PARALLEL_TEST_PROCESSORS=8 make test` or run `make test-serial` when a serial run is needed.
 
 The `Makefile` has shortcuts for the same commands; `make` alone lists them:
 
@@ -43,7 +47,8 @@ The `Makefile` has shortcuts for the same commands; `make` alone lists them:
 | `make seed` | `bin/rails db:seed` |
 | `make up` | `bin/rails s` on `0.0.0.0:5000` (reachable from a phone on the same Wi-Fi) |
 | `make css` | Rebuild the dashboard CSS on change |
-| `make test` / `make lint` / `make security` | RSpec / RuboCop / Brakeman |
+| `make test` / `make test-serial` | Parallel RSpec / serial RSpec |
+| `make lint` / `make security` | RuboCop / Brakeman |
 | `make check` | All three |
 | `make deploy`, `make deploy-status`, `make rollback SHA=<sha>` | See Deploy |
 | `make logs`, `make console` | Production web logs / Rails console over SSH (`DEPLOY_HOST` in `.env`) |

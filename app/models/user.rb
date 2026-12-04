@@ -111,7 +111,9 @@ class User < ApplicationRecord
 
   # Has a public profile (UserPolicy#show?): something of theirs is already public in the apps.
   def publicly_visible?
-    !deleted?
+    return false if deleted?
+
+    firms.visible.exists? || articles.published.exists?
   end
 
   # Whether a new firm or article of this user goes live without review: reviewers always, firm

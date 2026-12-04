@@ -1,6 +1,9 @@
 # Shortcuts for the commands in CLAUDE.md / README.md. `make` alone lists them.
 .DEFAULT_GOAL := help
-.PHONY: help setup db server css test lint security check deploy deploy-status rollback logs console
+.PHONY: help setup db server css test test-serial lint security check deploy deploy-status rollback logs console
+
+PARALLEL_TEST_PROCESSORS ?= 4
+export PARALLEL_TEST_PROCESSORS
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2 }'
@@ -24,7 +27,12 @@ db: ## Start PostgreSQL (host port 5434)
 css: ## Rebuild the admin CSS on change
 	bin/rails tailwindcss:watch
 
-test: db ## Run the full spec suite
+test: db ## Run the full spec suite in parallel
+	bundle exec rake parallel:create
+	bundle exec rake parallel:load_schema
+	bundle exec rake parallel:spec
+
+test-serial: db ## Run the full spec suite without parallel workers
 	bundle exec rspec
 
 lint: ## Rubocop
