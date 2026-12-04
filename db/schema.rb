@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_100005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -140,6 +140,68 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
     t.index ["category_id", "status"], name: "index_firms_on_category_id_and_status"
     t.index ["owner_id"], name: "index_firms_on_owner_id"
     t.index ["status"], name: "index_firms_on_status"
+  end
+
+  create_table "listing_categories", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "icon"
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active", "position"], name: "index_listing_categories_on_active_and_position"
+    t.index ["name"], name: "index_listing_categories_on_name", unique: true
+  end
+
+  create_table "listing_favorites", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "listing_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["listing_id"], name: "index_listing_favorites_on_listing_id"
+    t.index ["user_id", "listing_id"], name: "index_listing_favorites_on_user_id_and_listing_id", unique: true
+  end
+
+  create_table "listing_images", force: :cascade do |t|
+    t.bigint "listing_id", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["listing_id", "position"], name: "index_listing_images_on_listing_id_and_position"
+  end
+
+  create_table "listing_reports", force: :cascade do |t|
+    t.bigint "listing_id", null: false
+    t.bigint "reporter_id", null: false
+    t.integer "reason", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.index ["listing_id", "reporter_id"], name: "index_listing_reports_on_listing_id_and_reporter_id", unique: true
+    t.index ["reporter_id"], name: "index_listing_reports_on_reporter_id"
+  end
+
+  create_table "listings", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.bigint "category_id", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.integer "price"
+    t.integer "price_type", null: false
+    t.integer "condition", null: false
+    t.string "location_note"
+    t.integer "status", default: 0, null: false
+    t.text "rejection_reason"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "approved_at"
+    t.datetime "expires_at"
+    t.datetime "sold_at"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_listings_on_category_id"
+    t.index ["owner_id", "status"], name: "index_listings_on_owner_id_and_status"
+    t.index ["status", "category_id", "created_at"], name: "index_listings_on_status_and_category_id_and_created_at"
+    t.check_constraint "price_type = 2 AND price IS NULL OR price_type <> 2 AND price > 0", name: "listings_price_matches_price_type"
   end
 
   create_table "notification_campaigns", force: :cascade do |t|
@@ -457,6 +519,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
   add_foreign_key "firms", "categories"
   add_foreign_key "firms", "users", column: "owner_id"
   add_foreign_key "firms", "users", column: "reviewed_by_id"
+  add_foreign_key "listing_favorites", "listings", on_delete: :cascade
+  add_foreign_key "listing_favorites", "users", on_delete: :cascade
+  add_foreign_key "listing_images", "listings", on_delete: :cascade
+  add_foreign_key "listing_reports", "listings", on_delete: :cascade
+  add_foreign_key "listing_reports", "users", column: "reporter_id"
+  add_foreign_key "listings", "listing_categories", column: "category_id"
+  add_foreign_key "listings", "users", column: "owner_id"
+  add_foreign_key "listings", "users", column: "reviewed_by_id"
   add_foreign_key "notification_campaigns", "articles"
   add_foreign_key "notification_campaigns", "users", column: "created_by_id"
   add_foreign_key "notifications", "devices", on_delete: :cascade

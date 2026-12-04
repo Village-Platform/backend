@@ -38,6 +38,23 @@ end
   category.attach_default_icon!
 end
 
+# Marketplace (سوق أجهور) categories, in the order the app shows them. `icon` is the key the app
+# maps to a built-in symbol. Order and icon are set only on creation, so dashboard edits stay.
+[
+  { name: "موبايلات وأجهزة",     icon: "phones" },
+  { name: "أجهزة منزلية",       icon: "appliances" },
+  { name: "أثاث",               icon: "furniture" },
+  { name: "عربيات وموتوسيكلات", icon: "vehicles" },
+  { name: "مواشي وطيور",        icon: "livestock" },
+  { name: "مستلزمات زراعية",    icon: "agriculture" },
+  { name: "ملابس",              icon: "clothes" },
+  { name: "أخرى",               icon: "other" }
+].each.with_index(1) do |attrs, position|
+  ListingCategory.find_or_create_by!(name: attrs[:name]) do |category|
+    category.assign_attributes(icon: attrs[:icon], position:)
+  end
+end
+
 Article.find_or_create_by!(title: "مرحباً بكم في تطبيق أجهور الكبرى") do |a|
   a.author = admin
   a.kind = :announcement
@@ -72,4 +89,4 @@ if Rails.env.development? || ENV["SEED_DEMO"] == "1"
   load Rails.root.join("db/seeds/demo.rb")
 end
 
-puts "Seeded: #{User.count} users, #{Category.count} categories, #{Article.count} articles, #{SubscriptionPlan.count} plans, #{FeatureFlag.count} feature flags, #{Topic.count} topics, #{Firm.count} firms, #{Subscription.count} subscriptions"
+puts "Seeded: #{User.count} users, #{Category.count} categories, #{ListingCategory.count} listing categories, #{Article.count} articles, #{SubscriptionPlan.count} plans, #{FeatureFlag.count} feature flags, #{Topic.count} topics, #{Firm.count} firms, #{Subscription.count} subscriptions"
