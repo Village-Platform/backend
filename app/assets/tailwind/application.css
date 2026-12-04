@@ -1000,3 +1000,23 @@
 .cat-icon-preview {
   margin-bottom: 8px;
 }
+
+.banner-thumb {
+  width: 112px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+}
+
+.banner-preview {
+  margin-bottom: 8px;
+}
+
+.banner-preview img {
+  width: min(100%, 480px);
+  max-height: 240px;
+  border-radius: 12px;
+  object-fit: contain;
+  display: block;
+}

@@ -1,0 +1,31 @@
+<%= form_with model: [:admin, advertisement], class: "form card" do |f| %>
+  <%= render "admin/shared/errors", record: advertisement %>
+  <div class="form-grid">
+    <div class="field full">
+      <%= f.label :firm_id, "النشاط" %>
+      <%= f.select :firm_id, options_for_select(@firms.map { |firm|
+        status = firm.deleted? ? "محذوف" : enum_label(Firm, :status, firm.status)
+        visibility = @visible_firm_ids.include?(firm.id) ? "ظاهر" : "غير ظاهر"
+        [ "#{firm.name} — #{firm.category.name} — #{status} — #{visibility}", firm.id ]
+      }, advertisement.firm_id), { include_blank: "اختر نشاطاً موجوداً" }, required: true %>
+      <div class="hint">يظل الإعلان غير مؤهل للظهور العام ما لم يكن النشاط ضمن الأنشطة الظاهرة. حذف الإعلان لا يحذف النشاط.</div>
+    </div>
+    <% if advertisement.firm %>
+      <% firm = advertisement.firm %>
+      <div class="field full">
+        <span class="label">حالة النشاط المحدد</span>
+        <div>
+          <%= firm.deleted? ? badge("محذوف", "red") : enum_badge(Firm, :status, firm.status) %>
+          <%= yes_no_badge(!firm.deleted? && @visible_firm_ids.include?(firm.id)) %>
+          <span class="cell-sub">الحالة العامة مستقلة عن تفعيل موضع الإعلان.</span>
+        </div>
+      </div>
+    <% end %>
+    <div class="field"><%= f.label :position, "الترتيب" %><%= f.number_field :position, min: 0 %></div>
+    <div class="field checkbox"><%= f.check_box :active %><%= f.label :active, "موضع الإعلان مفعّل" %></div>
+  </div>
+  <div class="form-actions">
+    <%= f.submit "حفظ", class: "btn btn-gold" %>
+    <%= link_to "إلغاء", admin_firm_advertisements_path, class: "btn btn-ghost" %>
+  </div>
+<% end %>
