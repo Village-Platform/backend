@@ -1,0 +1,35 @@
+<%# Structured hours: up to two ranges a day. A day with nothing filled in stays unknown. %>
+<% by_day = firm.hours.reject(&:marked_for_destruction?).group_by(&:day_of_week) %>
+<fieldset class="full mb-3">
+  <legend class="lbl">مواعيد العمل (للتطبيق)</legend>
+  <div class="hint mb-2">
+    الوقت بنظام ٢٤ ساعة. لو وقت القفل قبل وقت الفتح يبقى بعد نص الليل (مثلاً ١٥:٠٠ إلى ٠٠:٠٠).
+    سيب اليوم فاضي لو مش معروف.
+  </div>
+  <div class="overflow-x-auto">
+    <table class="tbl">
+      <thead>
+        <tr><th>اليوم</th><th>إجازة</th><th>من</th><th>إلى</th><th>فترة تانية: من</th><th>إلى</th></tr>
+      </thead>
+      <tbody>
+        <% FirmHour::DAYS.each do |day| %>
+          <% rows = (by_day[day] || []).reject(&:closed?) %>
+          <% closed = by_day[day]&.any?(&:closed?) %>
+          <tr>
+            <td><%= FirmHour::DAY_NAMES[day] %></td>
+            <td><%= check_box_tag "firm[week][#{day}][closed]", "1", closed, class: "w-4 h-4 accent-primary", "aria-label": "إجازة #{FirmHour::DAY_NAMES[day]}" %></td>
+            <% 2.times do |i| %>
+              <td><%= time_field_tag "firm[week][#{day}][opens_at_#{i + 1}]", rows[i]&.opens_at, "aria-label": "من" %></td>
+              <td><%= time_field_tag "firm[week][#{day}][closes_at_#{i + 1}]", rows[i]&.closes_at, "aria-label": "إلى" %></td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</fieldset>
+<div class="field checkbox"><%= f.check_box :open_24h %><%= f.label :open_24h, "مفتوح ٢٤ ساعة" %></div>
+<div class="field">
+  <%= f.label :hours_note, "ملاحظة المواعيد" %><%= f.text_field :hours_note, maxlength: 100, placeholder: "بالحجز المسبق" %>
+  <div class="hint">لو مكتوبة، بتظهر في التطبيق مكان حالة مفتوح/مقفول.</div>
+</div>

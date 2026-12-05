@@ -67,9 +67,9 @@ class Listing < ApplicationRecord
 
   # Arabic spellings people mix up, folded the same way on both sides of a search: أ إ آ ٱ -> ا,
   # ة -> ه, ى -> ي, and the diacritics and tatweel dropped. "تلاجه" finds "تلاجة".
-  SEARCH_FOLD_FROM = "أإآٱةى".freeze
-  SEARCH_FOLD_TO = "ااااهي".freeze
-  SEARCH_DROP = "ًٌٍَُِّْـ".freeze
+  SEARCH_FOLD_FROM = ArabicText::FOLD_FROM
+  SEARCH_FOLD_TO = ArabicText::FOLD_TO
+  SEARCH_DROP = ArabicText::DROP
   # Matches the expression index index_listings_on_search_text_trigram. translate() drops the
   # characters it has no replacement for.
   SEARCH_TEXT = "translate(lower(((listings.title)::text || ' '::text) || COALESCE(listings.description, ''::text)), " \
@@ -117,7 +117,15 @@ class Listing < ApplicationRecord
   validate :category_is_active, if: -> { category && will_save_change_to_category_id? }
 
   def self.fold_search(text)
-    text.to_s.downcase.tr(SEARCH_FOLD_FROM, SEARCH_FOLD_TO).delete(SEARCH_DROP).squish
+    ArabicText.fold(text)
+  end
+
+  # The price as the apps print it: "٤٬٥٠٠ ج", "٤٬٥٠٠ ج · قابل للتفاوض", "ببلاش".
+  def price_text
+    return "ببلاش" if price_free?
+
+    text = "#{ArabicText.digits(price.to_fs(:delimited, delimiter: "٬"))} ج"
+    price_negotiable? ? "#{text} · قابل للتفاوض" : text
   end
 
   # The configured blocked words in the title or description, compared after Arabic folding.

@@ -80,9 +80,11 @@ guest token. Both kinds last 30 days.
 | POST/PATCH/DELETE | `/categories[/:id]`     | super_admin   |
 | GET    | `/categories/:id/firms`            | public        |
 | GET    | `/categories/:id/icon?v=`          | none — category image; use the `icon_url` from the JSON (cached 1 year per version) |
-| GET    | `/firms?category_id=&q=&mine=true&review=pending` | public — lists only visible (`active`) firms, for every role; `mine=true` lists all of your own; `review=pending` (admin, super_admin) lists the firms waiting for review |
+| GET    | `/home`                            | public — the home screen in one call (user, categories, latest news, new in market, featured firms, emergency numbers); shared sections cached 60s. `docs/home-discover-api.md` |
+| GET    | `/me/summary`                      | user — counts of your firms, articles and listings by state |
+| GET    | `/firms?category_id=&q=&mine=true&review=pending&open_now=true&featured=true&min_lat=&max_lat=&min_lng=&max_lng=` | public — lists only visible (`active`) firms, for every role; `mine=true` lists all of your own; `review=pending` (admin, super_admin) lists the firms waiting for review; `q` ignores Arabic spelling differences; firm JSON has structured `hours`, `is_open_now`, `status_text` (`docs/home-discover-api.md`) |
 | GET    | `/firms/:id`                       | public — visible firms; owners, admins and the super admin can also open pending / suspended ones |
-| POST   | `/firms`                           | user — `active` or `pending` by role (see Roles); `403 subscription_required` past the plan quota, `403 too_many_pending` past the review cap |
+| POST   | `/firms`                           | user — `active` or `pending` by role (see Roles); `403 subscription_required` past the plan quota, `403 too_many_pending` past the review cap; takes `hours` / `same_hours` / `is_24h` / `hours_note` |
 | PATCH/DELETE | `/firms/:id`                 | owner / super_admin — an edit of an active firm by an owner who cannot publish directly, or of a rejected firm, sends it to `pending`; firm JSON has `rejection_reason` and `can: { update, destroy, moderate, review }` |
 | POST/DELETE | `/firms/:id/attachments`, `/firms/:id/attachments/:attachment_id` | owner / super_admin — one image per request (multipart `file`, PNG/JPEG/WEBP up to 4MB), at most 5; a new image is an edit (same re-review rule); answers with the firm, whose JSON has `attachments: [{ id, url, content_type }]` |
 | PATCH  | `/firms/:id/approve`, `/firms/:id/reject` (`reason`) | admin, super_admin — `422 already_reviewed` when it is not waiting; a rejected firm is `suspended` with `rejection_reason` |

@@ -21,6 +21,6 @@ module Listings
       raise Submissions::LimitError.new("listing_daily_limit", count: arabic_digits(Listing::MAX_PER_DAY))
     end
 
-    def self.arabic_digits(number) = number.to_s.tr("0123456789", "٠١٢٣٤٥٦٧٨٩")
+    def self.arabic_digits(number) = ArabicText.digits(number)
   end
 end
