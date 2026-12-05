@@ -79,6 +79,7 @@ Every push has a `notification` block (title, body) and string `data`:
 | `screen` | always | `none`, `article`, `firm`, `category`, `subscription`, `my_listing` |
 | `id` | unless `screen` is `none` | the record id, as a string |
 | `notification_id` | push to one user | inbox id: mark it read (`PATCH /notifications/:id/read`) |
+| `kind` | push to one user | the inbox row's `kind` (`listing_approved`, …); informational, except that `my_listing` uses it to open the details of an approved listing |
 | `campaign_id` | push to topics | informational |
 
 Routing rule, and the one that keeps old versions safe: **a `screen` the app does not know opens
