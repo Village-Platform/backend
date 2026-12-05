@@ -10,7 +10,6 @@ module Home
     FEATURED_FIRMS = 5
     EXCERPT_LENGTH = 140
     # The label the home cards show; "deaths" reads in the singular there.
-    NAME_PREFIXES = %w[ أم ام أبو ابو عبد ].freeze
     TYPE_LABELS = { "news" => "خبر", "announcement" => "إعلان", "article" => "مقال", "deaths" => "وفاة" }.freeze
 
     module_function
@@ -32,7 +31,7 @@ module Home
     end
 
     def user_section(user)
-      first_name = first_name(user.name)
+      first_name = user.first_name
       {
         id: user.id,
         first_name:,
@@ -40,12 +39,6 @@ module Home
         avatar_url: (AttachmentSerializer.path(user.avatar) if user.avatar.attached?),
         unread_notifications_count: user.notifications.unread.count
       }
-    end
-
-    # The first word of the name, or the first two after أم / أبو / عبد ("أم أحمد", "عبد الله").
-    def first_name(name)
-      words = name.to_s.split
-      words.size > 1 && NAME_PREFIXES.include?(words.first) ? words.first(2).join(" ") : words.first.to_s
     end
 
     def categories

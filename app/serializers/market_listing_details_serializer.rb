@@ -13,7 +13,7 @@ class MarketListingDetailsSerializer
       mine: user.present? && listing.owner_id == user.id,
       seller: {
         id: owner.id,
-        first_name: owner.name.to_s.split.first,
+        first_name: owner.first_name,
         member_since: owner.created_at.to_date,
         active_listings_count: owner.listings.visible.count
       },
