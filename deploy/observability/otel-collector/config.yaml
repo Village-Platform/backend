@@ -2,7 +2,11 @@
 # (hashed name, so a change rolls the DaemonSet).
 #   app --OTLP/HTTP:4318--> metrics -> :8889/metrics (scraped by Prometheus)
 #                           traces  -> Tempo
-#   /var/log/pods/{village,observability,argocd}_* -> logs -> Loki (native OTLP)
+#   /var/log/pods/{village,observability,argocd,dorfsys-*}_* -> logs -> Loki (native OTLP)
+#
+# DorfSys (github.com/dorfsys/dorfsys-gitops, namespaces dorfsys-staging/-production) shares this
+# collector: its api sends OTLP here too (allowed by dorfsys-gitops's otel-collector-dorfsys
+# NetworkPolicy), and its pod logs are read below.
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -20,6 +24,7 @@ receivers:
       - /var/log/pods/village_*/*/*.log
       - /var/log/pods/observability_*/*/*.log
       - /var/log/pods/argocd_*/*/*.log
+      - /var/log/pods/dorfsys-*_*/*/*.log
     start_at: end
     # The container operator reads namespace, pod and container from the path, into resource
     # attributes that Loki indexes (k8s_namespace_name, k8s_pod_name, k8s_container_name).
@@ -36,6 +41,11 @@ receivers:
           parse_from: attributes.severity
       - type: regex_parser
         if: 'attributes["log.file.path"] matches "^/var/log/pods/village_web-[^/]+/web/"'
+        regex: 'trace=(?P<trace_id>[0-9a-f]{32})'
+        on_error: send_quiet
+      # DorfSys's Go api ends each request line with trace=<32 hex>.
+      - type: regex_parser
+        if: 'attributes["log.file.path"] matches "^/var/log/pods/dorfsys-[a-z]+_api-[^/]+/api/"'
         regex: 'trace=(?P<trace_id>[0-9a-f]{32})'
         on_error: send_quiet
       - type: trace_parser
@@ -58,6 +68,7 @@ processors:
       - context: resource
         statements:
           - set(attributes["service.name"], "aghour-api") where attributes["k8s.namespace.name"] == "village" and attributes["k8s.container.name"] == "web"
+          - set(attributes["service.name"], "dorfsys-api") where IsMatch(attributes["k8s.namespace.name"], "^dorfsys-") and attributes["k8s.container.name"] == "api"
           - set(attributes["service.name"], attributes["k8s.container.name"]) where attributes["service.name"] == nil
 
 exporters:

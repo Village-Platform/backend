@@ -751,7 +751,7 @@
           }
         },
         {
-          "expr": "sum(rate(http_server_request_duration_seconds_count[$__rate_interval])) * 60",
+          "expr": "sum(rate(http_server_request_duration_seconds_count{job=\"aghour-api\"}[$__rate_interval])) * 60",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -975,7 +975,7 @@
           }
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"aghour-api\"}[$__rate_interval])))",
           "editorMode": "code",
           "range": true,
           "instant": false,
