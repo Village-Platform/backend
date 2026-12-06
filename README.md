@@ -1,43 +1,73 @@
 # Aghour Services API — أجهور الكبرى
 
-JSON API backend (Rails 8.1, API-only, PostgreSQL) for the village app.
-The native Android app consumes it. Kept simple on purpose; extend step by step.
+JSON API and admin dashboard (Rails 8.1, PostgreSQL) for the village services app of Aghour Al Kubra.
+Two clients use the same API (`/api/v1`):
+
+- [`aghour-android`](https://github.com/Village-Platform/aghour-android): the native Android app.
+- [`pwa`](https://github.com/Village-Platform/pwa): the web app, installed from Safari on iPhone
+  (live at https://village-platform.github.io/pwa/).
+
+Kept simple on purpose; extend step by step. Push contract with the apps: [`docs/push-notifications.md`](docs/push-notifications.md).
 
 ## Stack
 
-- Ruby 4.0.1, Rails 8.1, PostgreSQL
-- Auth: `has_secure_password` (bcrypt) + JWT bearer tokens (30 days)
+- Ruby 4.0.10 (`.ruby-version`), Rails 8.1, PostgreSQL 16
+- Auth: `has_secure_password` (bcrypt) + JWT bearer tokens (30 days), guest tokens for signed-out installs
 - Authorization: Pundit
-- Admin dashboard: plain Rails views at `/admin` (Arabic, right-to-left)
-- Tests: RSpec + FactoryBot
-- Locale: Arabic by default (`Accept-Language: en` for English)
+- Admin dashboard: server-rendered ERB at `/admin`, Tailwind 4, Arabic, right-to-left, light and dark themes
+- Background jobs: Solid Queue (in the primary database, run inside Puma)
+- Push: Firebase Cloud Messaging (apps and the dashboard's own web push)
+- Files: Active Storage (`storage/` locally, PostgreSQL in production)
+- Soft delete: `acts_as_paranoid` on users, firms and articles
+- Observability: OpenTelemetry metrics and traces (off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set)
+- Tests: RSpec + FactoryBot (mostly request specs)
+- Locale: Arabic
 
 ## Setup
 
 ```bash
-cp .env.example .env            # adjust DB credentials
+cp .env.example .env            # defaults match docker-compose.yml (PostgreSQL on host port 5434)
 docker compose up -d db         # or use your local PostgreSQL
-bundle install
-bin/rails db:prepare db:seed
-bin/rails s
-bundle exec rspec
+bin/setup --skip-server         # bundle install + db:prepare
+bin/rails db:seed
+bin/rails s                     # http://localhost:3000
+bin/rails tailwindcss:watch     # beside the server, when you change dashboard views
+bundle exec rake parallel:create parallel:load_schema
+bundle exec rake parallel:spec
 ```
+
+`make test` uses four workers by default. Override it with
+`PARALLEL_TEST_PROCESSORS=8 make test` or run `make test-serial` when a serial run is needed.
+
+The `Makefile` has shortcuts for the same commands; `make` alone lists them:
+
+| Target | Does |
+|--------|------|
+| `make build` | Start PostgreSQL, install gems, prepare the database |
+| `make seed` | `bin/rails db:seed` |
+| `make up` | `bin/rails s` on `0.0.0.0:5000` (reachable from a phone on the same Wi-Fi) |
+| `make css` | Rebuild the dashboard CSS on change |
+| `make test` / `make test-serial` | Parallel RSpec / serial RSpec |
+| `make lint` / `make security` | RuboCop / Brakeman |
+| `make check` | All three |
+| `make deploy`, `make deploy-status`, `make rollback SHA=<sha>` | See Deploy |
+| `make logs`, `make console` | Production web logs / Rails console over SSH (`DEPLOY_HOST` in `.env`) |
 
 Seeded super admin: `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD` from `.env`.
 
-### Demo data (development)
+### Seed data
 
-`bin/rails db:seed` also loads `db/seeds/demo.rb` in development (or anywhere with `SEED_DEMO=1`).
-All names and numbers are fictional. Running it again creates nothing new.
+`db/seeds.rb` is safe to run in every environment, and running it again creates nothing new:
 
-- 8 categories with icon keys used by the Android app.
-- 10 firm owners (`01090000001` … `01090000010`, password `password123`), each with a current
-  subscription; one ends in 3 days so it shows on the dashboard.
-- 21 firms across all categories (2 pending, 1 suspended), plus one firm owned by the super admin.
-- A pending subscription request (`01090000020`) and a rejected one (`01090000021`) for the review queue,
-  and a normal user (`01090000022`).
-- 13 articles: news, announcements and articles, one draft and one scheduled for later.
-- Firm locations are placed around an approximate village center (`center_lat` / `center_lng` in the file).
+- The super admin.
+- 11 categories, each with its default icon image (`db/seeds/category_icons/`).
+- 3 subscription plans (monthly, quarterly, yearly) and a welcome article.
+- The `plans` feature flag (created off) and the push topics `all` and `news`.
+
+In development (or anywhere with `SEED_DEMO=1`) it also loads `db/seeds/demo.rb`, which imports the
+79 real Aghour Al Kubra places in `db/seeds/aghour_al_kubra_places.json` as active firms owned by the
+super admin. It creates no users, subscriptions or articles. Running it again updates the matching
+places.
 
 To start fresh: `bin/rails db:reset` (drops and recreates the development database, then seeds).
 
@@ -48,7 +78,7 @@ To start fresh: `bin/rails db:reset` (drops and recreates the development databa
 | `user`        | Browse. Default on register. Submits firms and articles **for review** (at most 3 of each waiting); an approved firm shows at once. |
 | `firm_admin`  | Publishes own firms (within the plan's `max_firms`) and articles **directly** while subscribed; without a current subscription, submits for review like a `user`. |
 | `admin`       | Publishes directly with no subscription or quota (own firms always visible). Reviews submissions: approve / reject in the API and on the dashboard's firm and article pages, nothing else there. |
-| `super_admin` | Everything: categories, news, approve firms, change roles.    |
+| `super_admin` | Everything: categories, news, approve firms, change roles, push campaigns, feature flags. |
 
 Who publishes directly is one predicate, `User#can_publish_directly?`. The client never asks for a
 status: the server decides from the author. Super admins (not admins) get an inbox row and a push
@@ -63,11 +93,13 @@ and `/categories/:id/icon` work with no token at all.
 
 Enforcement is behind `API_TOKEN_REQUIRED=1`. Until it is set, calls without a token are still
 served (app versions that predate guest tokens) and counted in `aghour.auth.tokenless_requests`
-with `result=allowed`; set it once that count has fallen to what you are willing to break.
+with `result=allowed`. Production sets it (`deploy/k8s/config.yaml`); `.env.example` leaves it off
+for local work.
 
-The app: get a guest token on first launch if it has no user token, keep it in DataStore, and on a
-401 from a public endpoint fetch a new guest token and retry once. After logout, switch back to the
-guest token. Both kinds last 30 days.
+The apps: get a guest token on first launch if there is no user token, keep it, and on a 401 from a
+public endpoint fetch a new guest token and retry once. After logout, switch back to the guest
+token. Both kinds last 30 days. A client may send `X-App-Version` and `X-App-Platform`
+(`android` / `ios`) to feed the per-version request metrics; the PWA does, the Android app not yet.
 
 | Method | Path                               | Auth          |
 |--------|------------------------------------|---------------|
@@ -75,6 +107,7 @@ guest token. Both kinds last 30 days.
 | POST   | `/auth/register`                   | none          |
 | POST   | `/auth/login`                      | none          |
 | GET/PATCH | `/me`                           | user — PATCH `user: { name, email }` (empty email clears it); a new `phone` or `password` (+ `password_confirmation`) also needs `current_password` (422 `invalid_password` otherwise), and a new password answers with a fresh token in `meta.token` (every older token is revoked); user JSON has `avatar_url` (null without a picture) |
+| DELETE | `/me` (`password`)                 | user — deletes the account (see Account deletion); 422 `invalid_password`, 403 for a super admin; answers 204 |
 | PUT/DELETE | `/me/avatar`                   | user — multipart `avatar`, PNG/JPEG/WEBP up to 2MB; answers with the user |
 | GET    | `/categories`, `/categories/:id`   | public        |
 | POST/PATCH/DELETE | `/categories[/:id]`     | super_admin   |
@@ -102,7 +135,7 @@ guest token. Both kinds last 30 days.
 | GET    | `/subscriptions/:id/payment_screenshot` | user (own) |
 | GET    | `/notifications?unread=true`       | user, or guest token + `X-Installation-Id` (that install's campaigns) |
 | PATCH  | `/notifications/:id/read`, `/notifications/read_all` | user, or guest token + `X-Installation-Id` |
-| PUT    | `/devices/:installation_id` (`token`, `locale`, `app_version`, `platform`) | public or user — registers the install for push; see `docs/push-notifications.md` |
+| PUT    | `/devices/:installation_id` (`token`, `locale`, `app_version`, `platform`) | public or user — registers the install for push; `platform` is `android` or `ios` (the PWA); see `docs/push-notifications.md` |
 | POST   | `/devices/:installation_id/detach` | user (own device) — call on logout |
 | GET    | `/topics` (header `X-Installation-Id`) | public — topics the app can opt into, with `subscribed` |
 | PUT/DELETE | `/devices/:installation_id/topics/:key` | public or user — opt in / out |
@@ -110,10 +143,12 @@ guest token. Both kinds last 30 days.
 | GET    | `/admin/subscriptions/:id/payment_screenshot` | super_admin |
 | PATCH  | `/admin/subscriptions/:id/approve` | super_admin   |
 | PATCH  | `/admin/subscriptions/:id/reject` (`reason`) | super_admin |
-| GET    | `/up`                              | health check  |
+| GET    | `/up`                              | health check (outside `/api/v1`) |
 
-Lists accept `page` and `per_page` (max 50) and return `{ data: [...], meta: {...} }`.
-Errors always look like `{ "error": { "code", "message", "details" } }`.
+Lists accept `page` and `per_page` (default 12, max 100) and return
+`{ data: [...], meta: { page, per_page, total, total_pages } }`.
+Errors always look like `{ "error": { "code", "message", "details" } }`; `message` is Arabic and
+`code` is stable, so clients branch on `code`.
 
 ### Example
 
@@ -125,31 +160,61 @@ curl -X POST localhost:3000/api/v1/auth/login \
 curl localhost:3000/api/v1/me -H "Authorization: Bearer <token>"
 ```
 
+## Account deletion
+
+Required by Google Play. A user deletes their account in the app (`DELETE /api/v1/me` with their
+password) or without the app on the public page `/account/delete` (phone + password, rate-limited;
+this is the URL in the Play Data safety form). Super admins cannot delete themselves.
+
+`Users::DeleteAccount` keeps the `users` row as an anonymised tombstone (subscriptions are payment
+records and stay), and removes everything personal: firms, notifications, payment screenshots, payer
+phone and notes, the profile picture, authenticator and recovery codes, and the name, phone, email
+and password. The user's devices become guest installs.
+
 ## Admin dashboard
 
-Open `http://localhost:3000/admin/login` and sign in with the seeded super admin.
+Open `http://localhost:3000/admin/login` and sign in with the seeded super admin. The bare domain
+redirects to `/admin`.
 
-- Built in-house with plain Rails views (ERB + one CSS file, `app/assets/stylesheets/admin.css`).
-  No admin gem, no JavaScript framework, nothing to license.
-- Arabic, right-to-left, dark green and gold. Works on phone screens too.
+- Built in-house: server-rendered ERB, Tailwind (`app/assets/tailwind/application.css`), inline SVG
+  icons and three small scripts (`app/assets/javascripts/`). No admin gem, no JavaScript framework, nothing to license.
+- Arabic, right-to-left; light and dark themes (follows the system until you pick one). Works on
+  phone screens and installs as a PWA (manifest and service worker scoped to `/admin`).
 - `super_admin` and `admin` users can sign in. An admin reaches only the firm and article lists,
-  their pages and approve / reject (`allow_reviewers` in `Admin::BaseController`); every other page
-  redirects to the firms waiting for review. The session lasts a week (the cookie survives a browser restart), login is rate-limited,
-  and access is re-checked on every request (a demoted admin loses access at once).
+  their pages, the review queue and approve / reject (`allow_reviewers` in `Admin::BaseController`);
+  every other page redirects to the firms waiting for review. The session lasts a week (the cookie survives a
+  browser restart), login is rate-limited, and access is re-checked on every request (a demoted
+  admin loses access at once).
+- **Two-factor sign-in** for reviewers, set by `REVIEWER_MFA_MODE` (`off` / `optional` / `required`):
+  an authenticator-app code after the password, with recovery codes. Production uses `required`.
+  Anything but `off` needs the
+  Active Record Encryption keys (see `.env.example`). Design: [`docs/reviewer-totp-design.md`](docs/reviewer-totp-design.md).
+- **Soft delete:** deleting a user, firm or article hides it and can be undone (restore); a separate
+  action deletes it for good.
+- **Web push:** a super admin can turn on notifications in their browser, which then gets the same
+  pushes as their inbox (new submissions, for one). Needs the five `FIREBASE_*` web variables.
+- **Search** across the dashboard from the top bar.
+- Super admins also get PgHero at `/admin/pghero` (slow queries; needs `pg_stat_statements`, enabled
+  in `docker-compose.yml`) and the job dashboard at `/admin/jobs`.
 - Brand images: originals in `public/brand/` (logo, cover, splash, village photo). The dashboard uses
-  web-optimized copies in `public/brand/web/` (logo, light logo mark for dark backgrounds, favicons,
-  village scenery for the login page and dashboard banner, village silhouette for the sidebar).
-  Regenerate them with ImageMagick if the originals change (see the commit that added them).
+  web-optimized copies in `public/brand/web/`. Regenerate them with ImageMagick if the originals
+  change (see the commit that added them).
 
 | Page | What you can do |
 |------|-----------------|
-| الرئيسية | Counters, pending subscription requests, subscriptions ending within 7 days, firms waiting for approval |
+| لوحة التحكم | Counters, pending subscription requests, subscriptions ending within 7 days, firms waiting for approval |
+| طلبات المراجعة | Every firm and article waiting for review, in one queue |
+| الأنشطة | Filter / search, add, edit, approve, reject with a reason, suspend, restore, delete; shows whether the firm is visible to the public |
+| الأخبار والمقالات | Draft, publish now or schedule; filter by kind and review status; approve or reject users' submissions |
+| التصنيفات | Add, edit, order, enable/disable, upload / remove the icon image (can't delete a category that has firms) |
+| الباقات والأسعار | Prices in EGP, duration, max firms (purchased plans can only be deactivated) |
 | الاشتراكات | Filter / search, view details and the payment screenshot, approve or reject with a reason |
-| المنشآت | Filter / search, add, edit, approve, reject with a reason, suspend, delete; shows whether the firm is visible to the public; the sidebar counts firms waiting for review |
-| الأقسام | Add, edit, order, enable/disable, upload / remove the icon image (can't delete a category that has firms) |
-| الأخبار | Draft, publish now or schedule; filter by kind and review status; approve or reject users' submissions; the sidebar counts those waiting |
-| باقات الاشتراك | Prices in EGP, duration, max firms (purchased plans can only be deactivated) |
-| المستخدمون | Search, change role, reset password, see subscriptions and firms |
+| المستخدمون | Search, change role, reset password, add a firm for the user, see subscriptions and firms, restore |
+| الأجهزة | Installs registered for push: user, app version, last seen |
+| الإشعارات | Send an in-app notification + push to one user |
+| حملات الإشعارات | Send or schedule a push to a topic (everyone, news, …); cancel a scheduled one |
+| المواضيع | Push topics: public ones are listed in the apps for opt-in; manage members |
+| الميزات | Feature flags read by the apps through `GET /api/v1/app_config` |
 
 Approve / reject use the same services as the API, so renewal stacking, role promotion and notifications
 behave the same everywhere.
@@ -162,6 +227,8 @@ behave the same everywhere.
 4. Renewals stack: a new approval starts when the remaining time ends.
 5. A firm is public once it is `active`; the owner's subscription no longer affects visibility.
    No cron job needed — expiry is time-based. `max_firms` on the plan limits how many firms an owner can add.
+
+Plans are hidden in the apps until the `plans` feature flag is on.
 
 Safety: one pending request per user, and a transfer reference can't be reused (DB unique indexes).
 
@@ -182,27 +249,58 @@ and every reminder has a dedupe key, so running the job twice sends nothing new.
 ```bash
 bin/rails notifications:subscription_reminders
 # In production a k8s CronJob calls GET /internal/cron/subscription_reminders daily (deploy/k8s/cron.yaml).
-# Elsewhere, crontab example (09:00 Cairo):
-# 0 9 * * * cd /path/to/aghour_services && RAILS_ENV=production bin/rails notifications:subscription_reminders
 ```
+
+## Push notifications
+
+The inbox (`notifications` table) is the source of truth; FCM only delivers. Each notification is
+pushed to the user's registered devices, and campaigns go to FCM topics (`all` is every device).
+Guests get campaign notifications in a per-install inbox (`X-Installation-Id`). Every push carries a
+`screen` + `id` the apps open. The full contract is in [`docs/push-notifications.md`](docs/push-notifications.md).
+
+`FCM_SERVICE_ACCOUNT_JSON` holds the Firebase service-account key; without it pushes are logged and
+skipped. Topic membership uses Google's legacy Instance ID API, which is removed on 2027-09-29.
+
+## Integrations (all optional)
+
+| Variable | What it turns on |
+|----------|------------------|
+| `FCM_SERVICE_ACCOUNT_JSON` | Push to the apps and the dashboard |
+| `FIREBASE_WEB_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_WEB_APP_ID`, `FIREBASE_VAPID_KEY` | The dashboard's notifications button (web push) |
+| `SLACK_ACTIVITY_WEBHOOK_URL` | Slack #activity: sign-ups, sign-ins, subscription requests, submissions, reviews, campaigns, reminders, account deletions |
+| `SLACK_ALERTS_WEBHOOK_URL` | Slack #alerts: security events (locked authenticator, rate-limited login, recovery code used) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | OpenTelemetry metrics and traces (see `deploy/observability/`) |
+
+Every variable is described in [`.env.example`](.env.example).
 
 ## Deploy
 
-Production runs on a single-node k3s cluster. Manifests, secrets and the full procedure are in
-[`deploy/k8s/README.md`](deploy/k8s/README.md); monitoring is in `deploy/observability/`.
+Production runs on a single-node k3s cluster. **A merge to `main` deploys it**:
+`.github/workflows/deploy.yml` runs on a self-hosted runner on the node, builds the image and commits
+the release to the `production` branch; Argo CD applies that branch. Changes to `*.md` and `docs/`
+alone do not deploy.
+
+- Cluster, secrets and backups: [`deploy/k8s/README.md`](deploy/k8s/README.md)
+- Argo CD: [`deploy/argocd/README.md`](deploy/argocd/README.md)
+- The runner: [`deploy/runner/README.md`](deploy/runner/README.md)
+- Monitoring (Prometheus, Grafana, Loki, Tempo): [`deploy/observability/README.md`](deploy/observability/README.md)
+
+By hand:
 
 ```bash
-bin/deploy            # build the image on the server from HEAD and roll it out
-bin/deploy rollback <sha>
+bin/deploy                    # build HEAD's image on the server, publish it, wait for Argo CD
+bin/deploy status             # pods, Argo CD apps, running image, images kept on the node
+bin/deploy rollback <sha>     # publish an image already on the server
 ```
 
 | Piece | How it works |
 |-------|--------------|
-| App | `Dockerfile` (Ruby 4.0.1, Puma on `PORT`=3000, non-root) |
-| Migrations / seeds | The `db-migrate` Job (an Argo CD Sync hook, `deploy/k8s/migrate.yaml`) runs `db:prepare_locked` once per deploy, before the web pod rolls out: migrates, and seeds an empty database. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`) |
-| Files | `database` Active Storage service: screenshots are kept in PostgreSQL (`stored_files`), served by signed 5-minute URLs |
+| App | `Dockerfile` (Ruby 4.0.10, Puma on `PORT`=3000, non-root) |
+| Migrations / seeds | The `db-migrate` Job (an Argo CD Sync hook, `deploy/k8s/migrate.yaml`) runs `db:prepare_locked` once per deploy, before the web pod rolls out: migrates, and seeds an empty database. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`), so migrations must work with the code already running |
+| Files | `database` Active Storage service: files are kept in PostgreSQL (`stored_files`), served by signed URLs |
 | Daily reminders | A k8s `CronJob` calls `GET /internal/cron/subscription_reminders`, protected by `CRON_SECRET` |
-| Background jobs | Solid Queue inside Puma (`SOLID_QUEUE_IN_PUMA=1`) |
+| Background jobs | Solid Queue inside Puma (`SOLID_QUEUE_IN_PUMA=1`): push notifications and scheduled campaigns |
+| Backups | `db-backup` `CronJob` twice a day: encrypted `pg_dump` to Cloudflare R2, reported to Slack |
 
 Run the production image locally:
 
@@ -214,6 +312,8 @@ docker run --rm -p 3000:3000 -e DATABASE_URL=postgres://postgres:postgres@host.d
 
 ## Next steps (planned)
 
-1. Images via Active Storage (firm logos, article covers; category icons done) — move files to S3 / R2 when they grow
-2. Token revocation / refresh tokens
-3. Push notifications (FCM) — deliver the existing notifications + news
+1. Home banners and featured firm ads: the `HomeBanner` and `FirmAdvertisement` models exist; the
+   API and dashboard pages come next.
+2. Move files from PostgreSQL to S3 / R2 before they grow.
+3. Move FCM topic membership to the topicSubscriptions API before the Instance ID API shuts down (2027-09-29).
+4. Run Solid Queue in its own Deployment before campaigns compete with web requests.
