@@ -112,8 +112,14 @@ Rails.application.routes.draw do
             post :renew
           end
         end
+        resources :favorites, only: :index, controller: "my_favorites"
       end
 
+      resources :listing_categories, only: :index
+      resources :listings, only: %i[index show create] do
+        resource :favorite, only: %i[create destroy], controller: "listing_favorites"
+        resource :report, only: :create, controller: "listing_reports"
+      end
       resources :listings, only: :create
       # Public profiles (UsersController#show); 404 for users with nothing public.
       resources :users, only: :show
