@@ -14,6 +14,7 @@ Rails.application.routes.draw do
 
   # Called by the k8s CronJob (protected by CRON_SECRET).
   get "internal/cron/subscription_reminders", to: "internal/cron#subscription_reminders"
+  get "internal/cron/listing_expiry", to: "internal/cron#listing_expiry"
 
   # Public account-deletion page (the URL declared in Google Play's Data safety form).
   get  "account/delete", to: "account_deletions#new", as: :account_deletion
@@ -65,6 +66,12 @@ Rails.application.routes.draw do
         patch :toggle
       end
     end
+    resources :listings, only: %i[index show destroy] do
+      member do
+        patch :approve
+        patch :reject
+      end
+    end
     resources :articles do
       member do
         patch :approve
@@ -88,6 +95,7 @@ Rails.application.routes.draw do
     resources :feature_flags, except: :show do
       patch :toggle, on: :member
     end
+    resources :emergency_numbers, except: :show
     resources :notifications, only: %i[ index show new create destroy ]
     resources :notification_campaigns, only: %i[ index show new create ] do
       patch :cancel, on: :member
@@ -104,7 +112,10 @@ Rails.application.routes.draw do
       post "auth/login",    to: "auth#login"
       post "auth/guest",    to: "auth#guest"
 
+      get "home", to: "home#show"
+
       resource :me, only: %i[show update destroy], controller: "me" do
+        get :summary, to: "my_summary#show"
         resource :avatar, only: %i[update destroy] # PUT /me/avatar (multipart "avatar"), DELETE
         resources :listings, only: %i[index update destroy], controller: "my_listings" do
           member do
@@ -120,9 +131,6 @@ Rails.application.routes.draw do
         resource :favorite, only: %i[create destroy], controller: "listing_favorites"
         resource :report, only: :create, controller: "listing_reports"
       end
-      resources :listings, only: :create
-      # Public profiles (UsersController#show); 404 for users with nothing public.
-      resources :users, only: :show
 
       resources :categories do
         get :icon, on: :member
@@ -161,6 +169,12 @@ Rails.application.routes.draw do
       resources :topics, only: :index
 
       namespace :admin do
+        resources :listings, only: %i[index show destroy] do
+          member do
+            patch :approve
+            patch :reject
+          end
+        end
         resources :users, only: %i[index update]
         resources :subscriptions, only: %i[index show] do
           member do

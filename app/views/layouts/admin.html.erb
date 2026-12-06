@@ -30,6 +30,7 @@
           <% end %>
           <%= nav_link "الأنشطة", admin_firms_path, :firms %>
           <%= nav_link "الأخبار والمقالات", admin_articles_path, :articles %>
+          <%= nav_link "سوق أجهور", admin_listings_path, :market %>
         <% end %>
         <%= nav_group "المراجعة" do %>
           <%= nav_link "طلبات المراجعة", admin_reviews_path, :check, count: pending_reviews_count %>
@@ -45,6 +46,7 @@
           <% end %>
           <%= nav_group "الإعدادات" do %>
             <%= nav_link "الميزات", admin_feature_flags_path, :flag %>
+            <%= nav_link "أرقام الطوارئ", admin_emergency_numbers_path, :phone %>
           <% end %>
         <% end %>
         <% if ReviewerMfa.may_enroll?(current_admin) %>

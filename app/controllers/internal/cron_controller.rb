@@ -10,6 +10,11 @@ module Internal
       render json: { sent: }
     end
 
+    # GET /internal/cron/listing_expiry  (daily, 03:00 Cairo)
+    def listing_expiry
+      render json: ListingExpiryJob.perform_now
+    end
+
     private
 
     def authenticate_cron!

@@ -16,7 +16,10 @@ module Listings
       # The lock makes concurrent reports count each other, so the threshold is crossed once.
       @listing.with_lock do
         report = @listing.reports.create!(reporter: @reporter, reason: @reason, note: @note)
-        @listing.update!(status: :pending, flagged_at: Time.current) if threshold_reached?
+        if threshold_reached?
+          @listing.update!(status: :pending, flagged_at: Time.current,
+                           flag_reason: "#{Limits.arabic_digits(Listing::REPORTS_TO_REVIEW)} بلاغات")
+        end
         report
       end
     end

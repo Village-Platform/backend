@@ -57,6 +57,14 @@ module Admin
 
     # Money is stored in piastres; screens show pounds with the ج.م suffix, grouped with
     # commas like every other figure on the dashboard (the chart prints 2,450).
+    # Marketplace prices are whole pounds, not piastres like egp.
+    def listing_price(listing)
+      return enum_label(Listing, :price_type, "free") if listing.price_free?
+
+      price = "#{number_with_delimiter(listing.price, delimiter: ",")} ج.م"
+      listing.price_negotiable? ? "#{price} (#{enum_label(Listing, :price_type, "negotiable")})" : price
+    end
+
     def egp(cents)
       return "—" if cents.nil?
 
@@ -114,9 +122,9 @@ module Admin
       end
     end
 
-    # Firms and articles waiting for a reviewer: the sidebar badge and the topbar bell.
+    # Firms, articles and marketplace listings waiting for a reviewer: the sidebar badge and the topbar bell.
     def pending_reviews_count
-      @pending_reviews_count ||= Firm.pending.count + Article.pending.count
+      @pending_reviews_count ||= Firm.pending.count + Article.pending.count + Listing.pending.count
     end
 
     # Sidebar sections are a caption above their links; this keeps that markup in one place.

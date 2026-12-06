@@ -8,6 +8,7 @@
 #  deleted_at       :datetime
 #  description      :text
 #  expires_at       :datetime
+#  flag_reason      :string
 #  flagged_at       :datetime
 #  location_note    :string
 #  price            :integer
@@ -25,6 +26,7 @@
 #
 # Indexes
 #
+#  index_listings_active_on_expires_at                      (expires_at) WHERE (status = 1)
 #  index_listings_on_category_id                            (category_id)
 #  index_listings_on_owner_id_and_status                    (owner_id,status)
 #  index_listings_on_search_text_trigram                    (translate(lower((((title)::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin
@@ -50,8 +52,15 @@
 class Listing < ApplicationRecord
   acts_as_paranoid
 
-  # How long an approved or renewed listing stays in the market.
-  DURATION = 30.days
+  # Set in config/marketplace.yml (and ENV): how long an approved or renewed listing stays in the
+  # market, the per-user limits (Listings::Limits), the reports that send a listing back to review,
+  # and the words that flag one (#blocked_words).
+  CONFIG = Rails.configuration.x.marketplace
+  DURATION = CONFIG.listing_days.days
+  MAX_OPEN = CONFIG.max_open_listings
+  MAX_PER_DAY = CONFIG.max_listings_per_day
+  REPORTS_TO_REVIEW = CONFIG.reports_to_review
+  BLOCKED_WORDS = CONFIG.blocked_words.to_a.freeze
   MAX_IMAGES = 5
   # Fits the integer column with room to spare; nothing sold in the village costs more.
   MAX_PRICE = 100_000_000
@@ -63,6 +72,16 @@ class Listing < ApplicationRecord
   SEARCH_FOLD_FROM = "أإآٱةى".freeze
   SEARCH_FOLD_TO = "ااااهي".freeze
   SEARCH_DROP = "ًٌٍَُِّْـ".freeze
+  # Matches the expression index index_listings_on_search_text_trigram. translate() drops the
+  # characters it has no replacement for.
+  SEARCH_TEXT = "translate(lower(((listings.title)::text || ' '::text) || COALESCE(listings.description, ''::text)), " \
+                "'#{SEARCH_FOLD_FROM}#{SEARCH_DROP}'::text, '#{SEARCH_FOLD_TO}'::text)".freeze
+
+  # Arabic spellings people mix up, folded the same way on both sides of a search: أ إ آ ٱ -> ا,
+  # ة -> ه, ى -> ي, and the diacritics and tatweel dropped. "تلاجه" finds "تلاجة".
+  SEARCH_FOLD_FROM = ArabicText::FOLD_FROM
+  SEARCH_FOLD_TO = ArabicText::FOLD_TO
+  SEARCH_DROP = ArabicText::DROP
   # Matches the expression index index_listings_on_search_text_trigram. translate() drops the
   # characters it has no replacement for.
   SEARCH_TEXT = "translate(lower(((listings.title)::text || ' '::text) || COALESCE(listings.description, ''::text)), " \
@@ -110,7 +129,21 @@ class Listing < ApplicationRecord
   validate :category_is_active, if: -> { category && will_save_change_to_category_id? }
 
   def self.fold_search(text)
-    text.to_s.downcase.tr(SEARCH_FOLD_FROM, SEARCH_FOLD_TO).delete(SEARCH_DROP).squish
+    ArabicText.fold(text)
+  end
+
+  # The price as the apps print it: "٤٬٥٠٠ ج", "٤٬٥٠٠ ج · قابل للتفاوض", "ببلاش".
+  def price_text
+    return "ببلاش" if price_free?
+
+    text = "#{ArabicText.digits(price.to_fs(:delimited, delimiter: "٬"))} ج"
+    price_negotiable? ? "#{text} · قابل للتفاوض" : text
+  end
+
+  # The configured blocked words in the title or description, compared after Arabic folding.
+  def blocked_words
+    text = self.class.fold_search("#{title} #{description}")
+    BLOCKED_WORDS.select { |word| text.include?(self.class.fold_search(word)) }
   end
 
   def days_left

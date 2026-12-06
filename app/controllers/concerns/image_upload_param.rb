@@ -14,7 +14,7 @@ module ImageUploadParam
     sniff_content_type(file)
   end
 
-  def image_upload_list(key, ids: false)
+  def image_upload_list(key, ids: false, strip_metadata: false)
     return unless params.key?(key)
 
     list = params[key]
@@ -22,7 +22,8 @@ module ImageUploadParam
 
     list.map do |item|
       if item.is_a?(ActionDispatch::Http::UploadedFile)
-        sniff_content_type(item)
+        file = sniff_content_type(item)
+        strip_metadata ? ImageMetadata.strip_upload!(file) : file
       elsif ids && item.to_s.match?(/\A\d+\z/)
         item.to_s
       else

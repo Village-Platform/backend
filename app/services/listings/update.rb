@@ -24,6 +24,7 @@ module Listings
     end
 
     def call
+      submitted = false
       # with_lock reloads the row, so everything is assigned inside it: an approval saved at the
       # same moment is either seen here or waits for this save, never overwritten.
       @listing.with_lock do
@@ -31,12 +32,17 @@ module Listings
 
         @listing.assign_attributes(@attributes)
         apply_images unless @images.nil?
-        if needs_review?
+        reopening = @listing.rejected? || @listing.expired?
+        if (submitted = needs_review?)
           @listing.status = :pending
           @listing.rejection_reason = nil
         end
+        Screening.call(@listing)
+        submitted ||= @listing.will_save_change_to_status? && @listing.pending?
+        Limits.check_open!(@listing.owner, except: @listing) if reopening && @listing.pending?
         @listing.save!
       end
+      SlackActivity.submitted(@listing, kind: "listing", author: @listing.owner, name: @listing.title) if submitted
       @listing
     end
 

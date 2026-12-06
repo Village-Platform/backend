@@ -1,0 +1,68 @@
+<%= page_header "سوق أجهور", subtitle: "#{@meta[:total]} إعلان" %>
+
+<div class="flex flex-col gap-3 mb-4">
+  <div class="flex flex-wrap gap-2 items-center justify-between">
+    <%= filter_tabs :status, enum_options(Listing, :status) %>
+    <div class="flex gap-2 items-center">
+      <%= link_to url_for(filter_params(flagged: params[:flagged].present? ? nil : "1", page: nil)),
+            class: [ "tab", ("tab-on" if params[:flagged].present?) ] do %>
+        <span>مُعلَّمة للمراجعة</span>
+      <% end %>
+      <% if params[:status].present? || params[:q].present? || params[:flagged].present? %>
+        <%= link_to "إلغاء الفلاتر", admin_listings_path, class: "btn btn-ghost btn-sm text-xs" %>
+      <% end %>
+    </div>
+  </div>
+
+  <%= form_with url: admin_listings_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
+    <%= f.hidden_field :status, value: params[:status] if params[:status].present? %>
+    <%= f.hidden_field :flagged, value: params[:flagged] if params[:flagged].present? %>
+    <%= f.search_field :q, value: params[:q], placeholder: "عنوان أو وصف الإعلان...", class: "w-56", "aria-label": "بحث" %>
+    <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "بحث" do %><%= icon(:search, size: 16) %><% end %>
+  <% end %>
+</div>
+
+<div class="tbl">
+  <% if @listings.any? %>
+    <table>
+      <thead>
+        <tr><th>الإعلان</th><th>القسم</th><th>السعر</th><th>البائع</th><th>بلاغات</th><th>الحالة</th><th>إجراءات</th></tr>
+      </thead>
+      <tbody>
+        <% @listings.each do |listing| %>
+          <tr>
+            <td>
+              <div class="flex items-center gap-3">
+                <% if (cover = listing.images.first) %>
+                  <%= image_tag rails_storage_proxy_path(cover.file), alt: "", loading: "lazy",
+                                class: "w-12 h-12 object-cover rounded-lg border border-line" %>
+                <% end %>
+                <div>
+                  <%= link_to listing.title, admin_listing_path(listing), class: "cell-main" %>
+                  <span class="cell-sub"><%= fmt_time(listing.created_at) %></span>
+                </div>
+              </div>
+            </td>
+            <td><%= listing.category.name %></td>
+            <td><%= listing_price(listing) %></td>
+            <td><%= listing.owner.name %></td>
+            <td><%= @report_counts.fetch(listing.id, 0) %></td>
+            <td>
+              <%= enum_badge(Listing, :status, listing.status) %>
+              <% if listing.flagged_at %><span title="<%= listing.flag_reason %>"><%= badge(listing.flag_reason.presence || "مُعلَّم", "red") %></span><% end %>
+            </td>
+            <td class="actions">
+              <% if listing.pending? || listing.rejected? %>
+                <%= button_to "نشر", approve_admin_listing_path(listing), method: :patch, class: "btn btn-sm" %>
+              <% end %>
+              <%= link_to admin_listing_path(listing), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("لا توجد إعلانات.") %>
+  <% end %>
+</div>
+<%= render "admin/shared/pagination", pagy: @pagy %>
