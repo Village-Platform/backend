@@ -140,6 +140,9 @@ Rails.application.routes.draw do
         resources :attachments, only: %i[create destroy], controller: "article_attachments"
       end
 
+      resources :home_banners, only: :index
+      get "firm_ads", to: "firm_ads#index"
+
       get "payment_methods", to: "payment_methods#index"
       get "app_config", to: "app_config#show"
       resources :subscription_plans
