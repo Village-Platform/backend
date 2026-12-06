@@ -46,6 +46,21 @@ RSpec.describe Users::DeleteAccount do
     expect(Firm.with_deleted.where(owner_id: user.id)).to be_empty
   end
 
+  # Listing details show the seller's phone, so the listings go with the account, photos included.
+  it "removes the user's listings, including deleted ones, and their favorites" do
+    listing = create(:listing, :active, owner: user, images_count: 1)
+    create(:listing, owner: user).destroy
+    create(:listing_favorite, user:)
+    create(:listing_favorite, listing:)
+
+    described_class.call(user:)
+
+    expect(Listing.with_deleted.where(owner_id: user.id)).to be_empty
+    expect(ListingImage.where(listing_id: listing.id)).to be_empty
+    expect(ListingFavorite.where(user_id: user.id)).to be_empty
+    expect(ListingFavorite.where(listing_id: listing.id)).to be_empty
+  end
+
   it "frees the phone number so it can register again" do
     phone = user.phone
     described_class.call(user:)

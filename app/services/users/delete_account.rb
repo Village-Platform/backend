@@ -3,7 +3,7 @@ module Users
   #
   # The users row is kept as an anonymised tombstone: subscriptions are payment records the
   # platform keeps for reconciliation, and they hold a NOT NULL user_id. Everything personal is
-  # removed: firms, notifications, payment screenshots, payer phone and notes, the profile picture,
+  # removed: firms, marketplace listings and favorites, notifications, payment screenshots, payer phone and notes, the profile picture,
   # and the user's own name / phone / email / password. Their phones become guests and leave the user's push topics.
   # Authentication refuses any user with `deleted_at` set.
   class DeleteAccount
@@ -22,6 +22,9 @@ module Users
         # Firm is soft-deletable: destroy would only hide the rows, and the default scope would skip
         # firms the owner had already deleted. Both kinds hold the user's contact details.
         @user.firms.with_deleted.find_each(&:destroy_fully!)
+        # Listings too: their details show the seller's phone. Their photos go with them.
+        @user.listings.with_deleted.find_each(&:destroy_fully!)
+        @user.listing_favorites.delete_all
         @user.notifications.delete_all
         @user.devices.each { |device| Devices::Detach.call(device:) }
         @user.topic_subscriptions.delete_all

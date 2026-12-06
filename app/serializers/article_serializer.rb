@@ -11,7 +11,8 @@ class ArticleSerializer
       published_at: article.published_at,
       review_status: article.review_status,
       rejection_reason: article.rejection_reason,
-      author: { id: article.author.id, name: article.author.try(:name) },
+      # id and name as before; avatar_url added for the feed (PublicUserSerializer).
+      author: PublicUserSerializer.summary(article.author),
       attachments: article.attachments.map { AttachmentSerializer.render(_1) },
       can: { update: policy.update?, destroy: policy.destroy?, review: policy.review? }
     }

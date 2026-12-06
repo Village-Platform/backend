@@ -11,7 +11,9 @@ module Fcm
       {
         notification: { title:, body: },
         data: data.to_h { |key, value| [ key.to_s, value.to_s ] },
-        android: { priority: "high" }
+        android: { priority: "high" },
+        # Web push tokens (the iPhone web app): without it browsers may delay or batch the push.
+        webpush: { headers: { Urgency: "high" } }
       }
     end
 

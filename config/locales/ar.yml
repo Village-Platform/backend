@@ -20,6 +20,10 @@ ar:
       too_many_pending: "لديك عدد كبير من الطلبات قيد المراجعة. انتظر حتى تتم مراجعتها."
       already_reviewed: "تمت مراجعة هذا العنصر بالفعل."
       phone_taken: "رقم الهاتف مستخدم في حساب آخر. إذا كان هذا رقمك، تواصل مع الإدارة."
+      images_required: "لازم تضيف صورة واحدة على الأقل"
+      listing_not_active: "الإعلان ده مش نشط"
+      listing_not_expired: "الإعلان ده مش منتهي، مينفعش يتجدد"
+      listing_sold: "الإعلان ده اتباع خلاص، مينفعش يتعدّل"
   account_deletions:
     invalid: "رقم الهاتف أو كلمة المرور غير صحيحة."
     super_admin: "لا يمكن حذف حساب مدير النظام من هنا. تواصل مع مدير آخر."
@@ -76,6 +80,11 @@ ar:
       subscription_plan: "باقة اشتراك"
       subscription: "اشتراك"
       feature_flag: "ميزة"
+      listing_category: "قسم السوق"
+      listing: "إعلان"
+      listing_image: "صورة الإعلان"
+      listing_favorite: "مفضلة"
+      listing_report: "بلاغ"
     attributes:
       user:
         name: "الاسم"
@@ -114,6 +123,26 @@ ar:
         payer_phone: "رقم المحوِّل"
         notes: "ملاحظات"
         payment_screenshot: "صورة التحويل"
+      listing_category:
+        name: "اسم القسم"
+        icon: "الأيقونة"
+        position: "الترتيب"
+      listing:
+        title: "العنوان"
+        description: "الوصف"
+        category: "القسم"
+        price: "السعر"
+        price_type: "نوع السعر"
+        condition: "الحالة"
+        location_note: "المكان التقريبي"
+        status: "حالة الإعلان"
+        images: "الصور"
+      listing_image:
+        file: "الصورة"
+        position: "الترتيب"
+      listing_report:
+        reason: "سبب البلاغ"
+        note: "ملاحظة"
   enums:
     user:
       role:
@@ -136,6 +165,28 @@ ar:
         pending: "قيد المراجعة"
         approved: "معتمد"
         rejected: "مرفوض"
+    listing:
+      status:
+        pending: "قيد المراجعة"
+        active: "نشط"
+        rejected: "مرفوض"
+        sold: "اتباع"
+        expired: "منتهي"
+      price_type:
+        fixed: "سعر محدد"
+        negotiable: "قابل للتفاوض"
+        free: "ببلاش"
+      condition:
+        new: "جديد"
+        like_new: "كالجديد"
+        used: "مستعمل"
+    listing_report:
+      reason:
+        fraud: "احتيال"
+        prohibited: "ممنوع بيعه"
+        wrong_info: "معلومات غلط"
+        duplicate: "مكرر"
+        other: "أخرى"
     subscription:
       status:
         pending: "قيد المراجعة"

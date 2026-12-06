@@ -1,0 +1,116 @@
+# == Schema Information
+#
+# Table name: listings
+#
+#  id               :bigint           not null, primary key
+#  approved_at      :datetime
+#  condition        :integer          not null
+#  deleted_at       :datetime
+#  description      :text
+#  expires_at       :datetime
+#  location_note    :string
+#  price            :integer
+#  price_type       :integer          not null
+#  rejection_reason :text
+#  reviewed_at      :datetime
+#  sold_at          :datetime
+#  status           :integer          default("pending"), not null
+#  title            :string           not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  category_id      :bigint           not null
+#  owner_id         :bigint           not null
+#  reviewed_by_id   :bigint
+#
+# Indexes
+#
+#  index_listings_on_category_id                            (category_id)
+#  index_listings_on_owner_id_and_status                    (owner_id,status)
+#  index_listings_on_status_and_category_id_and_created_at  (status,category_id,created_at)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (category_id => listing_categories.id)
+#  fk_rails_...  (owner_id => users.id)
+#  fk_rails_...  (reviewed_by_id => users.id)
+#
+# Check Constraints
+#
+#  listings_price_matches_price_type  (price_type = 2 AND price IS NULL OR price_type <> 2 AND price > 0)
+#
+# An item a resident offers for sale in the marketplace (سوق أجهور).
+#
+# pending  -> submitted or edited, waiting for review
+# active   -> approved; shows in the market until expires_at
+# rejected -> refused in review, rejection_reason set; the owner edits it back to pending
+# sold     -> closed by the owner; final
+# expired  -> closed when expires_at passed; the owner can renew it
+class Listing < ApplicationRecord
+  acts_as_paranoid
+
+  # How long an approved or renewed listing stays in the market.
+  DURATION = 30.days
+  MAX_IMAGES = 5
+  # Fits the integer column with room to spare; nothing sold in the village costs more.
+  MAX_PRICE = 100_000_000
+
+  enum :status, { pending: 0, active: 1, rejected: 2, sold: 3, expired: 4 }, default: :pending, validate: true
+  enum :price_type, { fixed: 0, negotiable: 1, free: 2 }, prefix: :price, validate: true
+  # Prefixed: an unprefixed `new` would define Listing.new as a scope.
+  enum :condition, { new: 0, like_new: 1, used: 2 }, prefix: true, validate: true
+
+  belongs_to :owner, class_name: "User", inverse_of: :listings, with_deleted: true
+  belongs_to :category, class_name: "ListingCategory", inverse_of: :listings
+  belongs_to :reviewed_by, class_name: "User", optional: true, with_deleted: true
+
+  # A soft delete runs these too (acts_as_paranoid runs the destroy callbacks): the photos go,
+  # and the listing leaves everyone's favorites. Reports stay for moderation; the database
+  # removes them only when the row itself is deleted.
+  has_many :images, -> { order(:position, :id) }, class_name: "ListingImage", inverse_of: :listing,
+                    dependent: :destroy, autosave: true, validate: false
+  has_many :favorites, class_name: "ListingFavorite", inverse_of: :listing, dependent: :delete_all
+  has_many :reports, class_name: "ListingReport", inverse_of: :listing, dependent: nil
+
+  normalizes :title, with: ->(title) { title.strip }
+  normalizes :description, :location_note, with: ->(text) { text.strip.presence }
+
+  # What the market shows. Read public listings through this scope, so the rule stays in one place.
+  scope :visible, -> { active.where(expires_at: Time.current..) }
+  scope :latest_first, -> { order(created_at: :desc, id: :desc) }
+
+  validates :title, presence: true, length: { in: 3..80 }
+  validates :description, length: { maximum: 1000 }
+  validates :location_note, length: { maximum: 100 }
+  # The database enforces the same rule (listings_price_matches_price_type).
+  validates :price, absence: true, if: :price_free?
+  validates :price, presence: true,
+                    numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PRICE },
+                    unless: :price_free?
+  validate :images_are_valid, if: :images_changing?
+  validate :category_is_active, if: -> { category && will_save_change_to_category_id? }
+
+  def days_left
+    return unless active? && expires_at
+
+    [ ((expires_at - Time.current) / 1.day).ceil, 0 ].max
+  end
+
+  private
+
+  def images_changing?
+    new_record? || images.target.any? { |image| image.new_record? || image.marked_for_destruction? }
+  end
+
+  def images_are_valid
+    kept = images.reject(&:marked_for_destruction?)
+    errors.add(:images, I18n.t("errors.api.images_required")) if kept.empty?
+    errors.add(:images, I18n.t("errors.api.too_many_images", count: MAX_IMAGES)) if kept.size > MAX_IMAGES
+    kept.select(&:new_record?).reject(&:valid?).each do |image|
+      image.errors[:file].each { |message| errors.add(:images, message) }
+    end
+  end
+
+  def category_is_active
+    errors.add(:category, :inclusion) unless category.active?
+  end
+end

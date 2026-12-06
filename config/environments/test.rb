@@ -18,6 +18,7 @@ Rails.application.configure do
 
   # Specs turn two-factor sign-in on per example (spec/support/reviewer_mfa_helpers.rb), never from .env.
   config.x.reviewer_mfa_mode = "off"
+  config.x.api_token_required = false
 
   # Throwaway Active Record Encryption keys (public, never used in production).
   config.active_record.encryption.primary_key = "village-test-primary-key-not-secret"

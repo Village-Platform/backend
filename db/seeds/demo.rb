@@ -62,7 +62,7 @@ Firm.transaction do
     firm.working_hours = nil
 
     # Preserve the original detailed category alongside any source notes.
-    description = [ source_type, details["description"] ].compact
+    description = [ source_type, details["description"], "خرائط جوجل" ].compact
     facebook = place.fetch("facebook")
     if firm.respond_to?(:facebook_url=)
       firm.facebook_url = facebook
