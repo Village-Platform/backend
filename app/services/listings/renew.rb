@@ -7,6 +7,8 @@ module Listings
       listing.with_lock do
         raise StateError, "listing_not_expired" unless listing.expired?
 
+        Limits.check_open!(listing.owner, except: listing)
+
         listing.update!(status: :active, expires_at: Listing::DURATION.from_now)
       end
       listing

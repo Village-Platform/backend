@@ -7,6 +7,7 @@ class AdminListingSerializer
     ListingSerializer.render(listing).merge(
       owner: { id: listing.owner.id, name: listing.owner.name, phone: listing.owner.phone },
       flagged_at: listing.flagged_at,
+      flag_reason: listing.flag_reason,
       reviewed_at: listing.reviewed_at,
       reports_count: reports.size,
       reports: reports.map do |report|

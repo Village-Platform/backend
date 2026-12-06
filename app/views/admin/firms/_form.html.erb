@@ -12,13 +12,18 @@
       <div class="hint">أصحاب الأنشطة ومديرو النظام فقط.</div>
     </div>
     <div class="field"><%= f.label :status, "الحالة" %><%= f.select :status, enum_options(Firm, :status) %></div>
-    <div class="field"><%= f.label :working_hours, "مواعيد العمل" %><%= f.text_field :working_hours, placeholder: "يوميًا ٩ص - ١١م" %></div>
+    <div class="field">
+      <%= f.label :working_hours, "مواعيد العمل (نص قديم)" %><%= f.text_field :working_hours, placeholder: "يوميًا ٩ص - ١١م" %>
+      <div class="hint">تظهر في الإصدارات القديمة من التطبيق.</div>
+    </div>
     <div class="field"><%= f.label :phone, "الهاتف" %><%= f.telephone_field :phone %></div>
     <div class="field"><%= f.label :whatsapp, "واتساب" %><%= f.telephone_field :whatsapp %></div>
     <div class="field full"><%= f.label :address, "العنوان" %><%= f.text_field :address %></div>
     <div class="field"><%= f.label :latitude, "خط العرض" %><%= f.number_field :latitude, step: "any" %></div>
     <div class="field"><%= f.label :longitude, "خط الطول" %><%= f.number_field :longitude, step: "any" %></div>
     <div class="field full"><%= f.label :description, "الوصف" %><%= f.text_area :description %></div>
+    <div class="field checkbox full"><%= f.check_box :featured %><%= f.label :featured, "نشاط مميز (يظهر في الرئيسية)" %></div>
+    <%= render "hours_fields", f:, firm: %>
   </div>
   <div class="form-actions">
     <%= f.submit "حفظ", class: "btn" %>

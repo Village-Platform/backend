@@ -80,9 +80,11 @@ guest token. Both kinds last 30 days.
 | POST/PATCH/DELETE | `/categories[/:id]`     | super_admin   |
 | GET    | `/categories/:id/firms`            | public        |
 | GET    | `/categories/:id/icon?v=`          | none — category image; use the `icon_url` from the JSON (cached 1 year per version) |
-| GET    | `/firms?category_id=&q=&mine=true&review=pending` | public — lists only visible (`active`) firms, for every role; `mine=true` lists all of your own; `review=pending` (admin, super_admin) lists the firms waiting for review |
+| GET    | `/home`                            | public — the home screen in one call (user, categories, latest news, new in market, featured firms, emergency numbers); shared sections cached 60s. `docs/home-discover-api.md` |
+| GET    | `/me/summary`                      | user — counts of your firms, articles and listings by state |
+| GET    | `/firms?category_id=&q=&mine=true&review=pending&open_now=true&featured=true&min_lat=&max_lat=&min_lng=&max_lng=` | public — lists only visible (`active`) firms, for every role; `mine=true` lists all of your own; `review=pending` (admin, super_admin) lists the firms waiting for review; `q` ignores Arabic spelling differences; firm JSON has structured `hours`, `is_open_now`, `status_text` (`docs/home-discover-api.md`) |
 | GET    | `/firms/:id`                       | public — visible firms; owners, admins and the super admin can also open pending / suspended ones |
-| POST   | `/firms`                           | user — `active` or `pending` by role (see Roles); `403 subscription_required` past the plan quota, `403 too_many_pending` past the review cap |
+| POST   | `/firms`                           | user — `active` or `pending` by role (see Roles); `403 subscription_required` past the plan quota, `403 too_many_pending` past the review cap; takes `hours` / `same_hours` / `is_24h` / `hours_note` |
 | PATCH/DELETE | `/firms/:id`                 | owner / super_admin — an edit of an active firm by an owner who cannot publish directly, or of a rejected firm, sends it to `pending`; firm JSON has `rejection_reason` and `can: { update, destroy, moderate, review }` |
 | POST/DELETE | `/firms/:id/attachments`, `/firms/:id/attachments/:attachment_id` | owner / super_admin — one image per request (multipart `file`, PNG/JPEG/WEBP up to 4MB), at most 5; a new image is an edit (same re-review rule); answers with the firm, whose JSON has `attachments: [{ id, url, content_type }]` |
 | PATCH  | `/firms/:id/approve`, `/firms/:id/reject` (`reason`) | admin, super_admin — `422 already_reviewed` when it is not waiting; a rejected firm is `suspended` with `rejection_reason` |
@@ -91,6 +93,11 @@ guest token. Both kinds last 30 days.
 | PATCH/DELETE | `/articles/:id`              | author / super_admin — same re-review rule as firms; article JSON has `review_status`, `rejection_reason`, `can: { update, destroy, review }` |
 | POST/DELETE | `/articles/:id/attachments`, `/articles/:id/attachments/:attachment_id` | author / super_admin — same as firm attachments |
 | PATCH  | `/articles/:id/approve`, `/articles/:id/reject` (`reason`) | admin, super_admin — approving publishes now if no `published_at` was set |
+| GET    | `/listing_categories`, `/listings?category_id=&q=&condition=&price_type=&min_price=&max_price=&sort=`, `/listings/:id` | public — the marketplace; the seller's phone only in details, and only for a user. Full contract: `docs/marketplace-api.md` |
+| POST   | `/listings` (multipart `listing[...]`, `images[]`) | user — always `pending`; `403 listing_limit_reached` / `listing_daily_limit` |
+| GET/PUT/DELETE | `/me/listings[/:id]`, POST `/me/listings/:id/sold`, `/me/listings/:id/renew` | user (own) |
+| POST/DELETE | `/listings/:id/favorite`, GET `/me/favorites`, POST `/listings/:id/report` | user — 30 per minute |
+| GET/PATCH/DELETE | `/admin/listings[/:id]`, `/admin/listings/:id/approve`, `/admin/listings/:id/reject` | admin, super_admin |
 | GET    | `/admin/users?role=`               | super_admin   |
 | PATCH  | `/admin/users/:id` (`role`)        | super_admin   |
 | GET    | `/payment_methods`                 | public        |
@@ -186,6 +193,19 @@ bin/rails notifications:subscription_reminders
 # 0 9 * * * cd /path/to/aghour_services && RAILS_ENV=production bin/rails notifications:subscription_reminders
 ```
 
+Marketplace listings expire 30 days after approval or renewal. A daily job turns them `expired` and
+pushes the owner a reminder 3 days before and a notice on expiry, once per expiry cycle
+(idempotent, like the reminders above):
+
+```bash
+bin/rails marketplace:expire_listings
+# In production the listing-expiry CronJob calls GET /internal/cron/listing_expiry at 03:00 Cairo.
+```
+
+The listing duration, the per-user limits (5 pending or active, 10 new a day), the report threshold and
+the blocked words are in `config/marketplace.yml`; each number can be overridden with the ENV variable
+named there (`MARKETPLACE_LISTING_DAYS`, `MARKETPLACE_MAX_OPEN_LISTINGS`, …).
+
 ## Deploy
 
 Production runs on a single-node k3s cluster. Manifests, secrets and the full procedure are in
@@ -202,6 +222,7 @@ bin/deploy rollback <sha>
 | Migrations / seeds | The `db-migrate` Job (an Argo CD Sync hook, `deploy/k8s/migrate.yaml`) runs `db:prepare_locked` once per deploy, before the web pod rolls out: migrates, and seeds an empty database. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`) |
 | Files | `database` Active Storage service: screenshots are kept in PostgreSQL (`stored_files`), served by signed 5-minute URLs |
 | Daily reminders | A k8s `CronJob` calls `GET /internal/cron/subscription_reminders`, protected by `CRON_SECRET` |
+| Marketplace expiry | A k8s `CronJob` calls `GET /internal/cron/listing_expiry` at 03:00 Cairo, protected by `CRON_SECRET` |
 | Background jobs | Solid Queue inside Puma (`SOLID_QUEUE_IN_PUMA=1`) |
 
 Run the production image locally:

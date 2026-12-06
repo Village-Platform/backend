@@ -32,21 +32,20 @@ module Admin
 
     def create
       @firm = Firm.new(firm_params)
-      if @firm.save
-        redirect_to admin_firm_path(@firm), notice: "تم إضافة النشاط."
-      else
-        render :new, status: :unprocessable_content
-      end
+      save_with_hours!
+      redirect_to admin_firm_path(@firm), notice: "تم إضافة النشاط."
+    rescue ActiveRecord::RecordInvalid
+      render :new, status: :unprocessable_content
     end
 
     def edit; end
 
     def update
-      if @firm.update(firm_params)
-        redirect_to admin_firm_path(@firm), notice: "تم حفظ التعديلات."
-      else
-        render :edit, status: :unprocessable_content
-      end
+      @firm.assign_attributes(firm_params)
+      save_with_hours!
+      redirect_to admin_firm_path(@firm), notice: "تم حفظ التعديلات."
+    rescue ActiveRecord::RecordInvalid
+      render :edit, status: :unprocessable_content
     end
 
     def destroy
@@ -104,7 +103,31 @@ module Admin
 
     def firm_params
       params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp,
-                                   :address, :working_hours, :latitude, :longitude)
+                                   :address, :working_hours, :latitude, :longitude, :featured, :open_24h, :hours_note)
+    end
+
+    def save_with_hours!
+      Firm.transaction do
+        hours_input&.apply(@firm)
+        @firm.save!
+      end
+    end
+
+    # The week table in the form, as the API's `hours` list. Absent when the form has no table.
+    def hours_input
+      week = params.dig(:firm, :week)
+      return unless week
+
+      rows = FirmHour::DAYS.flat_map do |day|
+        values = week[day.to_s] || {}
+        next [ { day_of_week: day, is_closed: true } ] if values[:closed] == "1"
+
+        (1..2).filter_map do |i|
+          opens, closes = values[:"opens_at_#{i}"], values[:"closes_at_#{i}"]
+          { day_of_week: day, opens_at: opens, closes_at: closes } if opens.present? || closes.present?
+        end
+      end
+      Firms::HoursInput.new(hours: rows)
     end
   end
 end
