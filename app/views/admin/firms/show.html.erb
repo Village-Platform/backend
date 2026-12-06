@@ -88,7 +88,27 @@
     <dt>الهاتف</dt><dd class="ltr"><%= @firm.phone.presence || "—" %></dd>
     <dt>واتساب</dt><dd class="ltr"><%= @firm.whatsapp.presence || "—" %></dd>
     <dt>العنوان</dt><dd><%= @firm.address.presence || "—" %></dd>
-    <dt>مواعيد العمل</dt><dd><%= @firm.working_hours.presence || "—" %></dd>
+    <dt>مواعيد العمل</dt>
+    <dd>
+      <% status = Firms::OpeningHours.status(@firm) %>
+      <% if status.text %><div class="mb-1"><%= badge(status.text, status.open ? "green" : "gray") %></div><% end %>
+      <% if @firm.open_24h %>
+        مفتوح ٢٤ ساعة
+      <% elsif @firm.hours.any? %>
+        <ul class="text-sm">
+          <% @firm.hours.group_by(&:day_of_week).each do |day, rows| %>
+            <li>
+              <span class="font-semibold"><%= FirmHour::DAY_NAMES[day] %>:</span>
+              <%= rows.any?(&:closed?) ? "إجازة" : rows.map { "#{_1.opens_at}–#{_1.closes_at}" }.join("، ") %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <span class="text-muted">غير محددة</span>
+      <% end %>
+      <% if @firm.working_hours.present? %><small>النص القديم: <%= @firm.working_hours %></small><% end %>
+    </dd>
+    <% if @firm.featured %><dt>مميز</dt><dd><%= badge("يظهر في الرئيسية", "green") %></dd><% end %>
     <dt>الموقع</dt>
     <dd>
       <% if @firm.latitude && @firm.longitude %>

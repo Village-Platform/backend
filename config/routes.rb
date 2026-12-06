@@ -95,6 +95,7 @@ Rails.application.routes.draw do
     resources :feature_flags, except: :show do
       patch :toggle, on: :member
     end
+    resources :emergency_numbers, except: :show
     resources :notifications, only: %i[ index show new create destroy ]
     resources :notification_campaigns, only: %i[ index show new create ] do
       patch :cancel, on: :member
@@ -111,7 +112,10 @@ Rails.application.routes.draw do
       post "auth/login",    to: "auth#login"
       post "auth/guest",    to: "auth#guest"
 
+      get "home", to: "home#show"
+
       resource :me, only: %i[show update destroy], controller: "me" do
+        get :summary, to: "my_summary#show"
         resource :avatar, only: %i[update destroy] # PUT /me/avatar (multipart "avatar"), DELETE
         resources :listings, only: %i[index update destroy], controller: "my_listings" do
           member do

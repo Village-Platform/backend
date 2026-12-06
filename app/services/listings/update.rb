@@ -32,10 +32,14 @@ module Listings
 
         @listing.assign_attributes(@attributes)
         apply_images unless @images.nil?
+        reopening = @listing.rejected? || @listing.expired?
         if (submitted = needs_review?)
           @listing.status = :pending
           @listing.rejection_reason = nil
         end
+        Screening.call(@listing)
+        submitted ||= @listing.will_save_change_to_status? && @listing.pending?
+        Limits.check_open!(@listing.owner, except: @listing) if reopening && @listing.pending?
         @listing.save!
       end
       SlackActivity.submitted(@listing, kind: "listing", author: @listing.owner, name: @listing.title) if submitted

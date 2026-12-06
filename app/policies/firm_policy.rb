@@ -1,5 +1,10 @@
 class FirmPolicy < ApplicationPolicy
-  BASE_ATTRIBUTES = %i[category_id name description phone whatsapp address latitude longitude working_hours].freeze
+  BASE_ATTRIBUTES = [
+    :category_id, :name, :description, :phone, :whatsapp, :address, :latitude, :longitude, :working_hours,
+    # Structured hours (Firms::HoursInput).
+    :is_24h, :hours_note, { hours: %i[ day_of_week opens_at closes_at is_closed ] },
+    { same_hours: [ :opens_at, :closes_at, { closed_days: [] } ] }
+  ].freeze
 
   def index?   = true
   def show?    = true
@@ -14,7 +19,7 @@ class FirmPolicy < ApplicationPolicy
 
   # Only super admins can change the status (approve / suspend).
   def permitted_attributes
-    moderate? ? BASE_ATTRIBUTES + [ :status ] : BASE_ATTRIBUTES
+    moderate? ? BASE_ATTRIBUTES + %i[ status is_featured ] : BASE_ATTRIBUTES
   end
 
   private

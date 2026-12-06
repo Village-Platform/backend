@@ -158,6 +158,14 @@ RSpec.describe "Marketplace browsing API", type: :request do
       expect(data["contact"]).to eq("phone" => "01012345678", "whatsapp_link" => "https://wa.me/201012345678")
     end
 
+    it "keeps a name prefix with the seller's first name" do
+      seller.update!(name: "أبو علي السيد")
+
+      get "/api/v1/listings/#{listing.id}", headers: auth_headers(user)
+
+      expect(json.dig("data", "seller", "first_name")).to eq("أبو علي")
+    end
+
     it "hides the contact from guests" do
       get "/api/v1/listings/#{listing.id}", headers: guest_headers
 

@@ -25,6 +25,9 @@ ar:
       listing_not_expired: "الإعلان ده مش منتهي، مينفعش يتجدد"
       listing_sold: "الإعلان ده اتباع خلاص، مينفعش يتعدّل"
       already_reported: "إنت بلّغت عن الإعلان ده قبل كده، وهنراجعه."
+      invalid_hours: "مواعيد العمل لازم تكون بالشكل ده: 10:00 أو 23:30، واليوم من 0 (السبت) لـ 6 (الجمعة)."
+      listing_limit_reached: "وصلت للحد الأقصى %{count} إعلانات. بيع أو امسح إعلان الأول."
+      listing_daily_limit: "وصلت للحد الأقصى %{count} إعلانات جديدة في اليوم. جرّب تاني بكرة."
   account_deletions:
     invalid: "رقم الهاتف أو كلمة المرور غير صحيحة."
     super_admin: "لا يمكن حذف حساب مدير النظام من هنا. تواصل مع مدير آخر."
@@ -98,6 +101,7 @@ ar:
       listing_image: "صورة الإعلان"
       listing_favorite: "مفضلة"
       listing_report: "بلاغ"
+      emergency_number: "رقم طوارئ"
     attributes:
       user:
         name: "الاسم"
@@ -115,6 +119,8 @@ ar:
         phone: "رقم الهاتف"
         status: "الحالة"
         attachments: "الصور"
+        hours: "مواعيد العمل"
+        hours_note: "ملاحظة المواعيد"
       article:
         title: "العنوان"
         body: "المحتوى"
@@ -152,6 +158,10 @@ ar:
         images: "الصور"
       listing_image:
         file: "الصورة"
+        position: "الترتيب"
+      emergency_number:
+        name: "الاسم"
+        number: "الرقم"
         position: "الترتيب"
       listing_report:
         reason: "سبب البلاغ"

@@ -10,6 +10,7 @@ require "rails_helper"
 #  deleted_at       :datetime
 #  description      :text
 #  expires_at       :datetime
+#  flag_reason      :string
 #  flagged_at       :datetime
 #  location_note    :string
 #  price            :integer
@@ -27,6 +28,7 @@ require "rails_helper"
 #
 # Indexes
 #
+#  index_listings_active_on_expires_at                      (expires_at) WHERE (status = 1)
 #  index_listings_on_category_id                            (category_id)
 #  index_listings_on_owner_id_and_status                    (owner_id,status)
 #  index_listings_on_search_text_trigram                    (translate(lower((((title)::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin

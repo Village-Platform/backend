@@ -52,7 +52,7 @@ module Listings
     def decide(status, **attributes)
       @listing.with_lock do
         yield
-        @listing.update!(status:, flagged_at: nil, reviewed_by: @reviewer, reviewed_at: Time.current, **attributes)
+        @listing.update!(status:, flagged_at: nil, flag_reason: nil, reviewed_by: @reviewer, reviewed_at: Time.current, **attributes)
       end
       Observability::Metrics.increment(:submissions_reviewed, type: "listing", outcome: status == :active ? "approved" : "rejected")
     end

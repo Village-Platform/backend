@@ -9,8 +9,8 @@ module Admin
       scope = scope.where.not(flagged_at: nil) if params[:flagged].present?
       scope = scope.search(params[:q]) if params[:q].present?
 
-      @report_counts = ListingReport.group(:listing_id).count
       @listings, @meta = paginate(scope)
+      @report_counts = ListingReport.where(listing_id: @listings.map(&:id)).group(:listing_id).count
     end
 
     def show

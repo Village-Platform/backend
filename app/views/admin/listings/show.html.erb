@@ -1,6 +1,6 @@
 <%= page_header @listing.title, subtitle: "سوق أجهور — #{@listing.category.name}" do %>
   <%= enum_badge(Listing, :status, @listing.status) %>
-  <% if @listing.flagged_at %><%= badge("عليه بلاغات", "red") %><% end %>
+  <% if @listing.flagged_at %><%= badge(@listing.flag_reason.presence || "مُعلَّم للمراجعة", "red") %><% end %>
   <% if @listing.pending? || @listing.rejected? %>
     <%= button_to approve_admin_listing_path(@listing), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> نشر في السوق<% end %>
   <% end %>
