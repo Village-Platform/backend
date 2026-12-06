@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_100002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -106,6 +106,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100001) do
     t.index ["user_id"], name: "index_devices_on_user_id"
   end
 
+  create_table "emergency_numbers", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "number", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["number"], name: "index_emergency_numbers_on_number", unique: true
+  end
+
   create_table "feature_flags", force: :cascade do |t|
     t.string "key", null: false
     t.boolean "enabled", default: false, null: false
@@ -114,6 +123,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100001) do
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_feature_flags_on_key", unique: true
     t.check_constraint "key::text ~ '^[a-z][a-z0-9_]*$'::text", name: "feature_flags_key_format"
+  end
+
+  create_table "firm_hours", force: :cascade do |t|
+    t.bigint "firm_id", null: false
+    t.integer "day_of_week", null: false
+    t.integer "opens_minute"
+    t.integer "closes_minute"
+    t.boolean "closed", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["firm_id", "day_of_week"], name: "index_firm_hours_on_firm_id_and_day_of_week"
+    t.check_constraint "closed OR opens_minute >= 0 AND opens_minute <= 1439 AND closes_minute >= 0 AND closes_minute <= 1439", name: "firm_hours_minutes_range"
+    t.check_constraint "day_of_week >= 0 AND day_of_week <= 6", name: "firm_hours_day_of_week_range"
   end
 
   create_table "firms", force: :cascade do |t|
@@ -134,10 +156,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100001) do
     t.text "rejection_reason"
     t.bigint "reviewed_by_id"
     t.datetime "reviewed_at"
+    t.boolean "open_24h", default: false, null: false
+    t.string "hours_note"
+    t.boolean "featured", default: false, null: false
     t.index "lower((address)::text) gin_trgm_ops", name: "index_firms_on_address_trigram", using: :gin
     t.index "lower((name)::text) gin_trgm_ops", name: "index_firms_on_name_trigram", using: :gin
     t.index "lower((phone)::text) gin_trgm_ops", name: "index_firms_on_phone_trigram", using: :gin
+    t.index "translate(lower((name)::text), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_firms_on_search_name_trigram", using: :gin
     t.index ["category_id", "status"], name: "index_firms_on_category_id_and_status"
+    t.index ["featured"], name: "index_firms_on_featured", where: "featured"
     t.index ["owner_id"], name: "index_firms_on_owner_id"
     t.index ["status"], name: "index_firms_on_status"
   end
@@ -520,6 +547,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100001) do
   add_foreign_key "campaign_topics", "notification_campaigns", on_delete: :cascade
   add_foreign_key "campaign_topics", "topics"
   add_foreign_key "devices", "users"
+  add_foreign_key "firm_hours", "firms", on_delete: :cascade
   add_foreign_key "firms", "categories"
   add_foreign_key "firms", "users", column: "owner_id"
   add_foreign_key "firms", "users", column: "reviewed_by_id"

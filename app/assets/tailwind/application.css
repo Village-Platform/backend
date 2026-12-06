@@ -711,6 +711,7 @@
   input[type="number"],
   input[type="search"],
   input[type="datetime-local"],
+  input[type="time"],
   select,
   textarea {
     @apply w-full border border-line bg-surface2 text-ink rounded-lg
