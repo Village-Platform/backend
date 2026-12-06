@@ -65,6 +65,8 @@ Rails.application.routes.draw do
         patch :toggle
       end
     end
+    resources :home_banners, except: :show
+    resources :firm_advertisements, except: :show
     resources :articles do
       member do
         patch :approve

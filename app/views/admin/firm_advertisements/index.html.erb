@@ -1,0 +1,47 @@
+<%= page_header "إعلانات الأنشطة", subtitle: "الإعلان النشط لا يظهر للجمهور إلا إذا كان النشاط ظاهراً" do %>
+  <%= link_to new_admin_firm_advertisement_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة إعلان<% end %>
+<% end %>
+
+<div class="tbl">
+  <% if @firm_advertisements.any? %>
+    <table>
+      <thead>
+        <tr><th>الترتيب</th><th>النشاط</th><th>حالة الإعلان</th><th>حالة النشاط</th><th>ظاهر للجمهور</th><th>إجراءات</th></tr>
+      </thead>
+      <tbody>
+        <% @firm_advertisements.each do |advertisement| %>
+          <% firm = advertisement.firm %>
+          <tr>
+            <td><%= advertisement.position %></td>
+            <td>
+              <% if firm %>
+                <%= link_to firm.name, admin_firm_path(firm), class: "cell-main" %>
+                <span class="cell-sub"><%= firm.category.name %></span>
+              <% else %>
+                <span class="cell-main">نشاط محذوف</span>
+              <% end %>
+            </td>
+            <td><%= yes_no_badge(advertisement.active) %></td>
+            <td>
+              <% if firm %>
+                <%= firm.deleted? ? badge("محذوف", "red") : enum_badge(Firm, :status, firm.status) %>
+                <% if firm.rejected? %><%= badge("مرفوض", "red") %><% end %>
+              <% else %>
+                <%= badge("محذوف", "red") %>
+              <% end %>
+            </td>
+            <td><%= yes_no_badge(firm && !firm.deleted? && @visible_firm_ids.include?(firm.id)) %></td>
+            <td class="actions">
+              <%= link_to edit_admin_firm_advertisement_path(advertisement), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
+              <%= button_to admin_firm_advertisement_path(advertisement), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف الإعلان فقط",
+                    form: { data: { confirm: "حذف الإعلان فقط؟ سيبقى النشاط وصوره كما هي." } } do %><%= icon(:trash, size: 16) %><% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("لا توجد إعلانات أنشطة بعد.") %>
+  <% end %>
+</div>
+<%= render "admin/shared/pagination", pagy: @pagy %>

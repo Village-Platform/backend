@@ -1,0 +1,46 @@
+module Admin
+  class HomeBannersController < BaseController
+    before_action :set_home_banner, only: %i[edit update destroy]
+
+    def index
+      @home_banners, @meta = paginate(HomeBanner.with_attached_image.ordered)
+    end
+
+    def new
+      @home_banner = HomeBanner.new(position: (HomeBanner.maximum(:position) || 0) + 1)
+    end
+
+    def create
+      @home_banner = HomeBanner.new(home_banner_params)
+      if @home_banner.save
+        redirect_to admin_home_banners_path, notice: "تم إضافة البانر."
+      else
+        render :new, status: :unprocessable_content
+      end
+    end
+
+    def edit; end
+
+    def update
+      if @home_banner.update(home_banner_params)
+        redirect_to admin_home_banners_path, notice: "تم حفظ تعديلات البانر."
+      else
+        render :edit, status: :unprocessable_content
+      end
+    end
+
+    def destroy
+      destroy_and_redirect(@home_banner, admin_home_banners_path)
+    end
+
+    private
+
+    def set_home_banner
+      @home_banner = HomeBanner.with_attached_image.find(params[:id])
+    end
+
+    def home_banner_params
+      params.require(:home_banner).permit(:title, :description, :destination, :active, :position, :image)
+    end
+  end
+end
