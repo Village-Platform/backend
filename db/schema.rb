@@ -116,6 +116,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100005) do
     t.check_constraint "key::text ~ '^[a-z][a-z0-9_]*$'::text", name: "feature_flags_key_format"
   end
 
+  create_table "firm_advertisements", force: :cascade do |t|
+    t.bigint "firm_id", null: false
+    t.boolean "active", default: true, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active", "position"], name: "index_firm_advertisements_on_active_and_position"
+    t.index ["firm_id"], name: "index_active_firm_advertisements_on_firm_id", unique: true, where: "(active = TRUE)"
+    t.index ["firm_id"], name: "index_firm_advertisements_on_firm_id"
+  end
+
   create_table "firms", force: :cascade do |t|
     t.bigint "category_id", null: false
     t.bigint "owner_id", null: false
@@ -140,6 +151,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100005) do
     t.index ["category_id", "status"], name: "index_firms_on_category_id_and_status"
     t.index ["owner_id"], name: "index_firms_on_owner_id"
     t.index ["status"], name: "index_firms_on_status"
+  end
+
+  create_table "home_banners", force: :cascade do |t|
+    t.string "title", null: false
+    t.text "description"
+    t.boolean "active", default: true, null: false
+    t.integer "position", default: 0, null: false
+    t.string "destination"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active", "position"], name: "index_home_banners_on_active_and_position"
   end
 
   create_table "listing_categories", force: :cascade do |t|
@@ -516,6 +538,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100005) do
   add_foreign_key "campaign_topics", "notification_campaigns", on_delete: :cascade
   add_foreign_key "campaign_topics", "topics"
   add_foreign_key "devices", "users"
+  add_foreign_key "firm_advertisements", "firms"
   add_foreign_key "firms", "categories"
   add_foreign_key "firms", "users", column: "owner_id"
   add_foreign_key "firms", "users", column: "reviewed_by_id"
