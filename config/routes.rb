@@ -120,6 +120,9 @@ Rails.application.routes.draw do
         resource :favorite, only: %i[create destroy], controller: "listing_favorites"
         resource :report, only: :create, controller: "listing_reports"
       end
+      resources :listings, only: :create
+      # Public profiles (UsersController#show); 404 for users with nothing public.
+      resources :users, only: :show
 
       resources :categories do
         get :icon, on: :member
