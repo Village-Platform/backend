@@ -64,6 +64,18 @@ class Listing < ApplicationRecord
   MAX_IMAGES = 5
   # Fits the integer column with room to spare; nothing sold in the village costs more.
   MAX_PRICE = 100_000_000
+  # Reports since the last approval that send an active listing back to review.
+  REPORTS_TO_REVIEW = 3
+
+  # Arabic spellings people mix up, folded the same way on both sides of a search: أ إ آ ٱ -> ا,
+  # ة -> ه, ى -> ي, and the diacritics and tatweel dropped. "تلاجه" finds "تلاجة".
+  SEARCH_FOLD_FROM = "أإآٱةى".freeze
+  SEARCH_FOLD_TO = "ااااهي".freeze
+  SEARCH_DROP = "ًٌٍَُِّْـ".freeze
+  # Matches the expression index index_listings_on_search_text_trigram. translate() drops the
+  # characters it has no replacement for.
+  SEARCH_TEXT = "translate(lower(((listings.title)::text || ' '::text) || COALESCE(listings.description, ''::text)), " \
+                "'#{SEARCH_FOLD_FROM}#{SEARCH_DROP}'::text, '#{SEARCH_FOLD_TO}'::text)".freeze
 
   # Arabic spellings people mix up, folded the same way on both sides of a search: أ إ آ ٱ -> ا,
   # ة -> ه, ى -> ي, and the diacritics and tatweel dropped. "تلاجه" finds "تلاجة".

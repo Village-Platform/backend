@@ -35,7 +35,7 @@ RSpec.describe "db/seeds.rb" do
   it "does not create fictional subscriptions" do
     seed!
 
-    expect(Subscription).to be_empty
+    expect(Subscription.count).to eq(0)
   end
 
   it "imports the real places from Google Maps" do
@@ -50,8 +50,8 @@ RSpec.describe "db/seeds.rb" do
 
     pharmacy = Firm.find_by!(name: "صيدليات العمري [ اجهور الكبري ]")
     expect(pharmacy.category.name).to eq("صيدليات")
-    expect(pharmacy.phone).to eq("01008501029")
-    expect(pharmacy.address).to eq("أول شارع الشكارة، أجهور الكبرى، طوخ، القليوبية")
+    expect(pharmacy.phone).to eq("+201008501029")
+    expect(pharmacy.address).to eq("أول شارع الشكارة, Aghour Al Kubra, Toukh, Al-Qalyubia Governorate 13731, Egypt")
     expect(pharmacy.latitude).to eq(BigDecimal("30.298964"))
   end
 

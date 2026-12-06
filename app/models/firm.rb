@@ -105,6 +105,13 @@ class Firm < ApplicationRecord
     suspended? && rejection_reason.present?
   end
 
+  # The owner shown on the firm page, or nil. Staff accounts own the directory entries imported
+  # by the team (e.g. from Google Maps); naming them as the owner would mislead, so they stay
+  # hidden, and so does an owner whose account was deleted.
+  def public_owner
+    owner unless owner.nil? || owner.deleted? || owner.reviewer?
+  end
+
   def self.ransackable_scopes(auth_object = nil)
     %w[ visible ]
   end

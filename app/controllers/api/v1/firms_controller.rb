@@ -11,14 +11,19 @@ module Api
       # open: owners and reviewers reach pending / suspended firms through show, owners list all of
       # their own with mine=true, and reviewers list the firms waiting for review with review=pending.
       def index
-        scope = policy_scope(Firm).includes(:hours, category: { icon_image_attachment: :blob }, attachments_attachments: :blob)
+        scope = policy_scope(Firm).includes(:hours, category: { icon_image_attachment: :blob }, attachments_attachments: :blob,
+                                            owner: { avatar_attachment: :blob })
                                 .order(:name, :id)
         scope = if params[:mine].present? && current_user
           scope.where(owner_id: current_user.id)
         elsif params[:review] == "pending" && current_user&.reviewer?
           scope.pending
-        else
+        elsif params[:sort] == "random"
+          # Home's featured row asks for a fresh sample (page 1 only). Never the default: a paged
+          # list in random order repeats and skips firms between pages.
           scope.visible.reorder(Arel.sql("RANDOM()"))
+        else
+          scope.visible
         end
         scope = scope.where(category_id: params[:category_id]) if params[:category_id].present?
         scope = scope.search(params[:q]) if params[:q].present?

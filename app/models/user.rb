@@ -75,7 +75,8 @@ class User < ApplicationRecord
   validates :phone, format: { with: EGYPTIAN_MOBILE, message: :egyptian_mobile },
                     on: :profile_update, if: :will_save_change_to_phone?
   validates :email, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
-  validates :email, format: { with: /@[^@\s]+\.[^@\s.]+\z/ }, allow_nil: true,
+  # Also needs a dot in the domain (EMAIL_REGEXP accepts "a@b"). Anchored at both ends.
+  validates :email, format: { with: /\A[^@\s]+@[^@\s]+\.[^@\s.]+\z/ }, allow_nil: true,
                     if: -> { will_save_change_to_email? && !errors.of_kind?(:email, :invalid) }
   validates :password, length: { minimum: 8, maximum: 72 }, allow_nil: true
   validate :avatar_is_valid, if: -> { attachment_changes.key?("avatar") && avatar.attached? }
@@ -120,6 +121,13 @@ class User < ApplicationRecord
 
   def reviewer?
     REVIEWER_ROLES.include?(role)
+  end
+
+  # Has a public profile (UserPolicy#show?): something of theirs is already public in the apps.
+  def publicly_visible?
+    return false if deleted?
+
+    firms.visible.exists? || articles.published.exists?
   end
 
   # Whether a new firm or article of this user goes live without review: reviewers always, firm

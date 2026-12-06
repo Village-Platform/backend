@@ -52,6 +52,7 @@ gem "opentelemetry-exporter-otlp-metrics", "0.15.0"
 group :development, :test do
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
   gem "rspec-rails", "~> 8.0"
+  gem "parallel_tests"
   gem "factory_bot_rails"
   gem "brakeman", require: false
   gem "rubocop-rails-omakase", require: false
