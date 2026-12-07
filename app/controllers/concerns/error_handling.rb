@@ -25,7 +25,11 @@ module ErrorHandling
 
     # Firm quota (subscription_required) or the cap on submissions waiting for review.
     rescue_from Submissions::LimitError do |e|
-      render_error(:forbidden, e.code)
+      render_error(:forbidden, e.code, **e.interpolations)
+    end
+
+    rescue_from Listings::StateError do |e|
+      render_error(:unprocessable_content, e.code)
     end
 
     rescue_from Listings::StateError do |e|
@@ -49,9 +53,9 @@ module ErrorHandling
 
   # Consistent error shape:
   # { "error": { "code": "not_found", "message": "...", "details": {...} } }
-  def render_error(status, code, details: nil)
+  def render_error(status, code, details: nil, **interpolations)
     Observability::Metrics.increment(:api_errors, code:, status: Rack::Utils.status_code(status))
-    body = { code:, message: I18n.t("errors.api.#{code}") }
+    body = { code:, message: I18n.t("errors.api.#{code}", **interpolations) }
     body[:details] = details if details.present?
     render json: { error: body }, status:
   end

@@ -1,9 +1,14 @@
 class ListingPolicy < ApplicationPolicy
   ATTRIBUTES = %i[ category_id title description price price_type condition location_note ].freeze
 
+  def index?   = true
+  def show?    = true
   def create?  = user.present?
   def update?  = super_admin? || owner?
   def destroy? = super_admin? || owner?
+  def favorite? = user.present?
+  def report?  = user.present? && !owner?
+  def review?  = reviewer?
 
   def permitted_attributes = ATTRIBUTES
 

@@ -25,7 +25,13 @@ module Firms
       # with_lock reloads the row, so the attributes are assigned inside it: an approval saved at
       # the same moment is either seen here or waits for this save, never overwritten.
       @firm.with_lock do
-        @firm.assign_attributes(@attributes)
+        attributes = @attributes.dup
+        hours = HoursInput.extract!(attributes)
+        featured = attributes.delete(:is_featured) { attributes.delete("is_featured") }
+        @firm.assign_attributes(attributes)
+        @firm.featured = ActiveModel::Type::Boolean.new.cast(featured) unless featured.nil?
+        # Changed hours are an edit like any other: they may send the firm back to review.
+        @hours_changed = hours&.apply(@firm) || false
         if (submitted = needs_review?)
           @firm.status = :pending
           @firm.rejection_reason = nil
@@ -42,7 +48,7 @@ module Firms
     private
 
     def needs_review?
-      return false if @editor.reviewer? || !(@firm.changed? || @image)
+      return false if @editor.reviewer? || !(@firm.changed? || @image || @hours_changed)
 
       @firm.rejected? || (@firm.active? && !@editor.can_publish_directly?)
     end

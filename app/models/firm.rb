@@ -6,9 +6,12 @@
 #  address          :string
 #  deleted_at       :datetime
 #  description      :text
+#  featured         :boolean          default(FALSE), not null
+#  hours_note       :string
 #  latitude         :decimal(10, 6)
 #  longitude        :decimal(10, 6)
 #  name             :string           not null
+#  open_24h         :boolean          default(FALSE), not null
 #  phone            :string
 #  rejection_reason :text
 #  reviewed_at      :datetime
@@ -25,9 +28,11 @@
 #
 #  index_firms_on_address_trigram         (lower((address)::text) gin_trgm_ops) USING gin
 #  index_firms_on_category_id_and_status  (category_id,status)
+#  index_firms_on_featured                (featured) WHERE featured
 #  index_firms_on_name_trigram            (lower((name)::text) gin_trgm_ops) USING gin
 #  index_firms_on_owner_id                (owner_id)
 #  index_firms_on_phone_trigram           (lower((phone)::text) gin_trgm_ops) USING gin
+#  index_firms_on_search_name_trigram     (translate(lower((name)::text), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin
 #  index_firms_on_status                  (status)
 #
 # Foreign Keys
@@ -57,8 +62,33 @@ class Firm < ApplicationRecord
   belongs_to :category
   belongs_to :owner, class_name: "User", inverse_of: :firms, with_deleted: true
   belongs_to :reviewed_by, class_name: "User", optional: true, with_deleted: true
+  # Structured opening hours (FirmHour); `working_hours` stays as the old free text, still served.
+  has_many :hours, -> { order(:day_of_week, :opens_minute) }, class_name: "FirmHour", inverse_of: :firm,
+                   dependent: :delete_all
 
-  scope :search, ->(term) { where("firms.name ILIKE ?", "%#{sanitize_sql_like(term)}%") }
+  # Name search with Arabic spellings folded (ArabicText), matching index_firms_on_search_name_trigram.
+  SEARCH_NAME = "translate(lower((firms.name)::text), " \
+                "'#{ArabicText::FOLD_FROM}#{ArabicText::DROP}'::text, '#{ArabicText::FOLD_TO}'::text)".freeze
+  scope :search, ->(term) { where("#{SEARCH_NAME} LIKE ?", "%#{sanitize_sql_like(ArabicText.fold(term))}%") }
+
+  # Open at `at` (Cairo time): open around the clock, or a range today covers it, or last night's
+  # range runs past midnight into it. Firms without hours are never "open now".
+  scope :open_now, ->(at = Time.current) {
+    at = at.in_time_zone("Africa/Cairo")
+    day = FirmHour.day_index(at)
+    hours = FirmHour.where(closed: false).where(<<~SQL.squish, day:, yesterday: (day + 6) % 7, minute: (at.hour * 60) + at.min)
+      (day_of_week = :day AND (
+        (opens_minute < closes_minute AND opens_minute <= :minute AND :minute < closes_minute)
+        OR (closes_minute < opens_minute AND opens_minute <= :minute)
+        OR opens_minute = closes_minute))
+      OR (day_of_week = :yesterday AND closes_minute < opens_minute AND :minute < closes_minute)
+    SQL
+    where(open_24h: true).or(where(id: hours.select(:firm_id)))
+  }
+  scope :featured, -> { where(featured: true) }
+  scope :within, ->(min_lat:, max_lat:, min_lng:, max_lng:) {
+    where(latitude: min_lat..max_lat, longitude: min_lng..max_lng)
+  }
 
   # Public listing: every approved firm. Keep reading through this scope rather than `active`, so the
   # rule stays in one place. To tie visibility to the owner's subscription again:
@@ -67,6 +97,7 @@ class Firm < ApplicationRecord
   scope :visible, -> { active }
 
   validates :name, presence: true, length: { maximum: 150 }
+  validates :hours_note, length: { maximum: 100 }
   validates :latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }, allow_nil: true
   validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }, allow_nil: true
 
