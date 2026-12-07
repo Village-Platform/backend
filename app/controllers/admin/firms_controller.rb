@@ -32,7 +32,7 @@ module Admin
 
     def create
       @firm = Firm.new(firm_params)
-      if @firm.save
+      if Firms::AdminCreate.call(firm: @firm).persisted?
         redirect_to admin_firm_path(@firm), notice: "تم إضافة النشاط."
       else
         render :new, status: :unprocessable_content
@@ -42,7 +42,7 @@ module Admin
     def edit; end
 
     def update
-      if @firm.update(firm_params)
+      if Firms::AdminUpdate.call(firm: @firm, attributes: firm_params)
         redirect_to admin_firm_path(@firm), notice: "تم حفظ التعديلات."
       else
         render :edit, status: :unprocessable_content
@@ -92,7 +92,7 @@ module Admin
 
     def load_form_options
       @categories = Category.ordered
-      @owners = User.where(role: %i[firm_admin admin super_admin]).order(:name)
+      @owners = User.order(:name)
     end
 
     # Reached from a user's page: "+ نشاط جديد" carries the owner so it is not picked twice.

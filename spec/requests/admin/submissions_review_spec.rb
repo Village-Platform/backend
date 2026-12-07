@@ -12,8 +12,32 @@ RSpec.describe "Admin review of firm and article submissions", type: :request do
       patch "/admin/firms/#{firm.id}/approve"
 
       expect(firm.reload).to be_active
+      expect(author.reload).to be_firm_admin
       expect(firm.reviewed_by).to eq(reviewer)
       expect(Notification.where(user: author, kind: :firm_approved).count).to eq(1)
+    end
+
+    it "preserves reviewer roles when approving a firm" do
+      [ :firm_admin, :admin, :super_admin ].each do |role|
+        owner = create(:user, role)
+        firm = create(:firm, :pending, owner:)
+
+        patch "/admin/firms/#{firm.id}/approve"
+
+        expect(firm.reload).to be_active
+        expect(owner.reload.role).to eq(role.to_s)
+      end
+    end
+
+    it "rolls back firm approval if owner promotion fails" do
+      allow(Firms::PromoteOwner).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(author))
+
+      patch "/admin/firms/#{firm.id}/approve"
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(firm.reload).to be_pending
+      expect(author.reload).to be_user
+      expect(Notification.where(user: author, kind: :firm_approved)).to be_empty
     end
 
     it "still lifts a moderation suspension" do
