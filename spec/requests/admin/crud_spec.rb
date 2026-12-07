@@ -64,6 +64,129 @@ RSpec.describe "Admin CRUD", type: :request do
     expect(firm.reload).to be_suspended
   end
 
+  it "promotes the owner when an admin creates an active firm" do
+    owner = create(:user)
+
+    post "/admin/firms", params: {
+      firm: { name: "نشاط جديد", category_id: create(:category).id, owner_id: owner.id, status: "active" }
+    }
+
+    expect(response).to be_redirect
+    expect(Firm.order(:id).last).to be_active
+    expect(owner.reload).to be_firm_admin
+  end
+
+  it "does not promote the owner when an admin creates a pending firm" do
+    owner = create(:user)
+
+    post "/admin/firms", params: {
+      firm: { name: "نشاط قيد المراجعة", category_id: create(:category).id, owner_id: owner.id, status: "pending" }
+    }
+
+    expect(response).to be_redirect
+    expect(Firm.order(:id).last).to be_pending
+    expect(owner.reload).to be_user
+  end
+
+  it "rejects a deleted owner when an admin creates a firm" do
+    owner = create(:user)
+    owner.destroy!
+
+    post "/admin/firms", params: {
+      firm: { name: "نشاط بحساب محذوف", category_id: create(:category).id, owner_id: owner.id, status: "active" }
+    }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(Firm.exists?(name: "نشاط بحساب محذوف")).to be(false)
+    expect(owner.reload).to be_user
+  end
+
+  it "preserves an elevated role when an admin creates an active firm" do
+    [ :admin, :super_admin ].each do |role|
+      owner = create(:user, role)
+
+      post "/admin/firms", params: {
+        firm: { name: "نشاط #{role}", category_id: create(:category).id, owner_id: owner.id, status: "active" }
+      }
+
+      expect(response).to be_redirect
+      expect(owner.reload.role).to eq(role.to_s)
+    end
+  end
+
+  it "promotes a regular user when an admin activates a firm from its edit form" do
+    owner = create(:user)
+    firm = create(:firm, :pending, owner:)
+
+    patch "/admin/firms/#{firm.id}", params: { firm: { status: "active" } }
+
+    expect(response).to be_redirect
+    expect(firm.reload).to be_active
+    expect(owner.reload).to be_firm_admin
+  end
+
+  it "promotes a regular user assigned through the firm edit form" do
+    owner = create(:user)
+    firm = create(:firm, :pending)
+
+    patch "/admin/firms/#{firm.id}", params: { firm: { owner_id: owner.id } }
+
+    expect(response).to be_redirect
+    expect(firm.reload.owner).to eq(owner)
+    expect(owner.reload).to be_firm_admin
+  end
+
+  it "rejects assigning a deleted owner through the firm edit form" do
+    owner = create(:user)
+    owner.destroy!
+    firm = create(:firm)
+    original_owner_id = firm.owner_id
+
+    patch "/admin/firms/#{firm.id}", params: { firm: { owner_id: owner.id } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(firm.reload.owner_id).to eq(original_owner_id)
+    expect(owner.reload).to be_user
+  end
+
+  it "allows an unrelated edit to preserve an existing deleted owner" do
+    owner = create(:user)
+    owner.destroy!
+    firm = create(:firm, owner:)
+
+    patch "/admin/firms/#{firm.id}", params: { firm: { name: "تعديل مع مالك محذوف" } }
+
+    expect(response).to be_redirect
+    expect(firm.reload.owner_id).to eq(owner.id)
+    expect(owner.reload).to be_user
+    expect(owner).to be_deleted
+  end
+
+  it "rolls back firm activation from the edit form if owner promotion fails" do
+    owner = create(:user)
+    firm = create(:firm, :pending, owner:)
+    allow(Firms::PromoteOwner).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(owner))
+
+    patch "/admin/firms/#{firm.id}", params: { firm: { status: "active" } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(firm.reload).to be_pending
+    expect(owner.reload).to be_user
+  end
+
+  it "rolls back active firm creation if owner promotion fails" do
+    owner = create(:user)
+    allow(Firms::PromoteOwner).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(owner))
+
+    post "/admin/firms", params: {
+      firm: { name: "نشاط جديد", category_id: create(:category).id, owner_id: owner.id, status: "active" }
+    }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(Firm.exists?(name: "نشاط جديد")).to be(false)
+    expect(owner.reload).to be_user
+  end
+
   it "publishes an article as the signed-in admin" do
     post "/admin/articles", params: { article: { title: "خبر", body: "نص", kind: "news", published_at: Time.current } }
 

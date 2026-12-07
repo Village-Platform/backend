@@ -19,11 +19,12 @@ RSpec.describe "Admin user firms", type: :request do
     before { sign_in_admin }
 
     it "attaches an existing firm to the user" do
-      target = create(:user, :subscribed)
+      target = create(:user)
 
       post "/admin/users/#{target.id}/firms", params: { firm_id: firm.id }
 
       expect(firm.reload.owner).to eq(target)
+      expect(target.reload).to be_firm_admin
       expect(flash[:notice]).to be_present
     end
 
@@ -33,6 +34,27 @@ RSpec.describe "Admin user firms", type: :request do
       delete "/admin/users/#{owner.id}/firms/#{firm.id}", params: { new_owner_id: target.id }
 
       expect(firm.reload.owner).to eq(target)
+      expect(target.reload).to be_firm_admin
+    end
+
+    it "promotes a regular user selected as the new owner while reassigning" do
+      target = create(:user)
+
+      delete "/admin/users/#{owner.id}/firms/#{firm.id}", params: { new_owner_id: target.id }
+
+      expect(firm.reload.owner).to eq(target)
+      expect(target.reload).to be_firm_admin
+    end
+
+    it "promotes a regular user assigned to a pending firm" do
+      pending_firm = create(:firm, :pending, owner:)
+      target = create(:user)
+
+      post "/admin/users/#{target.id}/firms", params: { firm_id: pending_firm.id }
+
+      expect(pending_firm.reload).to be_pending
+      expect(pending_firm.reload.owner).to eq(target)
+      expect(target.reload).to be_firm_admin
     end
 
     # firms.owner_id is NOT NULL: a firm can never be ownerless, so "remove" has to say
@@ -44,13 +66,34 @@ RSpec.describe "Admin user firms", type: :request do
       expect(flash[:alert]).to be_present
     end
 
-    it "refuses an owner who cannot manage firms" do
-      resident = create(:user)
-
-      delete "/admin/users/#{owner.id}/firms/#{firm.id}", params: { new_owner_id: resident.id }
+    it "refuses a missing owner" do
+      delete "/admin/users/#{owner.id}/firms/#{firm.id}", params: { new_owner_id: "missing" }
 
       expect(firm.reload.owner).to eq(owner)
       expect(flash[:alert]).to be_present
+    end
+
+    it "refuses to assign a deleted user as owner" do
+      deleted_user = create(:user)
+      deleted_user.destroy!
+
+      post "/admin/users/#{deleted_user.id}/firms", params: { firm_id: firm.id }
+
+      expect(firm.reload.owner).to eq(owner)
+      expect(deleted_user.reload).to be_user
+      expect(deleted_user).to be_deleted
+      expect(flash[:alert]).to be_present
+    end
+
+    it "rolls back reassignment if owner promotion fails" do
+      target = create(:user)
+      allow(Firms::PromoteOwner).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(target))
+
+      post "/admin/users/#{target.id}/firms", params: { firm_id: firm.id }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(firm.reload.owner).to eq(owner)
+      expect(target.reload).to be_user
     end
 
     it "only moves firms that belong to the user in the URL" do
@@ -78,6 +121,24 @@ RSpec.describe "Admin user firms", type: :request do
       selected = Nokogiri::HTML(response.body).at_css("select[name='firm[owner_id]'] option[selected]")
       expect(selected).to be_present
       expect(selected["value"]).to eq(owner.id.to_s)
+    end
+
+    it "allows a regular user to be selected as a new firm owner" do
+      resident = create(:user)
+
+      get "/admin/firms/new"
+
+      option = Nokogiri::HTML(response.body).at_css("select[name='firm[owner_id]'] option[value='#{resident.id}']")
+      expect(option).to be_present
+    end
+
+    it "offers regular users in the reassignment owner list" do
+      resident = create(:user)
+
+      get "/admin/users/#{owner.id}"
+
+      option = Nokogiri::HTML(response.body).at_css("select[name='new_owner_id'] option[value='#{resident.id}']")
+      expect(option).to be_present
     end
   end
 end

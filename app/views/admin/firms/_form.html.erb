@@ -9,7 +9,7 @@
     <div class="field">
       <%= f.label :owner_id, "المالك" %>
       <%= f.collection_select :owner_id, @owners, :id, :name, { include_blank: "اختر المالك" }, required: true %>
-      <div class="hint">أصحاب الأنشطة ومديرو النظام فقط.</div>
+      <div class="hint">يمكن اختيار أي مستخدم؛ سيحصل المالك على صلاحية صاحب نشاط عند اختياره.</div>
     </div>
     <div class="field"><%= f.label :status, "الحالة" %><%= f.select :status, enum_options(Firm, :status) %></div>
     <div class="field"><%= f.label :working_hours, "مواعيد العمل" %><%= f.text_field :working_hours, placeholder: "يوميًا ٩ص - ١١م" %></div>
