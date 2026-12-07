@@ -103,7 +103,7 @@ module Admin
     end
 
     def firm_params
-      params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp,
+      params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp, :facebook_url,
                                    :address, :working_hours, :latitude, :longitude)
     end
   end

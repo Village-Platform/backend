@@ -114,6 +114,25 @@ RSpec.describe "Firms API", type: :request do
 
       expect(json.dig("error", "code")).to eq("subscription_required")
     end
+
+    it "accepts Facebook and WhatsApp contact fields and returns them" do
+      post "/api/v1/firms", params: {
+        firm: params[:firm].merge(whatsapp: "01099999999", facebook_url: "https://m.facebook.com/example")
+      }, headers: auth_headers(owner), as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json.dig("data", "whatsapp")).to eq("01099999999")
+      expect(json.dig("data", "facebook_url")).to eq("https://m.facebook.com/example")
+    end
+
+    it "rejects a Facebook URL that is not HTTPS or on a Facebook host" do
+      post "/api/v1/firms", params: {
+        firm: params[:firm].merge(facebook_url: "https://facebook.com.evil.tld/page")
+      }, headers: auth_headers(owner), as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Firm.count).to eq(0)
+    end
   end
 
   describe "visibility after subscription expiry" do
@@ -206,6 +225,17 @@ RSpec.describe "Firms API", type: :request do
                                         headers: auth_headers(super_admin), as: :json
 
       expect(firm.reload).to be_active
+    end
+
+    it "updates Facebook while preserving WhatsApp" do
+      firm.update!(whatsapp: "01099999999")
+
+      patch "/api/v1/firms/#{firm.id}", params: { firm: { facebook_url: "https://www.facebook.com/example" } },
+                                        headers: auth_headers(owner), as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(firm.reload).to have_attributes(whatsapp: "01099999999", facebook_url: "https://www.facebook.com/example")
+      expect(json.dig("data", "facebook_url")).to eq("https://www.facebook.com/example")
     end
   end
 
