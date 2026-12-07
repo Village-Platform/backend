@@ -1,5 +1,5 @@
 class FirmPolicy < ApplicationPolicy
-  BASE_ATTRIBUTES = %i[category_id name description phone whatsapp address latitude longitude working_hours].freeze
+  BASE_ATTRIBUTES = %i[category_id name description phone whatsapp facebook_url address latitude longitude working_hours].freeze
 
   def index?   = true
   def show?    = true

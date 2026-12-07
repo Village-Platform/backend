@@ -64,6 +64,37 @@ RSpec.describe "Admin CRUD", type: :request do
     expect(firm.reload).to be_suspended
   end
 
+  it "creates and edits a firm with Facebook and WhatsApp contacts" do
+    owner = create(:user, :subscribed)
+    category = create(:category)
+    contacts = { whatsapp: "01099999999", facebook_url: "https://www.facebook.com/example" }
+
+    get "/admin/firms/new"
+    expect(response.body).to include("facebook_url", "واتساب")
+
+    post "/admin/firms", params: {
+      firm: { name: "نشاط جديد", category_id: category.id, owner_id: owner.id, status: "active" }.merge(contacts)
+    }
+    firm = Firm.find_by!(name: "نشاط جديد")
+    expect(firm).to have_attributes(whatsapp: "01099999999", facebook_url: "https://www.facebook.com/example")
+
+    patch "/admin/firms/#{firm.id}", params: { firm: { facebook_url: "https://m.facebook.com/example" } }
+    expect(firm.reload).to have_attributes(whatsapp: "01099999999", facebook_url: "https://m.facebook.com/example")
+  end
+
+  it "rejects an invalid Facebook URL when creating a firm" do
+    owner = create(:user, :subscribed)
+    category = create(:category)
+
+    post "/admin/firms", params: {
+      firm: { name: "نشاط غير صالح", category_id: category.id, owner_id: owner.id, status: "active",
+              facebook_url: "http://facebook.com/example" }
+    }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(Firm.exists?(name: "نشاط غير صالح")).to be(false)
+  end
+
   it "publishes an article as the signed-in admin" do
     post "/admin/articles", params: { article: { title: "خبر", body: "نص", kind: "news", published_at: Time.current } }
 

@@ -6,6 +6,7 @@
 #  address          :string
 #  deleted_at       :datetime
 #  description      :text
+#  facebook_url     :string
 #  latitude         :decimal(10, 6)
 #  longitude        :decimal(10, 6)
 #  name             :string           not null
@@ -67,11 +68,26 @@ class Firm < ApplicationRecord
   scope :visible, -> { active }
 
   validates :name, presence: true, length: { maximum: 150 }
+  validate :facebook_url_must_use_facebook_https_host, if: :facebook_url?
   validates :latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }, allow_nil: true
   validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }, allow_nil: true
 
   def rejected?
     suspended? && rejection_reason.present?
+  end
+
+  def facebook_url_must_use_facebook_https_host
+    # Existing Facebook links may contain unescaped Arabic in their paths; escape non-ASCII
+    # characters for parsing while still letting URI reject spaces and other malformed syntax.
+    uri = URI.parse(URI::DEFAULT_PARSER.escape(facebook_url, /[^\x00-\x7F]/))
+    host = uri.host&.downcase
+    valid_host = host == "facebook.com" || host&.end_with?(".facebook.com")
+
+    return if uri.scheme&.downcase == "https" && valid_host && uri.userinfo.nil?
+
+    errors.add(:facebook_url, :invalid)
+  rescue URI::InvalidURIError
+    errors.add(:facebook_url, :invalid)
   end
 
   # The owner shown on the firm page, or nil. Staff accounts own the directory entries imported
