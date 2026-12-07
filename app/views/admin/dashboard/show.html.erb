@@ -1,13 +1,15 @@
 <% content_for :title, "نظرة عامة" %>
 <% content_for :subtitle, l(Date.current, format: :long) %>
 
-<div class="quick-actions">
-  <%= link_to new_admin_category_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>تصنيف<% end %>
-  <%= link_to new_admin_firm_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>نشاط<% end %>
-  <%= link_to new_admin_article_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>مقال<% end %>
-  <%= link_to new_admin_notification_campaign_path, class: "btn btn-ghost" do %><%= icon(:bell, size: 16) %>حملة إشعار<% end %>
-  <%= link_to new_admin_user_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>تعيين مشرف<% end %>
-</div>
+<% if current_admin.super_admin? %>
+  <div class="quick-actions">
+    <%= link_to new_admin_category_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>تصنيف<% end %>
+    <%= link_to new_admin_firm_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>نشاط<% end %>
+    <%= link_to new_admin_article_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>مقال<% end %>
+    <%= link_to new_admin_notification_campaign_path, class: "btn btn-ghost" do %><%= icon(:bell, size: 16) %>حملة إشعار<% end %>
+    <%= link_to new_admin_user_path, class: "btn btn-ghost" do %><%= icon(:plus, size: 16) %>تعيين مشرف<% end %>
+  </div>
+<% end %>
 
 <% this_month = @revenue.last %>
 <%# The work queue comes first: it is what the dashboard is opened for. %>

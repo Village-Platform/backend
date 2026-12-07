@@ -2,7 +2,12 @@ module Admin
   class FirmsController < BaseController
     before_action :set_firm, only: %i[show edit update destroy approve reject suspend restore destroy_fully]
     before_action :load_form_options, only: %i[new create edit update]
-    allow_reviewers :index, :show, :approve, :reject
+    allow_reviewers :index, :show, :approve, :reject, :bulk_approve
+    allow_owners :edit, :update, :destroy, record: :@firm
+
+    # Only a super admin moves a firm to another owner, sets its status or features it; an owner
+    # editing their own firm changes its content only.
+    SUPER_ADMIN_ONLY = %i[ owner_id status featured ].freeze
 
     def index
       scope = case params[:deleted]
@@ -83,6 +88,23 @@ module Admin
       redirect_back_or_to admin_firm_path(@firm), notice: "تم إيقاف النشاط."
     end
 
+    # PATCH /admin/firms/bulk_approve: the review queue in one go. Each firm goes through
+    # Firms::Review like a single approval, so already-active firms and moderation suspensions
+    # (for an admin) are skipped and counted.
+    def bulk_approve
+      bulk_apply(Firm.all, label: "اعتماد", fallback: admin_firms_path) do |firm|
+        Firms::Review.approve(firm:, reviewer: current_admin)
+        true
+      rescue Submissions::ReviewError
+        false
+      end
+    end
+
+    # DELETE /admin/firms/bulk_destroy: moves the selected firms to the deleted list.
+    def bulk_destroy
+      bulk_destroy_in(Firm.all, fallback: admin_firms_path)
+    end
+
     private
 
     def set_firm
@@ -101,9 +123,11 @@ module Admin
       @owners.find_by(id: params[:owner_id])
     end
 
+    # The form's fields; an owner's own edit drops the super-admin-only ones.
     def firm_params
-      params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp,
-                                   :address, :working_hours, :latitude, :longitude, :featured, :open_24h, :hours_note)
+      permitted = params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp,
+                                               :address, :working_hours, :latitude, :longitude, :featured, :open_24h, :hours_note)
+      current_admin.super_admin? ? permitted : permitted.except(*SUPER_ADMIN_ONLY)
     end
 
     def save_with_hours!

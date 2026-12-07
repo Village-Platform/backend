@@ -16,18 +16,14 @@
       </div>
 
       <nav aria-label="القائمة الرئيسية">
-        <% if current_admin.super_admin? %>
-          <%= nav_group "عام" do %>
-            <%= nav_link "لوحة التحكم", admin_root_path, :home, exact: true %>
-            <%= nav_link "الإشعارات", admin_notifications_path, :bell %>
-            <%= nav_link "حملات الإشعارات", admin_notification_campaigns_path, :bell %>
-            <%= nav_link "المواضيع", admin_topics_path, :categories %>
-          <% end %>
+        <%= nav_group "عام" do %>
+          <%= nav_link "لوحة التحكم", admin_root_path, :home, exact: true %>
+          <%= nav_link "الإشعارات", admin_notifications_path, :bell %>
+          <%= nav_link "حملات الإشعارات", admin_notification_campaigns_path, :bell %>
+          <%= nav_link "المواضيع", admin_topics_path, :categories %>
         <% end %>
         <%= nav_group "المحتوى" do %>
-          <% if current_admin.super_admin? %>
-            <%= nav_link "التصنيفات", admin_categories_path, :categories %>
-          <% end %>
+          <%= nav_link "التصنيفات", admin_categories_path, :categories %>
           <%= nav_link "الأنشطة", admin_firms_path, :firms %>
           <%= nav_link "الأخبار والمقالات", admin_articles_path, :articles %>
           <%= nav_link "سوق أجهور", admin_listings_path, :market %>
@@ -35,19 +31,17 @@
         <%= nav_group "المراجعة" do %>
           <%= nav_link "طلبات المراجعة", admin_reviews_path, :check, count: pending_reviews_count %>
         <% end %>
-        <% if current_admin.super_admin? %>
-          <%= nav_group "الأشخاص" do %>
-            <%= nav_link "المستخدمون", admin_users_path, :users %>
-            <%= nav_link "الأجهزة", admin_devices_path, :devices %>
-          <% end %>
-          <%= nav_group "المالية" do %>
-            <%= nav_link "الباقات والأسعار", admin_subscription_plans_path, :plans %>
-            <%= nav_link "الاشتراكات", admin_subscriptions_path, :subscriptions, count: Subscription.pending.count %>
-          <% end %>
-          <%= nav_group "الإعدادات" do %>
-            <%= nav_link "الميزات", admin_feature_flags_path, :flag %>
-            <%= nav_link "أرقام الطوارئ", admin_emergency_numbers_path, :phone %>
-          <% end %>
+        <%= nav_group "الأشخاص" do %>
+          <%= nav_link "المستخدمون", admin_users_path, :users %>
+          <%= nav_link "الأجهزة", admin_devices_path, :devices %>
+        <% end %>
+        <%= nav_group "المالية" do %>
+          <%= nav_link "الباقات والأسعار", admin_subscription_plans_path, :plans %>
+          <%= nav_link "الاشتراكات", admin_subscriptions_path, :subscriptions, count: Subscription.pending.count %>
+        <% end %>
+        <%= nav_group "الإعدادات" do %>
+          <%= nav_link "الميزات", admin_feature_flags_path, :flag %>
+          <%= nav_link "أرقام الطوارئ", admin_emergency_numbers_path, :phone %>
         <% end %>
         <% if ReviewerMfa.may_enroll?(current_admin) %>
           <%= nav_group "الحساب" do %>
@@ -60,7 +54,7 @@
         <span class="avatar"><%= initials(current_admin.name) %></span>
         <div class="who">
           <strong><%= current_admin.name %></strong>
-          <small><%= current_admin.super_admin? ? "صلاحيات كاملة" : "مراجعة المحتوى" %></small>
+          <small><%= current_admin.super_admin? ? "صلاحيات كاملة" : "عرض ومراجعة" %></small>
         </div>
         <%# Confirmed: the session lasts a week, so a stray click costs the password and code again. %>
         <%= button_to admin_logout_path, method: :delete, class: "icon-btn", title: "تسجيل الخروج",
@@ -82,12 +76,10 @@
           <h1><%= content_for(:title) %></h1>
           <% if content_for?(:subtitle) %><p><%= content_for(:subtitle) %></p><% end %>
         </div>
-        <% if current_admin.super_admin? %>
-          <%= search_combobox("all", wrapper_class: "topbar-search") do |attrs| %>
-            <label class="sr-only" for="admin-global-search">بحث في النظام</label>
-            <%= tag.input id: "admin-global-search", class: "admin-search-input", type: "search",
-                  placeholder: "بحث", autocomplete: "off", **attrs %>
-          <% end %>
+        <%= search_combobox("all", wrapper_class: "topbar-search") do |attrs| %>
+          <label class="sr-only" for="admin-global-search">بحث في النظام</label>
+          <%= tag.input id: "admin-global-search", class: "admin-search-input", type: "search",
+                placeholder: "بحث", autocomplete: "off", **attrs %>
         <% end %>
         <%= link_to admin_reviews_path, class: "topbar-reviews", title: "طلبات المراجعة",
               "aria-label": pending_reviews_count.positive? ? "طلبات المراجعة: #{pending_reviews_count}" : "طلبات المراجعة" do %>
@@ -143,29 +135,31 @@
         return button.getAttribute("aria-label") || button.getAttribute("title") ||
           (button.textContent || button.value || "").trim();
       }
-      function isDanger(form, submitter) {
-        if (form.dataset.confirmTone) return form.dataset.confirmTone === "danger";
-        if (submitter && submitter.matches(".btn-danger, .text-bad")) return true;
+      function isDanger(form, submitter, source) {
+        if (source.dataset.confirmTone) return source.dataset.confirmTone === "danger";
+        if (submitter && submitter.matches(".btn-danger, .text-bad, .is-danger")) return true;
         var method = form.querySelector('input[name="_method"]');
         return !!method && method.value.toLowerCase() === "delete";
       }
 
       document.addEventListener("submit", function (event) {
         var form = event.target;
-        if (!form.dataset.confirm) return;
+        var submitter = event.submitter || null;
+        // A button with its own data-confirm (the bulk bar's) speaks for itself; else the form.
+        var source = submitter && submitter.dataset.confirm ? submitter : form;
+        if (!source.dataset.confirm) return;
         if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
         event.preventDefault();
 
-        var submitter = event.submitter || null;
-        var danger = isDanger(form, submitter);
+        var danger = isDanger(form, submitter, source);
         var icon = submitter && submitter.querySelector("svg.icon");
         pending = { form: form, submitter: submitter };
 
-        title.textContent = form.dataset.confirm;
-        detail.textContent = form.dataset.confirmDetail || "";
-        detail.hidden = !form.dataset.confirmDetail;
+        title.textContent = source.dataset.confirm;
+        detail.textContent = source.dataset.confirmDetail || "";
+        detail.hidden = !source.dataset.confirmDetail;
         iconSlot.innerHTML = icon ? icon.outerHTML : fallbackIcon;
-        accept.textContent = form.dataset.confirmLabel || labelOf(submitter) || "تأكيد";
+        accept.textContent = source.dataset.confirmLabel || labelOf(submitter) || "تأكيد";
         dialog.classList.toggle("is-danger", danger);
         accept.classList.toggle("btn-solid-danger", danger);
         dialog.returnValue = "";
@@ -213,6 +207,7 @@
     })();
   </script>
   <%= javascript_include_tag "admin_search", defer: true %>
+  <%= javascript_include_tag "admin_actions", defer: true %>
   <%= javascript_include_tag "admin_push", type: "module" %>
 </body>
 </html>

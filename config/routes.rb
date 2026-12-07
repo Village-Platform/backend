@@ -20,7 +20,7 @@ Rails.application.routes.draw do
   get  "account/delete", to: "account_deletions#new", as: :account_deletion
   post "account/delete", to: "account_deletions#create"
 
-  # Admin dashboard (server-rendered, Arabic RTL) — super admins only.
+  # Admin dashboard (server-rendered, Arabic RTL) — super admins; admins read-only plus reviews.
   namespace :admin do
     get    "login",  to: "sessions#new",     as: :login
     post   "login",  to: "sessions#create"
@@ -46,6 +46,7 @@ Rails.application.routes.draw do
     resources :reviews, only: :index
 
     resources :subscriptions do
+      delete :bulk_destroy, on: :collection
       member do
         get :screenshot
         patch :approve
@@ -53,6 +54,10 @@ Rails.application.routes.draw do
       end
     end
     resources :firms do
+      collection do
+        patch :bulk_approve
+        delete :bulk_destroy
+      end
       member do
         patch :approve
         patch :reject
@@ -73,6 +78,10 @@ Rails.application.routes.draw do
       end
     end
     resources :articles do
+      collection do
+        patch :bulk_approve
+        delete :bulk_destroy
+      end
       member do
         patch :approve
         patch :reject
@@ -86,6 +95,7 @@ Rails.application.routes.draw do
       end
     end
     resources :users do
+      delete :bulk_destroy, on: :collection
       member do
         patch :restore
         delete :destroy_fully
@@ -96,14 +106,18 @@ Rails.application.routes.draw do
       patch :toggle, on: :member
     end
     resources :emergency_numbers, except: :show
-    resources :notifications, only: %i[ index show new create destroy ]
+    resources :notifications, only: %i[ index show new create destroy ] do
+      delete :bulk_destroy, on: :collection
+    end
     resources :notification_campaigns, only: %i[ index show new create ] do
       patch :cancel, on: :member
     end
     resources :topics do
       resources :members, only: %i[ create destroy ], controller: "topic_members"
     end
-    resources :devices
+    resources :devices do
+      delete :bulk_destroy, on: :collection
+    end
   end
 
   namespace :api do

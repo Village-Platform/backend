@@ -90,14 +90,36 @@ RSpec.describe "Admin review of firm and article submissions", type: :request do
   context "as an admin (reviewer)" do
     let!(:reviewer) { sign_in_admin(create(:user, :admin, password: "password123")) }
 
-    it "can sign in and lands on the firms waiting for review" do
+    it "lands on the dashboard, with every section in the menu but no write controls" do
       get "/admin"
 
-      expect(response).to redirect_to("/admin/firms?status=pending")
-      follow_redirect!
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("مراجعة المحتوى")
-      expect(response.body).not_to include("/admin/users")
+      expect(response.body).to include("عرض ومراجعة")
+      expect(response.body).to include("/admin/users")
+      expect(response.body).not_to include("/admin/users/new")
+    end
+
+    it "reads every index and show page" do
+      user = create(:user)
+      subscription = create(:subscription)
+      topic = create(:topic)
+      device = create(:device, user: user)
+      [
+        "/admin/users", "/admin/users/#{user.id}",
+        "/admin/subscriptions", "/admin/subscriptions/#{subscription.id}",
+        "/admin/subscription_plans", "/admin/subscription_plans/#{subscription.subscription_plan_id}",
+        "/admin/categories", "/admin/categories/#{firm.category_id}",
+        "/admin/firms/#{firm.id}", "/admin/articles/#{article.id}",
+        "/admin/notifications", "/admin/notification_campaigns", "/admin/topics",
+        "/admin/devices", "/admin/devices/#{device.id}", "/admin/topics/#{topic.id}", "/admin/feature_flags"
+      ].each do |path|
+        get path
+        expect(response).to have_http_status(:ok), "#{path} returned #{response.status}"
+        expect(response.body).not_to include("/edit\""), "#{path} shows an edit link"
+      end
+
+      get "/admin/search", params: { q: "x" }
+      expect(response).to have_http_status(:ok)
     end
 
     it "reviews firms and articles" do
@@ -123,23 +145,37 @@ RSpec.describe "Admin review of firm and article submissions", type: :request do
       expect(flash[:alert]).to be_present
     end
 
-    it "is kept out of every other dashboard page and action" do
+    it "cannot create, update or delete anything" do
+      user = create(:user)
+      category = firm.category
+      was_active = category.active
       [
-        -> { get "/admin/users" },
-        -> { get "/admin/subscriptions" },
+        -> { get "/admin/users/new" },
         -> { get "/admin/firms/#{firm.id}/edit" },
+        -> { post "/admin/categories", params: { category: { name: "جديد" } } },
+        -> { patch "/admin/users/#{user.id}", params: { user: { name: "غير" } } },
+        -> { patch "/admin/categories/#{category.id}/toggle" },
         -> { patch "/admin/firms/#{firm.id}/suspend" },
         -> { delete "/admin/firms/#{firm.id}" },
         -> { delete "/admin/articles/#{article.id}" },
-        -> { get "/admin/search", params: { q: "x" } }
+        -> { delete "/admin/users/#{user.id}" }
       ].each do |request|
         request.call
-        expect(response).to redirect_to("/admin/firms?status=pending")
+        expect(response).to redirect_to("/admin")
       end
 
       expect(firm.reload).to be_pending
       expect(Firm.exists?(firm.id)).to be(true)
       expect(Article.exists?(article.id)).to be(true)
+      expect(user.reload.name).not_to eq("غير")
+      expect(User.exists?(user.id)).to be(true)
+      expect(category.reload.active).to eq(was_active)
+      expect(Category.exists?(name: "جديد")).to be(false)
+    end
+
+    it "is kept out of the database tools" do
+      get "/admin/pghero"
+      expect(response).to have_http_status(:not_found)
     end
   end
 

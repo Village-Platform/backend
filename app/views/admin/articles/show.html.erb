@@ -14,7 +14,7 @@
     <% unless @article.approved? %>
       <%= button_to approve_admin_article_path(@article), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> اعتماد ونشر<% end %>
     <% end %>
-    <% if current_admin.super_admin? %>
+    <% if can_change?(@article) %>
       <%= link_to edit_admin_article_path(@article), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
       <%= button_to admin_article_path(@article), method: :delete, class: "btn btn-danger",
             form: { data: { confirm: "نقل هذا المقال إلى سلة المحذوفات؟" } } do %><%= icon(:trash, size: 16) %> حذف<% end %>
@@ -84,7 +84,7 @@
     <% if @article.rejection_reason.present? %>
       <dt>سبب الرفض</dt><dd class="text-bad"><%= @article.rejection_reason %></dd>
     <% end %>
-    <dt>الكاتب</dt><dd><%= current_admin.super_admin? ? link_to(@article.author.name, admin_user_path(@article.author)) : @article.author.name %></dd>
+    <dt>الكاتب</dt><dd><%= link_to(@article.author.name, admin_user_path(@article.author)) %></dd>
     <dt>تاريخ الإنشاء</dt><dd><%= fmt_time(@article.created_at) %></dd>
     <% if @article.deleted? %>
       <dt>تاريخ الحذف</dt><dd class="text-bad"><%= fmt_time(@article.deleted_at) %> (<%= time_ago_in_words(@article.deleted_at) %>)</dd>

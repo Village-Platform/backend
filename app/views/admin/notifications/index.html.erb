@@ -1,5 +1,7 @@
 <%= page_header "الإشعارات", subtitle: "#{@meta[:total]} إشعاراً في النظام" do %>
-  <%= link_to new_admin_notification_path, class: "btn" do %><%= icon(:plus, size: 16) %> إرسال إشعار جديد<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_notification_path, class: "btn" do %><%= icon(:plus, size: 16) %> إرسال إشعار جديد<% end %>
+  <% end %>
 <% end %>
 
 <div class="flex flex-col gap-3 mb-4">
@@ -29,11 +31,21 @@
   <%= filter_range f, :created_at, "التاريخ", as: :date %>
 <% end %>
 
+<% if @notifications.any? && current_admin.super_admin? %>
+  <%= bulk_bar("notifications-bulk") do %>
+    <%= bulk_button "حذف المحدد", bulk_destroy_admin_notifications_path, :trash, method: :delete, danger: true,
+          confirm: "حذف الإشعارات المحددة؟" %>
+  <% end %>
+<% end %>
+
 <div class="tbl">
   <% if @notifications.any? %>
     <table>
       <thead>
         <tr>
+          <% if current_admin.super_admin? %>
+            <th><%= bulk_check_all("notifications-bulk") %></th>
+          <% end %>
           <%= sortable_th "#", :id %>
           <%= sortable_th "المستلم", :user_name %>
           <%= sortable_th "النوع", :kind %>
@@ -46,6 +58,9 @@
       <tbody>
         <% @notifications.each do |n| %>
           <tr>
+            <% if current_admin.super_admin? %>
+              <td><%= bulk_check(n, "notifications-bulk", label: n.title) %></td>
+            <% end %>
             <td><%= n.id %></td>
             <% if n.user %>
               <td><%= link_to n.user.name, admin_user_path(n.user), class: "cell-main" %><span class="cell-sub ltr"><%= n.user.phone %></span></td>
@@ -66,9 +81,13 @@
             </td>
             <td><%= fmt_time(n.created_at) %></td>
             <td class="actions">
-              <%= link_to admin_notification_path(n), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %>
-              <%= button_to admin_notification_path(n), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف",
-                    form: { data: { confirm: "حذف هذا الإشعار؟" } } do %><%= icon(:trash, size: 14) %><% end %>
+              <%= row_actions do %>
+                <%= row_link "عرض", admin_notification_path(n), :eye %>
+                <% if current_admin.super_admin? %>
+                  <%= row_button "حذف", admin_notification_path(n), :trash, method: :delete, danger: true,
+                        confirm: "حذف هذا الإشعار؟" %>
+                <% end %>
+              <% end %>
             </td>
           </tr>
         <% end %>

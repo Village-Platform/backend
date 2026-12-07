@@ -1,11 +1,13 @@
 <%= page_header @plan.name, subtitle: "#{egp(@plan.price_cents)} · #{@plan.duration_days} يوماً · #{@subscriptions.size} مشتركاً" do %>
-  <%= button_to toggle_admin_subscription_plan_path(@plan), method: :patch, class: "btn btn-ghost" do %>
-    <%= @plan.active? ? "تعطيل الباقة" : "تفعيل الباقة" %>
-  <% end %>
-  <%= link_to edit_admin_subscription_plan_path(@plan), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
-  <%= button_to admin_subscription_plan_path(@plan), method: :delete, class: "btn btn-danger",
-        form: { data: { confirm: "حذف هذه الباقة؟ لن يمكن الحذف إذا كانت هناك اشتراكات مرتبطة." } } do %>
-    <%= icon(:trash, size: 16) %> حذف
+  <% if current_admin.super_admin? %>
+    <%= button_to toggle_admin_subscription_plan_path(@plan), method: :patch, class: "btn btn-ghost" do %>
+      <%= @plan.active? ? "تعطيل الباقة" : "تفعيل الباقة" %>
+    <% end %>
+    <%= link_to edit_admin_subscription_plan_path(@plan), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
+    <%= button_to admin_subscription_plan_path(@plan), method: :delete, class: "btn btn-danger",
+          form: { data: { confirm: "حذف هذه الباقة؟ لن يمكن الحذف إذا كانت هناك اشتراكات مرتبطة." } } do %>
+      <%= icon(:trash, size: 16) %> حذف
+    <% end %>
   <% end %>
   <%= link_to admin_subscription_plans_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> العودة للباقات<% end %>
 <% end %>
@@ -42,8 +44,10 @@
 <section class="card">
   <div class="card-header">
     <h2>المشتركون في هذه الباقة</h2>
-    <%= link_to new_admin_subscription_path(subscription_plan_id: @plan.id), class: "btn btn-ghost btn-sm text-xs" do %>
-      <%= icon(:plus, size: 14) %> إضافة اشتراك في هذه الباقة
+    <% if current_admin.super_admin? %>
+      <%= link_to new_admin_subscription_path(subscription_plan_id: @plan.id), class: "btn btn-ghost btn-sm text-xs" do %>
+        <%= icon(:plus, size: 14) %> إضافة اشتراك في هذه الباقة
+      <% end %>
     <% end %>
   </div>
 

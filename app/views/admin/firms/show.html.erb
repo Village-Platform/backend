@@ -16,11 +16,11 @@
     <% if @firm.pending? || @firm.rejected? || (current_admin.super_admin? && @firm.suspended?) %>
       <%= button_to approve_admin_firm_path(@firm), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> اعتماد<% end %>
     <% end %>
-    <% if current_admin.super_admin? %>
-      <% unless @firm.suspended? %>
-        <%= button_to suspend_admin_firm_path(@firm), method: :patch, class: "btn btn-ghost",
-              form: { data: { confirm: "إيقاف النشاط وإخفاؤه من التطبيق؟" } } do %><%= icon(:close, size: 16) %> إيقاف<% end %>
-      <% end %>
+    <% if current_admin.super_admin? && !@firm.suspended? %>
+      <%= button_to suspend_admin_firm_path(@firm), method: :patch, class: "btn btn-ghost",
+            form: { data: { confirm: "إيقاف النشاط وإخفاؤه من التطبيق؟" } } do %><%= icon(:close, size: 16) %> إيقاف<% end %>
+    <% end %>
+    <% if can_change?(@firm) %>
       <%= link_to edit_admin_firm_path(@firm), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
       <%= button_to admin_firm_path(@firm), method: :delete, class: "btn btn-danger",
             form: { data: { confirm: "نقل النشاط إلى سلة المحذوفات؟" } } do %><%= icon(:trash, size: 16) %> حذف<% end %>
@@ -72,10 +72,10 @@
       <% end %>
     </dd>
     <dt>رقم النشاط</dt><dd class="ltr">#<%= @firm.id %></dd>
-    <dt>التصنيف</dt><dd><%= current_admin.super_admin? ? link_to(@firm.category.name, edit_admin_category_path(@firm.category)) : @firm.category.name %></dd>
+    <dt>التصنيف</dt><dd><%= link_to(@firm.category.name, current_admin.super_admin? ? edit_admin_category_path(@firm.category) : admin_category_path(@firm.category)) %></dd>
     <dt>المالك</dt>
     <dd>
-      <%= current_admin.super_admin? ? link_to(@firm.owner.name, admin_user_path(@firm.owner)) : @firm.owner.name %>
+      <%= link_to(@firm.owner.name, admin_user_path(@firm.owner)) %>
       — <span class="ltr"><%= @firm.owner.phone %></span>
       <%= enum_badge(User, :role, @firm.owner.role) %>
     </dd>

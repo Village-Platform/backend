@@ -1,5 +1,7 @@
 <%= page_header "الباقات والأسعار", subtitle: "ما يدفعه أصحاب الأنشطة لإظهار أنشطتهم" do %>
-  <%= link_to new_admin_subscription_plan_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة باقة<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_subscription_plan_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة باقة<% end %>
+  <% end %>
 <% end %>
 
 <div class="flex flex-wrap gap-2 items-center justify-between mb-4">
@@ -42,15 +44,23 @@
             <td><%= plan.duration_days %> يوم</td>
             <td><%= plan.max_firms %></td>
             <td>
-              <%= button_to toggle_admin_subscription_plan_path(plan), method: :patch, class: "switch-btn", title: "تغيير حالة التفعيل" do %>
-                <%= switch(plan.active) %>
+              <% if current_admin.super_admin? %>
+                <%= button_to toggle_admin_subscription_plan_path(plan), method: :patch, class: "switch-btn", title: "تغيير حالة التفعيل" do %>
+                  <%= switch(plan.active) %>
+                <% end %>
+              <% else %>
+                <%= check_mark(plan.active, label: plan.active ? "مفعّل" : "معطّل") %>
               <% end %>
             </td>
             <td class="actions">
-              <%= link_to admin_subscription_plan_path(plan), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 16) %><% end %>
-              <%= link_to edit_admin_subscription_plan_path(plan), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
-              <%= button_to admin_subscription_plan_path(plan), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف",
-                    form: { data: { confirm: "حذف الباقة؟ الباقات المشتراة لا تُحذف، أوقفها بدلاً من ذلك." } } do %><%= icon(:trash, size: 16) %><% end %>
+              <%= row_actions do %>
+                <%= row_link "عرض", admin_subscription_plan_path(plan), :eye %>
+                <% if current_admin.super_admin? %>
+                  <%= row_link "تعديل", edit_admin_subscription_plan_path(plan), :edit %>
+                  <%= row_button "حذف", admin_subscription_plan_path(plan), :trash, method: :delete, danger: true,
+                        confirm: "حذف الباقة؟ الباقات المشتراة لا تُحذف، أوقفها بدلاً من ذلك." %>
+                <% end %>
+              <% end %>
             </td>
           </tr>
         <% end %>

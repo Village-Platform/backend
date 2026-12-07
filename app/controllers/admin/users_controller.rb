@@ -94,6 +94,12 @@ module Admin
       destroy_fully_and_redirect(@user, admin_users_path)
     end
 
+    # DELETE /admin/users/bulk_destroy. The signed-in admin is never in scope, as with the
+    # single delete, so selecting yourself counts as one that could not be deleted.
+    def bulk_destroy
+      bulk_destroy_in(User.where.not(id: current_admin.id), fallback: admin_users_path)
+    end
+
     private
 
     def set_user

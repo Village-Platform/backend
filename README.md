@@ -187,9 +187,11 @@ redirects to `/admin`.
   icons and three small scripts (`app/assets/javascripts/`). No admin gem, no JavaScript framework, nothing to license.
 - Arabic, right-to-left; light and dark themes (follows the system until you pick one). Works on
   phone screens and installs as a PWA (manifest and service worker scoped to `/admin`).
-- `super_admin` and `admin` users can sign in. An admin reaches only the firm and article lists,
-  their pages, the review queue and approve / reject (`allow_reviewers` in `Admin::BaseController`);
-  every other page redirects to the firms waiting for review. The session lasts a week (the cookie survives a
+- `super_admin` and `admin` users can sign in. An admin can read every page (`index` / `show`,
+  `READ_ACTIONS` in `Admin::BaseController`) but changes nothing except approving and rejecting
+  firms and articles (`allow_reviewers`) and editing or deleting their own firms and articles
+  (`allow_owners`, the API's owner rule); write controls are hidden from them and any other action
+  redirects to the dashboard. PgHero and the jobs dashboard stay super-admin only. The session lasts a week (the cookie survives a
   browser restart), login is rate-limited, and access is re-checked on every request (a demoted
   admin loses access at once).
 - **Two-factor sign-in** for reviewers, set by `REVIEWER_MFA_MODE` (`off` / `optional` / `required`):

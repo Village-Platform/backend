@@ -1,25 +1,29 @@
 <%= page_header @user.name, subtitle: @user.phone do %>
   <% if @user.deleted? %>
     <%= badge("محذوف", "red") %>
-    <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn" do %>
-      <%= icon(:restore, size: 16) %> استعادة الحساب
-    <% end %>
-    <% unless @user == current_admin %>
-      <%= button_to destroy_fully_admin_user_path(@user), method: :delete, class: "btn btn-danger",
-            form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع عن هذا الإجراء!" } } do %>
-        <%= icon(:trash, size: 16) %> حذف نهائي
+    <% if current_admin.super_admin? %>
+      <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn" do %>
+        <%= icon(:restore, size: 16) %> استعادة الحساب
+      <% end %>
+      <% unless @user == current_admin %>
+        <%= button_to destroy_fully_admin_user_path(@user), method: :delete, class: "btn btn-danger",
+              form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع عن هذا الإجراء!" } } do %>
+          <%= icon(:trash, size: 16) %> حذف نهائي
+        <% end %>
       <% end %>
     <% end %>
   <% else %>
     <%= enum_badge(User, :role, @user.role) %>
-    <%= link_to new_admin_subscription_path(user_id: @user.id), class: "btn btn-sm" do %>
-      <%= icon(:plus, size: 14) %> إضافة اشتراك
-    <% end %>
-    <%= link_to edit_admin_user_path(@user), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
-    <% unless @user == current_admin %>
-      <%= button_to admin_user_path(@user), method: :delete, class: "btn btn-danger",
-            form: { data: { confirm: "نقل هذا المستخدم إلى سلة المحذوفات؟" } } do %>
-        <%= icon(:trash, size: 16) %> حذف
+    <% if current_admin.super_admin? %>
+      <%= link_to new_admin_subscription_path(user_id: @user.id), class: "btn btn-sm" do %>
+        <%= icon(:plus, size: 14) %> إضافة اشتراك
+      <% end %>
+      <%= link_to edit_admin_user_path(@user), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
+      <% unless @user == current_admin %>
+        <%= button_to admin_user_path(@user), method: :delete, class: "btn btn-danger",
+              form: { data: { confirm: "نقل هذا المستخدم إلى سلة المحذوفات؟" } } do %>
+          <%= icon(:trash, size: 16) %> حذف
+        <% end %>
       <% end %>
     <% end %>
   <% end %>
@@ -31,17 +35,19 @@
       <span class="badge badge-red text-xs">حساب محذوف</span>
       <span class="text-xs">تم حذف هذا المستخدم بتاريخ <%= fmt_time(@user.deleted_at) %> (<%= time_ago_in_words(@user.deleted_at) %>).</span>
     </div>
-    <div class="flex items-center gap-2">
-      <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn btn-sm" do %>
-        <%= icon(:restore, size: 14) %> استعادة الحساب
-      <% end %>
-      <% unless @user == current_admin %>
-        <%= button_to destroy_fully_admin_user_path(@user), method: :delete, class: "btn btn-sm btn-danger",
-              form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع عن هذا الإجراء!" } } do %>
-          <%= icon(:trash, size: 14) %> حذف نهائي
+    <% if current_admin.super_admin? %>
+      <div class="flex items-center gap-2">
+        <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn btn-sm" do %>
+          <%= icon(:restore, size: 14) %> استعادة الحساب
         <% end %>
-      <% end %>
-    </div>
+        <% unless @user == current_admin %>
+          <%= button_to destroy_fully_admin_user_path(@user), method: :delete, class: "btn btn-sm btn-danger",
+                form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع عن هذا الإجراء!" } } do %>
+            <%= icon(:trash, size: 14) %> حذف نهائي
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 <% end %>
 
@@ -87,7 +93,9 @@
             <th>التصنيف</th>
             <th>الحالة</th>
             <th>ظاهر</th>
-            <th>نقل إلى مالك آخر</th>
+            <% if current_admin.super_admin? %>
+              <th>نقل إلى مالك آخر</th>
+            <% end %>
           </tr>
         </thead>
         <tbody>
@@ -106,20 +114,22 @@
                 <% end %>
               </td>
               <td><% visible = !firm.deleted? && @visible_ids.include?(firm.id) %><%= check_mark(visible, label: visible ? "ظاهر" : "غير ظاهر") %></td>
-              <td>
-                <% unless firm.deleted? %>
-                  <%= form_with url: admin_user_firm_path(@user, firm), method: :delete,
-                        class: "flex gap-1 items-center" do |f| %>
-                    <%= f.select :new_owner_id,
-                          options_from_collection_for_select(@owners, :id, :name),
-                          { include_blank: "المالك الجديد" },
-                          { class: "w-40", "aria-label": "المالك الجديد لـ #{firm.name}" } %>
-                    <%= f.submit "نقل", class: "btn btn-ghost btn-sm" %>
+              <% if current_admin.super_admin? %>
+                <td>
+                  <% unless firm.deleted? %>
+                    <%= form_with url: admin_user_firm_path(@user, firm), method: :delete,
+                          class: "flex gap-1 items-center" do |f| %>
+                      <%= f.select :new_owner_id,
+                            options_from_collection_for_select(@owners, :id, :name),
+                            { include_blank: "المالك الجديد" },
+                            { class: "w-40", "aria-label": "المالك الجديد لـ #{firm.name}" } %>
+                      <%= f.submit "نقل", class: "btn btn-ghost btn-sm" %>
+                    <% end %>
+                  <% else %>
+                    <span class="text-xs text-muted">استعد النشاط أولاً لنقله</span>
                   <% end %>
-                <% else %>
-                  <span class="text-xs text-muted">استعد النشاط أولاً لنقله</span>
-                <% end %>
-              </td>
+                </td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>
@@ -130,21 +140,23 @@
   <% end %>
   <%= render "admin/shared/pagination", pagy: @firms_pagy %>
 
-  <% unless @user.deleted? %>
-    <div class="form-actions">
-      <%= form_with url: admin_user_firms_path(@user), method: :post,
-            class: "flex gap-2 items-center flex-wrap" do |f| %>
-        <%= f.select :firm_id,
-              options_from_collection_for_select(@attachable_firms, :id,
-                ->(firm) { "#{firm.name} — #{firm.owner.name}" }),
-              { include_blank: "اختر نشاطًا قائمًا" },
-              { class: "w-72", "aria-label": "نشاط لضمه" } %>
-        <%= f.submit "ضم إلى هذا المستخدم", class: "btn btn-sm" %>
-      <% end %>
-      <%= link_to new_admin_firm_path(owner_id: @user.id), class: "btn btn-ghost btn-sm" do %>
-        <%= icon(:plus, size: 14) %> نشاط جديد
-      <% end %>
-    </div>
+  <% if current_admin.super_admin? %>
+    <% unless @user.deleted? %>
+      <div class="form-actions">
+        <%= form_with url: admin_user_firms_path(@user), method: :post,
+              class: "flex gap-2 items-center flex-wrap" do |f| %>
+          <%= f.select :firm_id,
+                options_from_collection_for_select(@attachable_firms, :id,
+                  ->(firm) { "#{firm.name} — #{firm.owner.name}" }),
+                { include_blank: "اختر نشاطًا قائمًا" },
+                { class: "w-72", "aria-label": "نشاط لضمه" } %>
+          <%= f.submit "ضم إلى هذا المستخدم", class: "btn btn-sm" %>
+        <% end %>
+        <%= link_to new_admin_firm_path(owner_id: @user.id), class: "btn btn-ghost btn-sm" do %>
+          <%= icon(:plus, size: 14) %> نشاط جديد
+        <% end %>
+      </div>
+    <% end %>
   <% end %>
 </section>
 
@@ -179,8 +191,10 @@
 <section class="card mt">
   <div class="card-header">
     <h2>سجل الاشتراكات</h2>
-    <%= link_to new_admin_subscription_path(user_id: @user.id), class: "btn btn-ghost btn-sm text-xs" do %>
-      <%= icon(:plus, size: 14) %> إضافة اشتراك جديد
+    <% if current_admin.super_admin? %>
+      <%= link_to new_admin_subscription_path(user_id: @user.id), class: "btn btn-ghost btn-sm text-xs" do %>
+        <%= icon(:plus, size: 14) %> إضافة اشتراك جديد
+      <% end %>
     <% end %>
   </div>
   <% if @subscriptions.any? %>

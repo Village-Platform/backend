@@ -1,8 +1,10 @@
 <%= page_header @campaign.title do %>
   <%= link_to admin_notification_campaigns_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> كل الحملات<% end %>
-  <% if @campaign.scheduled? %>
-    <%= button_to cancel_admin_notification_campaign_path(@campaign), method: :patch, class: "btn btn-ghost",
-          form: { data: { confirm: "إلغاء الحملة؟ لن تُرسل." } } do %><%= icon(:close, size: 16) %> إلغاء الحملة<% end %>
+  <% if current_admin.super_admin? %>
+    <% if @campaign.scheduled? %>
+      <%= button_to cancel_admin_notification_campaign_path(@campaign), method: :patch, class: "btn btn-ghost",
+            form: { data: { confirm: "إلغاء الحملة؟ لن تُرسل." } } do %><%= icon(:close, size: 16) %> إلغاء الحملة<% end %>
+    <% end %>
   <% end %>
 <% end %>
 

@@ -632,6 +632,58 @@
     @apply bg-bad text-white border-transparent;
   }
 
+  /* ---------- row action menu and bulk selection ---------- */
+  /* One ⋯ button per row (Admin::ActionsHelper#row_actions), a native <details>. Without JS the
+     list opens below its button; admin_actions.js pins it to the viewport instead, since the
+     table's scroll box would clip it. */
+  .row-menu {
+    @apply relative inline-block;
+  }
+  .row-menu > summary {
+    list-style: none;
+  }
+  .row-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .row-menu[open] > summary {
+    @apply bg-surface2;
+  }
+  .row-menu-list {
+    @apply absolute top-full end-0 z-40 mt-1 min-w-44 rounded-xl border border-line
+           bg-surface p-1 shadow-lg;
+  }
+  .row-menu-list form.button_to {
+    @apply block;
+  }
+  .row-menu-item {
+    @apply flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink text-start
+           no-underline whitespace-nowrap cursor-pointer hover:bg-surface2 hover:text-ink;
+  }
+  .row-menu-item.is-danger {
+    @apply text-bad hover:bg-bad/10 hover:text-bad;
+  }
+  /* The bar above a table; its buttons act on the checked rows. */
+  .bulk-bar {
+    @apply flex flex-wrap items-center gap-2 mb-3 px-3 py-2 rounded-xl border border-line
+           bg-surface;
+  }
+  .bulk-count {
+    @apply me-auto text-xs text-muted;
+  }
+  .bulk-bar:not(.is-idle) .bulk-count {
+    @apply font-medium text-primary;
+  }
+  .btn:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+  .bulk-check {
+    @apply w-4 h-4 align-middle cursor-pointer accent-primary;
+  }
+  /* Selection is an action colour: green, never gold. */
+  tr:has(.bulk-check:checked) td {
+    @apply bg-primary/5;
+  }
+
   /* ---------- confirm dialog ---------- */
   /* A native <dialog> opened with showModal(): top layer, focus kept inside, Escape cancels.
      Preflight zeroes its margin, so m-auto centres it again. */

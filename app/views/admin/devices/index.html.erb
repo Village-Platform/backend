@@ -1,5 +1,7 @@
 <%= page_header "الأجهزة", subtitle: "تسجيلات التطبيق التي تستقبل الإشعارات" do %>
-  <%= link_to new_admin_device_path, class: "btn" do %><%= icon(:plus, size: 16) %> إضافة جهاز<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_device_path, class: "btn" do %><%= icon(:plus, size: 16) %> إضافة جهاز<% end %>
+  <% end %>
 <% end %>
 
 <%= form_with url: admin_devices_path, method: :get, class: "flex flex-wrap gap-2 items-center mb-4" do |f| %>
@@ -8,20 +10,42 @@
   <%= button_tag type: "submit", class: "btn btn-ghost", name: nil do %><%= icon(:search, size: 16) %> بحث<% end %>
 <% end %>
 
+<% if @devices.any? && current_admin.super_admin? %>
+  <%= bulk_bar("devices-bulk") do %>
+    <%= bulk_button "حذف المحدد", bulk_destroy_admin_devices_path, :trash, method: :delete, danger: true,
+          confirm: "حذف الأجهزة المحددة؟" %>
+  <% end %>
+<% end %>
+
 <div class="tbl">
   <table>
-    <thead><tr><th>المستخدم</th><th>رمز الاشعارات</th><th>الإصدار</th><th>آخر ظهور</th><th>إجراءات</th></tr></thead>
+    <thead>
+      <tr>
+        <% if current_admin.super_admin? %>
+          <th><%= bulk_check_all("devices-bulk") %></th>
+        <% end %>
+        <th>المستخدم</th><th>رمز الاشعارات</th><th>الإصدار</th><th>آخر ظهور</th><th>إجراءات</th>
+      </tr>
+    </thead>
     <tbody>
       <% @devices.each do |device| %>
         <tr>
+          <% if current_admin.super_admin? %>
+            <td><%= bulk_check(device, "devices-bulk", label: device.user&.name || "زائر") %></td>
+          <% end %>
           <td><%= device.user ? link_to(device.user.name, admin_user_path(device.user)) : badge("زائر") %></td>
           <td class="rtl"><%= truncate(device.token, length: 32) %></td>
           <td><%= device.app_version.presence || "—" %></td>
           <td><%= fmt_time(device.last_seen_at) %></td>
           <td class="actions">
-            <%= link_to admin_device_path(device), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %>
-            <%= link_to edit_admin_device_path(device), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 14) %><% end %>
-            <%= button_to admin_device_path(device), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف", form: { data: { confirm: "حذف هذا الجهاز؟" } } do %><%= icon(:trash, size: 14) %><% end %>
+            <%= row_actions do %>
+              <%= row_link "عرض", admin_device_path(device), :eye %>
+              <% if current_admin.super_admin? %>
+                <%= row_link "تعديل", edit_admin_device_path(device), :edit %>
+                <%= row_button "حذف", admin_device_path(device), :trash, method: :delete, danger: true,
+                      confirm: "حذف هذا الجهاز؟" %>
+              <% end %>
+            <% end %>
           </td>
         </tr>
       <% end %>

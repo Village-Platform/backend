@@ -52,6 +52,11 @@ module Admin
       destroy_and_redirect(@notification, admin_notifications_path)
     end
 
+    # DELETE /admin/notifications/bulk_destroy: deletes the rows selected on the index page.
+    def bulk_destroy
+      bulk_destroy_in(Notification.all, fallback: admin_notifications_path)
+    end
+
     private
 
     def render_new(attrs, error)
