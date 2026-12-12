@@ -30,24 +30,15 @@ namespace :firms do
     puts "Dry run: nothing was written. Run again with APPLY=1." unless apply
   end
 
-  # One-off: rewrites phones saved before Firm normalized them (PhoneNumber), deleted firms
-  # included. Dry run unless APPLY=1; safe to re-run. A plain UPDATE (update_columns refuses
-  # soft-deleted rows), so a rewritten number neither sends a firm back to review nor touches updated_at.
+  # One-off: rewrites phones saved before Firm normalized them (Firms::NormalizePhones; the same
+  # run is on the dashboard at /admin/firm_phones). Dry run unless APPLY=1; safe to re-run.
   desc "Rewrite firm phones into the normalized form (APPLY=1 to write)"
   task normalize_phones: :environment do
     apply = ENV["APPLY"] == "1"
-    changed = 0
+    changes = apply ? Firms::NormalizePhones.apply! : Firms::NormalizePhones.changes
 
-    Firm.with_deleted.where.not(phone: nil).find_each do |firm|
-      normalized = Firm.normalize_value_for(:phone, firm.phone)
-      next if normalized == firm.phone
-
-      changed += 1
-      puts "  ##{firm.id}  #{firm.phone.inspect} -> #{normalized.inspect}"
-      Firm.unscoped.where(id: firm.id).update_all(phone: normalized) if apply
-    end
-
-    puts "#{apply ? "Rewrote" : "Would rewrite"} #{changed} firm phone(s)."
+    changes.each { |change| puts "  ##{change.firm.id}  #{change.from.inspect} -> #{change.to.inspect}" }
+    puts "#{apply ? "Rewrote" : "Would rewrite"} #{changes.size} firm phone(s)."
     puts "Dry run: nothing was written. Run again with APPLY=1." unless apply
   end
 end

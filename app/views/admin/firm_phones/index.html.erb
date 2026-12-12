@@ -1,0 +1,32 @@
+<%= page_header "توحيد أرقام الأنشطة",
+      subtitle: "الأرقام المحفوظة قبل التوحيد بصيغ مختلفة (‎+2010…‎ أو ‎0020…‎) تتحول لصيغة واحدة ‎010…‎، عشان الرقم الواحد يتعرف مهما اتكتب" do %>
+  <% if current_admin.super_admin? && @changes.any? %>
+    <%= button_to admin_firm_phones_path, class: "btn",
+          form: { data: { confirm: "توحيد #{@changes.size} رقم هاتف؟",
+                          confirm_detail: "الأرقام هتتكتب بالصيغة الجديدة. حالة الأنشطة مش هتتغير ومش هترجع للمراجعة." } } do %>
+      <%= icon(:check, size: 16) %> توحيد <%= @changes.size %> رقم
+    <% end %>
+  <% end %>
+<% end %>
+
+<div class="tbl">
+  <% if @changes.any? %>
+    <table>
+      <thead><tr><th>النشاط</th><th>الرقم الحالي</th><th>بعد التوحيد</th></tr></thead>
+      <tbody>
+        <% @changes.each do |change| %>
+          <tr>
+            <td class="cell-main">
+              <%= link_to change.firm.name, admin_firm_path(change.firm) %>
+              <%= badge("محذوف", "red") if change.firm.deleted? %>
+            </td>
+            <td class="ltr"><%= change.from %></td>
+            <td class="ltr"><%= change.to.presence || "—" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("كل أرقام الأنشطة موحّدة. مفيش حاجة محتاجة تتغير.") %>
+  <% end %>
+</div>

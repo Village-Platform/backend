@@ -222,7 +222,8 @@ These are easy to break from a single file and are covered by request specs:
 - **Phones are normalized** (`normalizes :phone`, digits and `+` only), so a lookup by raw input has
   to go through `User.normalize_value_for(:phone, input)` — seeds and the admin login already do.
   Firm phones go further (`PhoneNumber`): Egyptian numbers in any spelling (+2010…, 0020…, 2010…,
-  010…) are stored in the local form `010…`; older rows are rewritten by `bin/rails firms:normalize_phones`.
+  010…) are stored in the local form `010…`; older rows are rewritten by `Firms::NormalizePhones`, from
+  `/admin/firm_phones` (super admins) or `bin/rails firms:normalize_phones`.
 - **Nearly every association is `dependent: :restrict_with_error`.** Deletes fail loudly instead of
   cascading; surface the message (`destroy_and_redirect` in admin, `errors.api.cannot_delete` in the
   API) rather than working around the restriction.

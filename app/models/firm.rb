@@ -99,7 +99,7 @@ class Firm < ApplicationRecord
 
   # One spelling per number (PhoneNumber): +2010…, 0020 10… and 010… are all stored as 010…, so
   # duplicates can be found and searches typed as 010… match. Rows saved before this are rewritten
-  # by `bin/rails firms:normalize_phones`.
+  # by Firms::NormalizePhones (/admin/firm_phones, or `bin/rails firms:normalize_phones`).
   normalizes :phone, with: ->(phone) { PhoneNumber.normalize(phone) }
 
   validates :name, presence: true, length: { maximum: 150 }
