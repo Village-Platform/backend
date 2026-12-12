@@ -50,6 +50,10 @@ class User < ApplicationRecord
   has_many :firms, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
   has_many :articles, foreign_key: :author_id, inverse_of: :author, dependent: :restrict_with_error
   has_many :subscriptions, dependent: :restrict_with_error
+  has_many :listings, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
+  has_many :listing_favorites, dependent: :delete_all
+  # Moderation history: kept with the account's tombstone.
+  has_many :listing_reports, foreign_key: :reporter_id, inverse_of: :reporter, dependent: nil
   has_many :notifications, dependent: :delete_all
   has_many :devices, dependent: :nullify
   has_many :topic_subscriptions, dependent: :delete_all
@@ -71,7 +75,8 @@ class User < ApplicationRecord
   validates :phone, format: { with: EGYPTIAN_MOBILE, message: :egyptian_mobile },
                     on: :profile_update, if: :will_save_change_to_phone?
   validates :email, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
-  validates :email, format: { with: /@[^@\s]+\.[^@\s.]+\z/ }, allow_nil: true,
+  # Also needs a dot in the domain (EMAIL_REGEXP accepts "a@b"). Anchored at both ends.
+  validates :email, format: { with: /\A[^@\s]+@[^@\s]+\.[^@\s.]+\z/ }, allow_nil: true,
                     if: -> { will_save_change_to_email? && !errors.of_kind?(:email, :invalid) }
   validates :password, length: { minimum: 8, maximum: 72 }, allow_nil: true
   validate :avatar_is_valid, if: -> { attachment_changes.key?("avatar") && avatar.attached? }
@@ -84,6 +89,16 @@ class User < ApplicationRecord
   # does not: roles are read from this row on every request.
   before_save :revoke_tokens, if: -> { persisted? && will_save_change_to_password_digest? }
   after_destroy { User.unscoped.where(id:).update_counters(token_version: 1) }
+
+  # Words that do not stand alone as a first name: "أم أحمد", "أبو علي", "عبد الله".
+  NAME_PREFIXES = %w[ أم ام أبو ابو عبد ].freeze
+
+  # What the apps call the user by (the home greeting, the seller card): the first word of the
+  # name, or the first two when it starts with أم / أبو / عبد.
+  def first_name
+    words = name.to_s.split
+    words.size > 1 && NAME_PREFIXES.include?(words.first) ? words.first(2).join(" ") : words.first.to_s
+  end
 
   def deleted?
     deleted_at.present?
@@ -106,6 +121,13 @@ class User < ApplicationRecord
 
   def reviewer?
     REVIEWER_ROLES.include?(role)
+  end
+
+  # Has a public profile (UserPolicy#show?): something of theirs is already public in the apps.
+  def publicly_visible?
+    return false if deleted?
+
+    firms.visible.exists? || articles.published.exists?
   end
 
   # Whether a new firm or article of this user goes live without review: reviewers always, firm

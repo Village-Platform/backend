@@ -17,7 +17,8 @@ RSpec.describe PushNotificationJob do
     message = fcm.deliveries.sole
     expect(message[:token]).to eq("t")
     expect(message[:notification]).to eq(title: "T", body: "B")
-    expect(message[:data]).to include("screen" => "subscription", "id" => "5", "notification_id" => notification.id.to_s)
+    expect(message[:data]).to include("screen" => "subscription", "id" => "5", "notification_id" => notification.id.to_s,
+                                      "kind" => "subscription_rejected")
   end
 
   it "does not push to a detached device" do

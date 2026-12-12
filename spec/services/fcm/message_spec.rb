@@ -6,6 +6,7 @@ RSpec.describe Fcm::Message do
     expect(payload[:data]).to eq("id" => "42", "screen" => "article")
     expect(payload[:notification]).to eq(title: "T", body: "B")
     expect(payload.dig(:android, :priority)).to eq("high")
+    expect(payload.dig(:webpush, :headers, :Urgency)).to eq("high")
     expect(payload.keys).not_to include(:token, :topic, :condition)
   end
 

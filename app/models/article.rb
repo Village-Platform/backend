@@ -38,9 +38,10 @@
 class Article < ApplicationRecord
   acts_as_paranoid
   include ImageAttachments
-  # `author` is admin-only: it leads to a User, and through it to a phone number.
-  ransack_tiers public: %w[ id title kind published_at ],
-                admin: %w[ body author_id created_at updated_at deleted_at ],
+  # `author` is admin-only: it leads to a User, and through it to a phone number. `author_id` is
+  # public: every public response already shows author.id, and a profile lists its posts with it.
+  ransack_tiers public: %w[ id title kind published_at author_id ],
+                admin: %w[ body created_at updated_at deleted_at ],
                 admin_associations: %w[ author ]
 
   enum :kind, { news: 0, article: 1, announcement: 2, deaths: 3 }, default: :news, validate: true

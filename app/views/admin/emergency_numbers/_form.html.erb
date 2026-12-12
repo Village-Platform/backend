@@ -1,0 +1,12 @@
+<%= form_with model: [:admin, number], class: "form card" do |f| %>
+  <%= render "admin/shared/errors", record: number %>
+  <div class="form-grid">
+    <div class="field"><%= f.label :name, "الاسم" %><%= f.text_field :name, required: true, maxlength: 40, placeholder: "الإسعاف" %></div>
+    <div class="field"><%= f.label :number, "الرقم" %><%= f.telephone_field :number, required: true, maxlength: 20, placeholder: "123" %></div>
+    <div class="field"><%= f.label :position, "الترتيب" %><%= f.number_field :position, step: 1 %></div>
+  </div>
+  <div class="form-actions">
+    <%= f.submit "حفظ", class: "btn" %>
+    <%= link_to "إلغاء", admin_emergency_numbers_path, class: "btn btn-ghost" %>
+  </div>
+<% end %>

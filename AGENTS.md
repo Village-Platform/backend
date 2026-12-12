@@ -20,7 +20,8 @@ bin/rails db:reset                       # drop/recreate/seed development (seeds
 bin/rails s
 bin/rails tailwindcss:watch              # rebuild admin CSS on change; run beside the server
 
-bundle exec rspec                        # full suite
+PARALLEL_TEST_PROCESSORS=4 bundle exec rake parallel:create parallel:load_schema parallel:spec # full suite
+bundle exec rspec                        # serial full suite
 bundle exec rspec spec/requests/api/v1/firms_spec.rb        # one file
 bundle exec rspec spec/requests/api/v1/firms_spec.rb:25     # one example by line
 

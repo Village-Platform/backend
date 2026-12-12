@@ -35,7 +35,7 @@ RSpec.describe "db/seeds.rb" do
   it "does not create fictional subscriptions" do
     seed!
 
-    expect(Subscription).to be_empty
+    expect(Subscription.count).to eq(0)
   end
 
   it "imports the real places from Google Maps" do
@@ -50,18 +50,18 @@ RSpec.describe "db/seeds.rb" do
 
     pharmacy = Firm.find_by!(name: "صيدليات العمري [ اجهور الكبري ]")
     expect(pharmacy.category.name).to eq("صيدليات")
-    expect(pharmacy.phone).to eq("01008501029")
-    expect(pharmacy.address).to eq("أول شارع الشكارة، أجهور الكبرى، طوخ، القليوبية")
+    expect(pharmacy.phone).to eq("+201008501029")
+    expect(pharmacy.address).to eq("أول شارع الشكارة, Aghour Al Kubra, Toukh, Al-Qalyubia Governorate 13731, Egypt")
     expect(pharmacy.latitude).to eq(BigDecimal("30.298964"))
   end
 
   it "is idempotent" do
     seed!
-    counts = [ User.count, Firm.count, Article.count, Subscription.count, Category.count, ActiveStorage::Attachment.count, FeatureFlag.count ]
+    counts = [ User.count, Firm.count, Article.count, Subscription.count, Category.count, ListingCategory.count, ActiveStorage::Attachment.count, FeatureFlag.count ]
 
     seed!
 
-    expect([ User.count, Firm.count, Article.count, Subscription.count, Category.count, ActiveStorage::Attachment.count, FeatureFlag.count ]).to eq(counts)
+    expect([ User.count, Firm.count, Article.count, Subscription.count, Category.count, ListingCategory.count, ActiveStorage::Attachment.count, FeatureFlag.count ]).to eq(counts)
   end
 
   it "seeds the plans flag off, and keeps a flag switched on from the dashboard on" do
@@ -82,6 +82,15 @@ RSpec.describe "db/seeds.rb" do
       expect(category.icon_image).to be_attached, "#{category.name} has no icon image"
       expect(category.icon_image.filename.to_s).to eq("#{category.icon}.png")
     end
+  end
+
+  it "seeds the eight marketplace categories in order" do
+    seed!
+
+    expect(ListingCategory.active.ordered.pluck(:name)).to eq(
+      %w[ موبايلات\ وأجهزة أجهزة\ منزلية أثاث عربيات\ وموتوسيكلات مواشي\ وطيور مستلزمات\ زراعية ملابس أخرى ]
+    )
+    expect(ListingCategory.pluck(:icon)).to all(match(/\A[a-z]+\z/))
   end
 
   it "seeds the everyone topic and a public news topic, once" do

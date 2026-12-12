@@ -23,10 +23,11 @@ RSpec.describe "Admin listings", type: :request do
     expect(href).to include("q=zayed")
   end
 
-  it "shows public visibility as a switch" do
+  it "shows public visibility as a read-only mark, not a switch" do
     create(:firm)
     get "/admin/firms"
-    expect(doc.at_css("tbody .switch")).to be_present
+    expect(doc.at_css("tbody .mark")).to be_present
+    expect(doc.at_css("tbody .switch")).to be_nil
   end
 
   it "renders the subscription status filter as a tab row" do

@@ -31,13 +31,13 @@ RSpec.describe "Admin hardening", type: :request do
   end
 
   describe "state that used to be words" do
-    it "gives the visibility switch an accessible name" do
+    it "says the visibility out loud, not only with a check mark" do
       create(:firm)
       get "/admin/firms"
 
-      switch = doc.at_css("tbody .switch")
-      expect(switch).to be_present
-      expect(switch["aria-label"]).to be_present
+      mark = doc.at_css("tbody .mark")
+      expect(mark).to be_present
+      expect(mark.at_css(".sr-only").text).to eq("ظاهر").or eq("غير ظاهر")
     end
 
     it "marks the active filter tab for assistive technology" do

@@ -4,7 +4,9 @@
 # With two-factor sign-in on (ReviewerMfa), a correct password only starts a short pending step;
 # the reviewer is signed in once the authenticator code is checked (Admin::SecondFactorsController).
 module AdminSession
-  TTL = 12.hours
+  # Counted from sign-in, not from the last request: a week after the password, it is asked again.
+  # The cookie lives as long (config/initializers/session_store.rb), so closing the browser keeps it.
+  TTL = 1.week
   # Long enough to install an authenticator app and scan the QR code during a first setup.
   PENDING_TTL = 10.minutes
 

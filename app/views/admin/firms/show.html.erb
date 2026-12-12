@@ -2,7 +2,7 @@
   <% if @firm.deleted? %>
     <%= badge("محذوف", "red") %>
     <% if current_admin.super_admin? %>
-      <%= button_to restore_admin_firm_path(@firm), method: :patch, class: "btn btn-gold" do %>
+      <%= button_to restore_admin_firm_path(@firm), method: :patch, class: "btn" do %>
         <%= icon(:restore, size: 16) %> استعادة النشاط
       <% end %>
       <%= button_to destroy_fully_admin_firm_path(@firm), method: :delete, class: "btn btn-danger",
@@ -16,11 +16,11 @@
     <% if @firm.pending? || @firm.rejected? || (current_admin.super_admin? && @firm.suspended?) %>
       <%= button_to approve_admin_firm_path(@firm), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> اعتماد<% end %>
     <% end %>
-    <% if current_admin.super_admin? %>
-      <% unless @firm.suspended? %>
-        <%= button_to suspend_admin_firm_path(@firm), method: :patch, class: "btn btn-ghost",
-              form: { data: { confirm: "إيقاف النشاط وإخفاؤه من التطبيق؟" } } do %><%= icon(:close, size: 16) %> إيقاف<% end %>
-      <% end %>
+    <% if current_admin.super_admin? && !@firm.suspended? %>
+      <%= button_to suspend_admin_firm_path(@firm), method: :patch, class: "btn btn-ghost",
+            form: { data: { confirm: "إيقاف النشاط وإخفاؤه من التطبيق؟" } } do %><%= icon(:close, size: 16) %> إيقاف<% end %>
+    <% end %>
+    <% if can_change?(@firm) %>
       <%= link_to edit_admin_firm_path(@firm), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
       <%= button_to admin_firm_path(@firm), method: :delete, class: "btn btn-danger",
             form: { data: { confirm: "نقل النشاط إلى سلة المحذوفات؟" } } do %><%= icon(:trash, size: 16) %> حذف<% end %>
@@ -49,7 +49,7 @@
       <span class="text-xs">تم حذف هذا النشاط بتاريخ <%= fmt_time(@firm.deleted_at) %> (<%= time_ago_in_words(@firm.deleted_at) %>).</span>
     </div>
     <div class="flex items-center gap-2">
-      <%= button_to restore_admin_firm_path(@firm), method: :patch, class: "btn btn-sm btn-gold" do %>
+      <%= button_to restore_admin_firm_path(@firm), method: :patch, class: "btn btn-sm" do %>
         <%= icon(:restore, size: 14) %> استعادة النشاط
       <% end %>
       <%= button_to destroy_fully_admin_firm_path(@firm), method: :delete, class: "btn btn-sm btn-danger",
@@ -71,7 +71,14 @@
         <small>يظهر فقط بعد اعتماده، وطالما لم يُعلَّق.</small>
       <% end %>
     </dd>
-    <dt>المالك</dt><dd><%= current_admin.super_admin? ? link_to(@firm.owner.name, admin_user_path(@firm.owner)) : @firm.owner.name %> — <span class="ltr"><%= @firm.owner.phone %></span></dd>
+    <dt>رقم النشاط</dt><dd class="ltr">#<%= @firm.id %></dd>
+    <dt>التصنيف</dt><dd><%= link_to(@firm.category.name, current_admin.super_admin? ? edit_admin_category_path(@firm.category) : admin_category_path(@firm.category)) %></dd>
+    <dt>المالك</dt>
+    <dd>
+      <%= link_to(@firm.owner.name, admin_user_path(@firm.owner)) %>
+      — <span class="ltr"><%= @firm.owner.phone %></span>
+      <%= enum_badge(User, :role, @firm.owner.role) %>
+    </dd>
     <% if @firm.reviewed_at %>
       <dt>تمت المراجعة</dt><dd><%= fmt_time(@firm.reviewed_at) %> — <%= @firm.reviewed_by&.name %></dd>
     <% end %>
@@ -81,10 +88,31 @@
     <dt>الهاتف</dt><dd class="ltr"><%= @firm.phone.presence || "—" %></dd>
     <dt>واتساب</dt><dd class="ltr"><%= @firm.whatsapp.presence || "—" %></dd>
     <dt>العنوان</dt><dd><%= @firm.address.presence || "—" %></dd>
-    <dt>مواعيد العمل</dt><dd><%= @firm.working_hours.presence || "—" %></dd>
+    <dt>مواعيد العمل</dt>
+    <dd>
+      <% status = Firms::OpeningHours.status(@firm) %>
+      <% if status.text %><div class="mb-1"><%= badge(status.text, status.open ? "green" : "gray") %></div><% end %>
+      <% if @firm.open_24h %>
+        مفتوح ٢٤ ساعة
+      <% elsif @firm.hours.any? %>
+        <ul class="text-sm">
+          <% @firm.hours.group_by(&:day_of_week).each do |day, rows| %>
+            <li>
+              <span class="font-semibold"><%= FirmHour::DAY_NAMES[day] %>:</span>
+              <%= rows.any?(&:closed?) ? "إجازة" : rows.map { "#{_1.opens_at}–#{_1.closes_at}" }.join("، ") %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <span class="text-muted">غير محددة</span>
+      <% end %>
+      <% if @firm.working_hours.present? %><small>النص القديم: <%= @firm.working_hours %></small><% end %>
+    </dd>
+    <% if @firm.featured %><dt>مميز</dt><dd><%= badge("يظهر في الرئيسية", "green") %></dd><% end %>
     <dt>الموقع</dt>
     <dd>
       <% if @firm.latitude && @firm.longitude %>
+        <span class="ltr"><%= @firm.latitude %>, <%= @firm.longitude %></span> —
         <%= link_to "https://maps.google.com/?q=#{@firm.latitude},#{@firm.longitude}", target: "_blank", rel: "noopener" do %>
           <%= icon(:map, size: 16) %> فتح على الخريطة
         <% end %>
@@ -93,6 +121,7 @@
     <dt>الوصف</dt><dd><%= simple_format(@firm.description.presence || "—") %></dd>
     <dt>الصور</dt><dd><%= render "admin/shared/attachments", record: @firm %></dd>
     <dt>تاريخ الإضافة</dt><dd><%= fmt_time(@firm.created_at) %></dd>
+    <dt>آخر تعديل</dt><dd><%= fmt_time(@firm.updated_at) %></dd>
     <% if @firm.deleted? %>
       <dt>تاريخ الحذف</dt><dd class="text-bad"><%= fmt_time(@firm.deleted_at) %> (<%= time_ago_in_words(@firm.deleted_at) %>)</dd>
     <% end %>

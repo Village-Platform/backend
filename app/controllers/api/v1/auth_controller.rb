@@ -9,6 +9,17 @@ module Api
       rate_limit to: 30, within: 1.minute, only: :guest,
                  with: -> { render_error(:too_many_requests, "rate_limited") }
 
+      # Password guessing: per IP, and per phone so one account cannot be hammered from many IPs.
+      # Note: counted in Rails.cache, which is per process while production uses :memory_store.
+      rate_limit to: 10, within: 3.minutes, only: :login, name: "login-ip",
+                 with: -> { render_error(:too_many_requests, "rate_limited") }
+      rate_limit to: 10, within: 15.minutes, only: :login, name: "login-phone",
+                 by: -> { params[:phone].to_s.gsub(/\D/, "").last(10) },
+                 with: -> { render_error(:too_many_requests, "rate_limited") }
+      # Account creation: each one is a Slack ping and a row; also slows phone-number probing.
+      rate_limit to: 5, within: 1.hour, only: :register,
+                 with: -> { render_error(:too_many_requests, "rate_limited") }
+
       # POST /api/v1/auth/guest -> { data: { token } }
       # For browsing without an account. It names no user: endpoints that need one still answer 401.
       def guest
@@ -29,9 +40,11 @@ module Api
       # { "phone": "...", "password": "..." }
       def login
         phone = User.normalize_value_for(:phone, params.require(:phone))
-        user = User.not_deleted.find_by(phone:)
+        # authenticate_by takes as long for an unknown phone as for a wrong password, so the
+        # response time does not tell which phone numbers have accounts.
+        user = User.not_deleted.authenticate_by(phone:, password: params.require(:password))
 
-        if user&.authenticate(params.require(:password))
+        if user
           Observability::Metrics.increment(:logins, surface: "api", result: "success")
           SlackActivity.signed_in(user, surface: "api")
           render json: auth_payload(user)

@@ -18,7 +18,7 @@ development:
 # re-generated from your development database when you run "rake".
 test:
   <<: *default
-  database: aghour_services_test
+  database: aghour_services_test<%= ENV["TEST_ENV_NUMBER"] %>
 
 # In production set DATABASE_URL, e.g. postgres://user:pass@host/aghour_services_production.
 # The URL may point to a transaction pooler,

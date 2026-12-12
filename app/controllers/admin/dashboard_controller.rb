@@ -21,6 +21,7 @@ module Admin
       @expiring = expiring.includes(:user, :subscription_plan).order(:ends_at).limit(10)
       @pending_firms = Firm.pending.includes(:category, :owner).order(:created_at).limit(10)
       @revenue = Dashboards::MonthlyRevenue.call(months: 7)
+      @revenue_last_month_to_date = Dashboards::MonthlyRevenue.last_month_to_date
       @activity = Dashboards::RecentActivity.call(limit: 6)
     end
 

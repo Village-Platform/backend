@@ -13,6 +13,8 @@ Metrics, traces, logs, dashboards and alerts for the API on the single-node k3s 
                                      │ node-exporter, kube-state-metrics, postgres-exp│
                                      └───────────────────────────────────────────────┘
  Logs: every container in village, observability and argocd (/var/log/pods) → collector → Loki.
+ Also shared by DorfSys (namespaces dorfsys-*, github.com/dorfsys/dorfsys-gitops → observability/):
+ its api's OTLP, its pod logs, and its Grafana folder "DorfSys" (ConfigMap dorfsys-dashboards).
  Outside the node: uptime probe on /up, healthchecks.io pinged by the reminders CronJob.
 ```
 

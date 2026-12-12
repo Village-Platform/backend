@@ -2,6 +2,9 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
+  annotations:
+    # After the db-migrate hook (wave 1) has succeeded: a failed migration never reaches web.
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: 1
   selector:
@@ -26,13 +29,16 @@ spec:
             # $(VAR) expands from the secret loaded above.
             - name: DATABASE_URL
               value: postgres://village:$(POSTGRES_PASSWORD)@postgres:5432/aghour_services_production
+            # Migrations run in the db-migrate Job (migrate.yaml), never here.
+            - name: DB_PREPARE_ON_BOOT
+              value: "0"
           ports:
             - containerPort: 3000
-          # The entrypoint runs db:prepare_locked before Puma, so the first boot is slow.
+          # Boot is just Puma now (migrations moved to the db-migrate Job): 2 minutes is plenty.
           startupProbe:
             httpGet: { path: /up, port: 3000 }
             periodSeconds: 5
-            failureThreshold: 60
+            failureThreshold: 24
           readinessProbe:
             httpGet: { path: /up, port: 3000 }
             periodSeconds: 10

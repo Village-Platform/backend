@@ -7,6 +7,14 @@ module Dashboards
 
     def self.call(months: 7) = new(months).call
 
+    # Last month's approved revenue up to this moment one month ago. The dashboard compares
+    # the month so far with this, so on the 2nd it weighs two days against two days instead
+    # of against all of last month.
+    def self.last_month_to_date(now: Time.current)
+      a_month_ago = now - 1.month
+      Subscription.active.where(reviewed_at: a_month_ago.beginning_of_month..a_month_ago).sum(:amount_cents)
+    end
+
     def initialize(months)
       @months = months
     end

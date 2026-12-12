@@ -26,12 +26,16 @@
 
 # An app install that can receive pushes. Guests have no user.
 #
+# "android" is the native app. "ios" is the iPhone web app (the PWA, web push through FCM): it
+# registers through the mobile API like Android and joins topics, and app_version holds its
+# release version (the GitHub release tag).
+#
 # "web" is a dashboard browser (web push, Admin::PushDevicesController): it always belongs to an
 # admin, gets only that admin's personal pushes and never joins topics, so campaigns stay with the
 # apps. The mobile API accepts APP_PLATFORMS only.
 class Device < ApplicationRecord
-  PLATFORMS = %w[ android web ].freeze
-  APP_PLATFORMS = %w[ android ].freeze
+  PLATFORMS = %w[ android ios web ].freeze
+  APP_PLATFORMS = %w[ android ios ].freeze
 
   scope :app, -> { where(platform: APP_PLATFORMS) }
 

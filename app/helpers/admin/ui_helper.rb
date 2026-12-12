@@ -36,9 +36,18 @@ module Admin
       badge(value ? "نعم" : "لا", TONES[!!value])
     end
 
-    # Read-only inline toggle, for a boolean a row only reports. The state is carried by
-    # colour and knob position, so it needs a name of its own: this replaced a cell that
-    # used to read "نعم"/"لا" out loud.
+    # A boolean a row only reports: a check for yes, a dash for no. It must not look like a
+    # control, because clicking it does nothing (the switch below is for real toggles). The
+    # words stay for screen readers, as in the "نعم"/"لا" cell this replaced.
+    def check_mark(value, label: nil)
+      text = label || (value ? "نعم" : "لا")
+      glyph = value ? icon(:check, size: 18) : tag.span("—", "aria-hidden": true)
+      tag.span(safe_join([ glyph, tag.span(text, class: "sr-only") ]),
+               class: [ "mark", ("mark-on" if value) ], title: text)
+    end
+
+    # The look of an on/off toggle. Only inside a button that flips the value (feature flags):
+    # role="img" with a name, because the button carries the action and this carries the state.
     def switch(value, label: nil)
       tag.span(tag.span("", class: "switch-knob"),
                class: [ "switch", ("switch-on" if value) ],
@@ -46,11 +55,20 @@ module Admin
                "aria-label": label || (value ? "نعم" : "لا"))
     end
 
-    # Money is stored in piastres; screens show pounds with the ج.م suffix.
+    # Money is stored in piastres; screens show pounds with the ج.م suffix, grouped with
+    # commas like every other figure on the dashboard (the chart prints 2,450).
+    # Marketplace prices are whole pounds, not piastres like egp.
+    def listing_price(listing)
+      return enum_label(Listing, :price_type, "free") if listing.price_free?
+
+      price = "#{number_with_delimiter(listing.price, delimiter: ",")} ج.م"
+      listing.price_negotiable? ? "#{price} (#{enum_label(Listing, :price_type, "negotiable")})" : price
+    end
+
     def egp(cents)
       return "—" if cents.nil?
 
-      "#{number_with_precision(cents / 100.0, precision: 2, strip_insignificant_zeros: true)} ج.م"
+      "#{number_with_precision(cents / 100.0, precision: 2, strip_insignificant_zeros: true, delimiter: ",")} ج.م"
     end
 
     # Timestamps in tables share one sortable format, and nil shows a dash.
@@ -83,10 +101,7 @@ module Admin
     # The autocomplete JS binds to every [data-admin-search], finds its listbox through
     # aria-controls and its live-status span through the shared parent. That contract is
     # implicit, so it lives here once rather than in five hand-written call sites.
-    # Admins (reviewers) cannot reach the search endpoint, so they get the plain field.
     def search_combobox(scope, wrapper_class: "searchable-field")
-      return tag.div(capture { yield({}) }, class: wrapper_class) unless current_admin.super_admin?
-
       results_id = "#{scope}-search-results"
       attrs = {
         role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false",
@@ -104,9 +119,9 @@ module Admin
       end
     end
 
-    # Firms and articles waiting for a reviewer: the sidebar badge and the topbar bell.
+    # Firms, articles and marketplace listings waiting for a reviewer: the sidebar badge and the topbar bell.
     def pending_reviews_count
-      @pending_reviews_count ||= Firm.pending.count + Article.pending.count
+      @pending_reviews_count ||= Firm.pending.count + Article.pending.count + Listing.pending.count
     end
 
     # Sidebar sections are a caption above their links; this keeps that markup in one place.

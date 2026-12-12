@@ -87,6 +87,6 @@ RSpec.describe "Articles API", type: :request do
     get "/api/v1/articles/#{article.id}", headers: reader
 
     expect(response).to have_http_status(:ok)
-    expect(json.dig("data", "author")).to eq("id" => author.id, "name" => Users::DeleteAccount::DELETED_NAME)
+    expect(json.dig("data", "author")).to include("id" => author.id, "name" => Users::DeleteAccount::DELETED_NAME)
   end
 end

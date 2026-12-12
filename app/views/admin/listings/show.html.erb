@@ -1,0 +1,96 @@
+<%= page_header @listing.title, subtitle: "سوق أجهور — #{@listing.category.name}" do %>
+  <%= enum_badge(Listing, :status, @listing.status) %>
+  <% if @listing.flagged_at %><%= badge(@listing.flag_reason.presence || "مُعلَّم للمراجعة", "red") %><% end %>
+  <% if @listing.pending? || @listing.rejected? %>
+    <%= button_to approve_admin_listing_path(@listing), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> نشر في السوق<% end %>
+  <% end %>
+  <%= button_to admin_listing_path(@listing), method: :delete, class: "btn btn-danger",
+        form: { data: { confirm: "حذف الإعلان من السوق نهائياً؟", confirm_detail: "لن يتمكن صاحبه من تعديله أو إعادة إرساله.", confirm_tone: "danger" } } do %>
+    <%= icon(:trash, size: 16) %> حذف
+  <% end %>
+<% end %>
+
+<% if @listing.pending? || @listing.active? %>
+  <section class="card mb-4">
+    <div class="card-header"><h2><%= @listing.pending? ? "مراجعة الإعلان" : "إيقاف الإعلان" %></h2></div>
+    <p><small>
+      <% if @listing.pending? %>
+        النشر يُظهر الإعلان في السوق لمدة <%= Listing::DURATION.in_days.to_i %> يوماً ويرسل إشعاراً لصاحبه.
+      <% else %>
+        الرفض يُخرج الإعلان من السوق ويرسل السبب لصاحبه ليعدّله ويعيد إرساله.
+      <% end %>
+    </small></p>
+    <%= form_with url: reject_admin_listing_path(@listing), method: :patch, data: { confirm: "رفض هذا الإعلان؟" } do |f| %>
+      <div class="field">
+        <%= f.label :preset, "سبب الرفض" %>
+        <%= f.select :preset, Listings::Review::PRESET_REASONS, { include_blank: "أخرى (اكتب السبب)" } %>
+      </div>
+      <div class="field">
+        <%= f.label :reason, "تفاصيل" %>
+        <%= f.text_area :reason, rows: 2, placeholder: "اختياري مع سبب جاهز، ومطلوب مع «أخرى»" %>
+      </div>
+      <%= button_tag type: "submit", class: "btn btn-danger" do %><%= icon(:close) %> رفض الإعلان<% end %>
+    <% end %>
+  </section>
+<% end %>
+
+<% if @reports.any? %>
+  <section class="card mb-4">
+    <div class="card-header"><h2>البلاغات (<%= @reports.size %>)</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>السبب</th><th>ملاحظة</th><th>المُبلِّغ</th><th>التاريخ</th></tr></thead>
+        <tbody>
+          <% @reports.each do |report| %>
+            <tr>
+              <td><%= enum_label(ListingReport, :reason, report.reason) %></td>
+              <td><%= report.note.presence || "—" %></td>
+              <td><%= report.reporter.name %></td>
+              <td><%= fmt_time(report.created_at) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>
+
+<section class="card">
+  <dl class="details">
+    <dt>رقم الإعلان</dt><dd class="ltr">#<%= @listing.id %></dd>
+    <dt>الصور</dt>
+    <dd>
+      <div class="flex flex-wrap gap-2">
+        <% @listing.images.each do |image| %>
+          <%= link_to rails_storage_proxy_path(image.file), target: "_blank", rel: "noopener" do %>
+            <%= image_tag rails_storage_proxy_path(image.file), alt: "", loading: "lazy",
+                          class: "w-24 h-24 object-cover rounded-lg border border-line" %>
+          <% end %>
+        <% end %>
+      </div>
+    </dd>
+    <dt>السعر</dt><dd><%= listing_price(@listing) %></dd>
+    <dt>الحالة</dt><dd><%= enum_label(Listing, :condition, @listing.condition) %></dd>
+    <dt>المكان التقريبي</dt><dd><%= @listing.location_note.presence || "—" %></dd>
+    <dt>الوصف</dt><dd><%= simple_format(@listing.description.presence || "—") %></dd>
+    <dt>البائع</dt>
+    <dd>
+      <%= current_admin.super_admin? ? link_to(@listing.owner.name, admin_user_path(@listing.owner)) : @listing.owner.name %>
+      — <span class="ltr"><%= @listing.owner.phone %></span>
+    </dd>
+    <% if @listing.rejection_reason.present? %>
+      <dt>سبب الرفض</dt><dd class="text-bad"><%= @listing.rejection_reason %></dd>
+    <% end %>
+    <% if @listing.reviewed_at %>
+      <dt>آخر مراجعة</dt><dd><%= fmt_time(@listing.reviewed_at) %> — <%= @listing.reviewed_by&.name %></dd>
+    <% end %>
+    <% if @listing.expires_at %>
+      <dt>ينتهي في</dt><dd><%= fmt_time(@listing.expires_at) %></dd>
+    <% end %>
+    <% if @listing.sold_at %>
+      <dt>اتباع في</dt><dd><%= fmt_time(@listing.sold_at) %></dd>
+    <% end %>
+    <dt>تاريخ الإضافة</dt><dd><%= fmt_time(@listing.created_at) %></dd>
+    <dt>آخر تعديل</dt><dd><%= fmt_time(@listing.updated_at) %></dd>
+  </dl>
+</section>

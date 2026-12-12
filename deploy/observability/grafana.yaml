@@ -103,8 +103,20 @@ spec:
             allowUiUpdates: false
             options:
               path: /var/lib/grafana/dashboards/aghour
+          # DorfSys shares this Grafana. Its dashboards are the `dorfsys-dashboards` ConfigMap,
+          # applied from github.com/dorfsys/dorfsys-gitops (observability/), not from this repo.
+          # It must exist before Grafana restarts with this mount, or the pod won't start.
+          - name: dorfsys
+            orgId: 1
+            folder: DorfSys
+            type: file
+            disableDeletion: true
+            allowUiUpdates: false
+            options:
+              path: /var/lib/grafana/dashboards/dorfsys
     dashboardsConfigMaps:
       aghour: aghour-dashboards
+      dorfsys: dorfsys-dashboards
 
     extraConfigmapMounts:
       - name: grafana-alerting

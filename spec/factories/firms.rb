@@ -6,9 +6,12 @@
 #  address          :string
 #  deleted_at       :datetime
 #  description      :text
+#  featured         :boolean          default(FALSE), not null
+#  hours_note       :string
 #  latitude         :decimal(10, 6)
 #  longitude        :decimal(10, 6)
 #  name             :string           not null
+#  open_24h         :boolean          default(FALSE), not null
 #  phone            :string
 #  rejection_reason :text
 #  reviewed_at      :datetime
@@ -25,9 +28,11 @@
 #
 #  index_firms_on_address_trigram         (lower((address)::text) gin_trgm_ops) USING gin
 #  index_firms_on_category_id_and_status  (category_id,status)
+#  index_firms_on_featured                (featured) WHERE featured
 #  index_firms_on_name_trigram            (lower((name)::text) gin_trgm_ops) USING gin
 #  index_firms_on_owner_id                (owner_id)
 #  index_firms_on_phone_trigram           (lower((phone)::text) gin_trgm_ops) USING gin
+#  index_firms_on_search_name_trigram     (translate(lower((name)::text), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin
 #  index_firms_on_status                  (status)
 #
 # Foreign Keys

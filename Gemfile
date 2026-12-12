@@ -6,7 +6,7 @@ gem "puma", ">= 5.0"
 gem "bootsnap", require: false
 gem "propshaft" # asset pipeline for the admin dashboard CSS
 gem "tzinfo-data", platforms: %i[ windows jruby ]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.0"
 gem "pghero"
 gem "pg_query", ">= 6"
 
@@ -52,6 +52,7 @@ gem "opentelemetry-exporter-otlp-metrics", "0.15.0"
 group :development, :test do
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
   gem "rspec-rails", "~> 8.0"
+  gem "parallel_tests"
   gem "factory_bot_rails"
   gem "brakeman", require: false
   gem "rubocop-rails-omakase", require: false

@@ -1,0 +1,141 @@
+# Encrypted database backup to Cloudflare R2 every 12 hours. Setup, retention and restore: README in
+# this folder.
+#
+# Two steps sharing an emptyDir: postgres:16 dumps and checks the dump (init container), then rclone
+# uploads it through a `crypt` remote, so R2 only ever holds ciphertext. BACKUP_PASSPHRASE is the only
+# way to read a backup: keep a copy off this node, or a lost node means unreadable backups.
+#
+# Every run goes to daily/ (two a day); the 03:00 run on Sundays is also copied to weekly/. R2
+# lifecycle rules delete old files.
+#
+# Every run reports to Slack #activity (SLACK_ACTIVITY_WEBHOOK_URL), success or failure; a failure also
+# goes to #alerts. The dump step never fails the pod itself: it leaves /backup/dump.ok behind on
+# success, so the upload step always runs and can report. On success it pings BACKUP_HEALTHCHECK_URL
+# (healthchecks.io), if set, which alerts when runs stop happening at all.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+spec:
+  schedule: "0 3,15 * * *"
+  timeZone: Africa/Cairo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # No retry: a failure is reported to Slack and the next run is 12 hours away.
+      backoffLimit: 0
+      # Also ends a pod stuck on a missing Secret key, which would otherwise wait forever.
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          volumes:
+            - name: backup
+              emptyDir:
+                sizeLimit: 2Gi
+          initContainers:
+            - name: dump
+              # Same major version as the server: pg_dump refuses a newer server.
+              image: postgres:16
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: village-env
+                      key: POSTGRES_PASSWORD
+              command:
+                - sh
+                - -uc
+                - |
+                  # A dump that pg_restore cannot list, or that has no users, is not worth uploading.
+                  if pg_dump -h postgres -U village -d aghour_services_production -Fc -f /backup/db.dump &&
+                     pg_restore --list /backup/db.dump | grep -q "TABLE DATA public users"; then
+                    touch /backup/dump.ok
+                    ls -l /backup/db.dump
+                  else
+                    echo "dump failed" >&2
+                  fi
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: rclone/rclone:1.75.2
+              env:
+                - name: R2_BUCKET
+                  valueFrom: { secretKeyRef: { name: village-env, key: R2_BUCKET } }
+                - name: RCLONE_CONFIG_R2_ENDPOINT
+                  valueFrom: { secretKeyRef: { name: village-env, key: R2_ENDPOINT } }
+                - name: RCLONE_CONFIG_R2_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: village-env, key: R2_ACCESS_KEY_ID } }
+                - name: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+                  valueFrom: { secretKeyRef: { name: village-env, key: R2_SECRET_ACCESS_KEY } }
+                - name: BACKUP_PASSPHRASE
+                  valueFrom: { secretKeyRef: { name: village-env, key: BACKUP_PASSPHRASE } }
+                - name: BACKUP_HEALTHCHECK_URL
+                  valueFrom: { secretKeyRef: { name: village-env, key: BACKUP_HEALTHCHECK_URL, optional: true } }
+                - name: SLACK_ACTIVITY_WEBHOOK_URL
+                  valueFrom: { secretKeyRef: { name: village-env, key: SLACK_ACTIVITY_WEBHOOK_URL, optional: true } }
+                - name: SLACK_ALERTS_WEBHOOK_URL
+                  valueFrom: { secretKeyRef: { name: village-env, key: SLACK_ALERTS_WEBHOOK_URL, optional: true } }
+                - name: RCLONE_CONFIG_R2_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_R2_PROVIDER
+                  value: Cloudflare
+                # The API token is scoped to one bucket and cannot create or list buckets.
+                - name: RCLONE_CONFIG_R2_NO_CHECK_BUCKET
+                  value: "true"
+                - name: RCLONE_CONFIG_ENC_TYPE
+                  value: crypt
+                - name: RCLONE_CONFIG_ENC_REMOTE
+                  value: r2:$(R2_BUCKET)
+                # Readable names (the contents are still encrypted), so lifecycle rules and restores can
+                # pick a file by date. rclone adds a .bin suffix to each.
+                - name: RCLONE_CONFIG_ENC_FILENAME_ENCRYPTION
+                  value: "off"
+                - name: RCLONE_CONFIG_ENC_DIRECTORY_NAME_ENCRYPTION
+                  value: "false"
+              command:
+                - sh
+                - -uc
+                - |
+                  # Messages are fixed text plus a file name and size: nothing to escape for JSON.
+                  slack() {
+                    [ -n "$1" ] || return 0
+                    wget -q -T 10 -O /dev/null --header "Content-Type: application/json" \
+                      --post-data "{\"text\":\"$2\"}" "$1" || echo "Slack post failed" >&2
+                  }
+                  fail() {
+                    echo "$1" >&2
+                    msg="❌ Database backup failed: $1. Logs: kubectl -n village logs on the db-backup job, containers dump and upload"
+                    slack "${SLACK_ACTIVITY_WEBHOOK_URL:-}" "$msg"
+                    slack "${SLACK_ALERTS_WEBHOOK_URL:-}" "$msg"
+                    exit 1
+                  }
+                  [ -f /backup/dump.ok ] || fail "pg_dump did not produce a valid dump"
+                  RCLONE_CONFIG_ENC_PASSWORD="$(printf %s "$BACKUP_PASSPHRASE" | rclone obscure -)" ||
+                    fail "could not prepare the encryption key"
+                  export RCLONE_CONFIG_ENC_PASSWORD
+                  name="aghour-$(date -u +%Y-%m-%dT%H%MZ).dump"
+                  size=$(du -h /backup/db.dump | cut -f1)
+                  rclone copyto /backup/db.dump "enc:daily/$name" || fail "upload to R2 failed"
+                  where="daily"
+                  # The 03:00 Cairo run (before noon UTC) on Sundays is the weekly copy.
+                  if [ "$(date -u +%u)" = 7 ] && [ "$(date -u +%H)" -lt 12 ]; then
+                    rclone copyto "enc:daily/$name" "enc:weekly/$name" || fail "weekly copy in R2 failed"
+                    where="daily + weekly"
+                  fi
+                  rclone lsl "enc:daily/$name"
+                  slack "${SLACK_ACTIVITY_WEBHOOK_URL:-}" "💾 Database backup done: $name ($size, encrypted) in R2 $where"
+                  [ -z "${BACKUP_HEALTHCHECK_URL:-}" ] || wget -q -T 10 -O /dev/null "$BACKUP_HEALTHCHECK_URL"
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup

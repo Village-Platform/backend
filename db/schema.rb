@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_100002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -106,6 +106,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120001) do
     t.index ["user_id"], name: "index_devices_on_user_id"
   end
 
+  create_table "emergency_numbers", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "number", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["number"], name: "index_emergency_numbers_on_number", unique: true
+  end
+
   create_table "feature_flags", force: :cascade do |t|
     t.string "key", null: false
     t.boolean "enabled", default: false, null: false
@@ -123,8 +132,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["active", "position"], name: "index_firm_advertisements_on_active_and_position"
-    t.index ["firm_id"], name: "index_active_firm_advertisements_on_firm_id", unique: true, where: "(active = true)"
+    t.index ["firm_id"], name: "index_active_firm_advertisements_on_firm_id", unique: true, where: "(active = TRUE)"
     t.index ["firm_id"], name: "index_firm_advertisements_on_firm_id"
+  end
+
+  create_table "firm_hours", force: :cascade do |t|
+    t.bigint "firm_id", null: false
+    t.integer "day_of_week", null: false
+    t.integer "opens_minute"
+    t.integer "closes_minute"
+    t.boolean "closed", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["firm_id", "day_of_week"], name: "index_firm_hours_on_firm_id_and_day_of_week"
+    t.check_constraint "closed OR opens_minute >= 0 AND opens_minute <= 1439 AND closes_minute >= 0 AND closes_minute <= 1439", name: "firm_hours_minutes_range"
+    t.check_constraint "day_of_week >= 0 AND day_of_week <= 6", name: "firm_hours_day_of_week_range"
   end
 
   create_table "firms", force: :cascade do |t|
@@ -145,10 +167,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120001) do
     t.text "rejection_reason"
     t.bigint "reviewed_by_id"
     t.datetime "reviewed_at"
+    t.boolean "open_24h", default: false, null: false
+    t.string "hours_note"
+    t.boolean "featured", default: false, null: false
     t.index "lower((address)::text) gin_trgm_ops", name: "index_firms_on_address_trigram", using: :gin
     t.index "lower((name)::text) gin_trgm_ops", name: "index_firms_on_name_trigram", using: :gin
     t.index "lower((phone)::text) gin_trgm_ops", name: "index_firms_on_phone_trigram", using: :gin
+    t.index "translate(lower((name)::text), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_firms_on_search_name_trigram", using: :gin
     t.index ["category_id", "status"], name: "index_firms_on_category_id_and_status"
+    t.index ["featured"], name: "index_firms_on_featured", where: "featured"
     t.index ["owner_id"], name: "index_firms_on_owner_id"
     t.index ["status"], name: "index_firms_on_status"
   end
@@ -162,6 +189,72 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["active", "position"], name: "index_home_banners_on_active_and_position"
+  end
+
+  create_table "listing_categories", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "icon"
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active", "position"], name: "index_listing_categories_on_active_and_position"
+    t.index ["name"], name: "index_listing_categories_on_name", unique: true
+  end
+
+  create_table "listing_favorites", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "listing_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["listing_id"], name: "index_listing_favorites_on_listing_id"
+    t.index ["user_id", "listing_id"], name: "index_listing_favorites_on_user_id_and_listing_id", unique: true
+  end
+
+  create_table "listing_images", force: :cascade do |t|
+    t.bigint "listing_id", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["listing_id", "position"], name: "index_listing_images_on_listing_id_and_position"
+  end
+
+  create_table "listing_reports", force: :cascade do |t|
+    t.bigint "listing_id", null: false
+    t.bigint "reporter_id", null: false
+    t.integer "reason", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.index ["listing_id", "reporter_id"], name: "index_listing_reports_on_listing_id_and_reporter_id", unique: true
+    t.index ["reporter_id"], name: "index_listing_reports_on_reporter_id"
+  end
+
+  create_table "listings", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.bigint "category_id", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.integer "price"
+    t.integer "price_type", null: false
+    t.integer "condition", null: false
+    t.string "location_note"
+    t.integer "status", default: 0, null: false
+    t.text "rejection_reason"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "approved_at"
+    t.datetime "expires_at"
+    t.datetime "sold_at"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "flagged_at"
+    t.string "flag_reason"
+    t.index "translate(lower((((title)::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_listings_on_search_text_trigram", using: :gin
+    t.index ["category_id"], name: "index_listings_on_category_id"
+    t.index ["expires_at"], name: "index_listings_active_on_expires_at", where: "(status = 1)"
+    t.index ["owner_id", "status"], name: "index_listings_on_owner_id_and_status"
+    t.index ["status", "category_id", "created_at"], name: "index_listings_on_status_and_category_id_and_created_at"
+    t.check_constraint "price_type = 2 AND price IS NULL OR price_type <> 2 AND price > 0", name: "listings_price_matches_price_type"
   end
 
   create_table "notification_campaigns", force: :cascade do |t|
@@ -477,9 +570,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120001) do
   add_foreign_key "campaign_topics", "topics"
   add_foreign_key "devices", "users"
   add_foreign_key "firm_advertisements", "firms"
+  add_foreign_key "firm_hours", "firms", on_delete: :cascade
   add_foreign_key "firms", "categories"
   add_foreign_key "firms", "users", column: "owner_id"
   add_foreign_key "firms", "users", column: "reviewed_by_id"
+  add_foreign_key "listing_favorites", "listings", on_delete: :cascade
+  add_foreign_key "listing_favorites", "users", on_delete: :cascade
+  add_foreign_key "listing_images", "listings", on_delete: :cascade
+  add_foreign_key "listing_reports", "listings", on_delete: :cascade
+  add_foreign_key "listing_reports", "users", column: "reporter_id"
+  add_foreign_key "listings", "listing_categories", column: "category_id"
+  add_foreign_key "listings", "users", column: "owner_id"
+  add_foreign_key "listings", "users", column: "reviewed_by_id"
   add_foreign_key "notification_campaigns", "articles"
   add_foreign_key "notification_campaigns", "users", column: "created_by_id"
   add_foreign_key "notifications", "devices", on_delete: :cascade

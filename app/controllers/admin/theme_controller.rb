@@ -7,6 +7,9 @@ module Admin
   class ThemeController < BaseController
     THEMES = %w[ light dark ].freeze
 
+    # The reader's own display cookie, not shared data, so admins may set it too.
+    allow_reviewers :update
+
     def update
       theme = params[:theme].to_s
 
