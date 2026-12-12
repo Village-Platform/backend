@@ -1,0 +1,16 @@
+module Admin
+  # Rewrites firm phones saved before they were normalized (Firms::NormalizePhones), for operators
+  # without a shell: the page lists what would change, the button writes it. Reviewers can read the
+  # list; only super admins apply it (create is a write, Admin::BaseController).
+  class FirmPhonesController < BaseController
+    def index
+      @changes = Firms::NormalizePhones.changes
+    end
+
+    def create
+      count = Firms::NormalizePhones.apply!.size
+      notice = count.zero? ? "كل أرقام الأنشطة موحّدة بالفعل." : "تم توحيد #{count} رقم هاتف."
+      redirect_to admin_firm_phones_path, notice:
+    end
+  end
+end

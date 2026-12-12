@@ -1,5 +1,6 @@
 <%= page_header "الأنشطة", subtitle: "#{@meta[:total]} نشاطاً في #{@categories.size} تصنيفاً" do %>
   <% if current_admin.super_admin? %>
+    <%= link_to admin_firm_phones_path, class: "btn btn-ghost" do %><%= icon(:phone, size: 16) %> توحيد الأرقام<% end %>
     <%= link_to new_admin_firm_path, class: "btn" do %><%= icon(:plus, size: 16) %> إضافة نشاط<% end %>
   <% end %>
 <% end %>
