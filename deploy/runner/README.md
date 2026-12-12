@@ -1,11 +1,11 @@
-# Deploy on merge: self-hosted GitHub Actions runner
+# Deploy on release: self-hosted GitHub Actions runner
 
 The node is not reachable from the internet, so GitHub cannot push to it. A GitHub Actions runner on
 the node opens an **outbound** HTTPS long-poll to GitHub and picks up jobs from it; nothing listens for
 inbound connections.
 
 ```
-merge to main ──► GitHub queues the "Deploy" job
+publish a release ──► GitHub queues the "Deploy" job
                         ▲  outbound long-poll (443)
             github-runner (systemd service on the k3s node)
                         │  bin/deploy, DEPLOY_HOST=local
@@ -15,10 +15,10 @@ merge to main ──► GitHub queues the "Deploy" job
      (Grafana restart only if alert rules changed)
 ```
 
-- **Workflow:** `.github/workflows/deploy.yml`. Runs on every push to `main` except docs-only ones
-  (`**.md`, `docs/**`). A push touching only `deploy/` runs `bin/deploy manifests` and skips the
-  image build. One deploy at a time: a merge during a deploy waits, and only the newest
-  waiting one runs.
+- **Workflow:** `.github/workflows/deploy.yml`. Runs when a GitHub Release is published (merging to
+  `main` does not deploy). It deploys only the latest release (not a pre-release or an older one),
+  and only if its tag is on `main`. An image already on the node is not rebuilt. One deploy at a
+  time: a release published during a deploy waits, and only the newest waiting one runs.
 - **Same script as by hand:** the job runs `bin/deploy` with `DEPLOY_HOST=local`, so a laptop
   deploy over ssh (`make deploy`) still works and does exactly the same thing: keep it as the fallback
   when GitHub or the runner is down.
@@ -58,7 +58,7 @@ anything here. Before registering the runner:
    latest `actions/runner` and checks its SHA-256, registers it with the label `village-prod`, and
    installs it as a systemd service. Re-running is safe.
 3. The runner shows **Idle** under Settings → Actions → Runners. Test with **Actions → Deploy → Run
-   workflow** on `main`.
+   workflow** (redeploys the latest release).
 
 ## Operate
 
@@ -69,8 +69,9 @@ journalctl -u 'actions.runner.*' -f               # runner log; job logs are in 
 
 - **Roll back:** Actions → Deploy → Run workflow, `rollback_sha` = an image from `make deploy-status`
   (or `make rollback SHA=…` from the LAN).
-- **Re-deploy a commit:** re-run its Deploy job.
-- **Stop deploying on merge:** `sudo systemctl stop 'actions.runner.*'`, or disable the workflow in
+- **Re-deploy:** Actions → Deploy → Run workflow with `rollback_sha` empty redeploys the latest
+  release. To ship a newer commit, publish a release for it.
+- **Stop deploying releases:** `sudo systemctl stop 'actions.runner.*'`, or disable the workflow in
   the Actions tab. Jobs queue on GitHub and expire after 24h.
 - **Remove the runner:** in `/home/github-runner/actions-runner`, `sudo ./svc.sh uninstall`, then
   `sudo -u github-runner ./config.sh remove --token <removal token from the Runners page>`.

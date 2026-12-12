@@ -320,8 +320,9 @@ and range-based scopes (`where(starts_at: ..Time.current)`).
 ## Deployment
 
 Production runs on a single-node k3s cluster (`deploy/k8s/`, `deploy/observability/`), built from
-`Dockerfile` and rolled out with `bin/deploy`. A merge to `main` runs it on the node through a
-self-hosted GitHub Actions runner (`.github/workflows/deploy.yml`, `deploy/runner/README.md`); the
+`Dockerfile` and rolled out with `bin/deploy`. Publishing a GitHub Release (tag on `main`; only the
+latest release) runs it on the node through a self-hosted GitHub Actions runner — a merge to `main`
+does not deploy (`.github/workflows/deploy.yml`, `deploy/runner/README.md`); the
 node takes no inbound connections. The repo is public, so never give that workflow a `pull_request`
 trigger or run CI on that runner. `bin/deploy` builds the image and commits `deploy/k8s` (with the
 tag) and `deploy/observability` to the `production` branch; **Argo CD** (`deploy/argocd/`) applies
