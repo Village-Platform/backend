@@ -47,7 +47,7 @@ The app is **not** `api_only`. Both halves share the models, policies and servic
   subclass `Api::V1::BaseController` (an empty subclass that exists as the API-only seam); the
   super-admin endpoints live under `Api::V1::Admin::`.
 - **`/admin/*`** — `Admin::BaseController < ActionController::Base`. Cookie session
-  (`AdminSession`, 1-week TTL from sign-in, persistent cookie, re-checks `super_admin?` on every request), server-rendered ERB,
+  (`AdminSession`, 1-week TTL from sign-in, persistent cookie, re-checks the reviewer role on every request), server-rendered ERB,
   Arabic RTL, Tailwind (`app/assets/tailwind/application.css` → `app/assets/builds/tailwind.css`)
   and inline SVG icons (`Admin::IconsHelper`). Deliberately no admin gem and no JS framework —
   keep it that way. `Admin::SessionsController` sits outside `BaseController` (it can't require an
@@ -119,7 +119,11 @@ locale file (`available_locales` is `[:ar]`; `en.yml` was removed).
 - **Admin views** build on `Admin::UiHelper` (`page_header`, `nav_link`, `badge` / `enum_badge`,
   `egp`, `fmt_time`, `filter_params`) and `Admin::IconsHelper#icon`. Reach for those before writing
   new markup, and for `like(term)` / `destroy_and_redirect` in `Admin::BaseController` when adding a
-  search box or a delete action. Confirm a form with `data: { confirm: "…" }`: one `<dialog>` in
+  search box or a delete action. Row actions on index tables go in one ⋯ menu
+  (`Admin::ActionsHelper#row_actions` with `row_link` / `row_button`), never loose buttons; bulk
+  actions use `bulk_bar` / `bulk_button` / `bulk_check` and controller actions built on
+  `Admin::BulkActions#bulk_apply` (each record through its single-row code path; bulk delete skips
+  soft-deleted rows, since destroying one again deletes it for good). Confirm a form with `data: { confirm: "…" }`: one `<dialog>` in
   the admin layout serves them all (optional `confirm_detail`, `confirm_label`, `confirm_tone`);
   never call `window.confirm`.
 
@@ -155,7 +159,11 @@ These are easy to break from a single file and are covered by request specs:
   dashboard counters). Both creates lock the author row, since both limits count rows. The client never sends a status for this.
 - **Roles: `admin` (3) sits beside `super_admin` as a reviewer** (`User#reviewer?`,
   `User.reviewers`). It publishes without a subscription, its firms count as visible like a super
-  admin's, and it reviews. On the dashboard it reaches only actions opened with `allow_reviewers`.
+  admin's, and it reviews. On the dashboard it reads every `index` / `show` page (`READ_ACTIONS`) but
+  writes only through actions opened with `allow_reviewers` (approve / reject) and, on its own firms
+  and articles, `allow_owners` (edit / update / destroy, checked with the API's Pundit policy; owner,
+  status, featured and push topic stay super-admin only). Views hide write controls behind
+  `current_admin.super_admin?`, or `can_change?(record)` for owner actions.
   It cannot lift a moderation suspension (`Firms::Review`). Old app versions receive `role: "admin"`
   from `/me`.
 - **Review state.** Firms reuse `pending`; a rejected firm is `suspended` **with** `rejection_reason`

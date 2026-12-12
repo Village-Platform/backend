@@ -1,5 +1,7 @@
 <%= page_header "الميزات", subtitle: "تشغيل أو إيقاف ميزات التطبيق دون إصدار جديد. يصل التغيير للتطبيق خلال ٥ دقائق" do %>
-  <%= link_to new_admin_feature_flag_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة ميزة<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_feature_flag_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة ميزة<% end %>
+  <% end %>
 <% end %>
 <div class="tbl">
   <% if @flags.any? %>
@@ -11,13 +13,21 @@
             <td class="cell-main"><code dir="ltr"><%= flag.key %></code></td>
             <td><%= flag.description.presence || tag.span("—", class: "cell-sub") %></td>
             <td>
-              <%= button_to toggle_admin_feature_flag_path(flag), method: :patch, class: "switch-btn",
-                    title: flag.enabled ? "إيقاف" : "تفعيل" do %><%= switch(flag.enabled, label: flag.enabled ? "مفعّلة" : "متوقفة") %><% end %>
+              <% if current_admin.super_admin? %>
+                <%= button_to toggle_admin_feature_flag_path(flag), method: :patch, class: "switch-btn",
+                      title: flag.enabled ? "إيقاف" : "تفعيل" do %><%= switch(flag.enabled, label: flag.enabled ? "مفعّلة" : "متوقفة") %><% end %>
+              <% else %>
+                <%= check_mark(flag.enabled, label: flag.enabled ? "مفعّلة" : "متوقفة") %>
+              <% end %>
             </td>
             <td class="actions">
-              <%= link_to edit_admin_feature_flag_path(flag), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
-              <%= button_to admin_feature_flag_path(flag), method: :delete, class: "btn btn-ghost btn-sm", title: "حذف",
-                    form: { data: { confirm: "حذف الميزة؟ ستتوقف في التطبيق." } } do %><%= icon(:trash, size: 16) %><% end %>
+              <% if current_admin.super_admin? %>
+                <%= row_actions do %>
+                  <%= row_link "تعديل", edit_admin_feature_flag_path(flag), :edit %>
+                  <%= row_button "حذف", admin_feature_flag_path(flag), :trash, method: :delete, danger: true,
+                        confirm: "حذف الميزة؟ ستتوقف في التطبيق." %>
+                <% end %>
+              <% end %>
             </td>
           </tr>
         <% end %>

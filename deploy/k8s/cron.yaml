@@ -40,3 +40,37 @@ spec:
                   curl -fsS --max-time 120 -H "Authorization: Bearer $CRON_SECRET"
                   http://web/internal/cron/subscription_reminders
                   && { [ -z "$HEALTHCHECK_URL" ] || curl -fsS --max-time 10 -o /dev/null "$HEALTHCHECK_URL"; }
+---
+# Marketplace: expires listings past expires_at and sends the 3-day reminders. Idempotent like
+# the reminders above. 03:00, when the village is asleep.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: listing-expiry
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Africa/Cairo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: curl
+              image: curlimages/curl:8.11.1
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: village-env
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - >-
+                  curl -fsS --max-time 300 -H "Authorization: Bearer $CRON_SECRET"
+                  http://web/internal/cron/listing_expiry

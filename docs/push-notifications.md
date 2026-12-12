@@ -76,9 +76,10 @@ Every push has a `notification` block (title, body) and string `data`:
 
 | key | when | value |
 |---|---|---|
-| `screen` | always | `none`, `article`, `firm`, `category`, `subscription` |
+| `screen` | always | `none`, `article`, `firm`, `category`, `subscription`, `my_listing` |
 | `id` | unless `screen` is `none` | the record id, as a string |
 | `notification_id` | push to one user | inbox id: mark it read (`PATCH /notifications/:id/read`) |
+| `kind` | push to one user | the inbox row's `kind` (`listing_approved`, …); informational, except that `my_listing` uses it to open the details of an approved listing |
 | `campaign_id` | push to topics | informational |
 
 Routing rule, and the one that keeps old versions safe: **a `screen` the app does not know opens
@@ -91,6 +92,7 @@ handles them.
 | `firm` | `GET /firms/:id` detail |
 | `category` | that category's firm list |
 | `subscription` | the subscription screen (`GET /subscriptions/:id`) |
+| `my_listing` | the user's own marketplace listing in "إعلاناتي" (`GET /me/listings`, then the listing with that id; `GET /listings/:id` opens it in any status for its owner) |
 | `none` / unknown | the inbox |
 
 A target can disappear between send and tap (article deleted, firm suspended): handle the 404 by
@@ -101,6 +103,10 @@ notified) gets `firm` / `article` with the pending record's id, which their toke
 of approval or rejection gets the same, and can open their own record in any state. `kind`
 (`firm_submitted`, `article_submitted`, `firm_approved`, `firm_rejected`, `article_approved`,
 `article_rejected`) is informational, like every `kind`: route on `screen`.
+
+Marketplace review decisions (`listing_approved`, `listing_rejected`) go to the listing's owner
+with `screen: my_listing`, `id` and `listing_id` set to the listing, and `type: listing_status`.
+New listings are never announced to other users.
 
 ## 5. The inbox
 

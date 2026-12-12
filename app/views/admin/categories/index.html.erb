@@ -1,5 +1,7 @@
 <%= page_header "التصنيفات", subtitle: "تظهر في الصفحة الرئيسية للتطبيق بنفس الترتيب" do %>
-  <%= link_to new_admin_category_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة تصنيف<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_category_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة تصنيف<% end %>
+  <% end %>
 <% end %>
 
 <div class="flex flex-wrap gap-2 items-center justify-between mb-4">
@@ -48,15 +50,23 @@
             </td>
             <td><%= link_to @firm_counts.fetch(category.id, 0), admin_firms_path(category_id: category.id), class: "badge badge-gray hover:text-ink" %></td>
             <td>
-              <%= button_to toggle_admin_category_path(category), method: :patch, class: "switch-btn", title: "تغيير حالة التفعيل" do %>
-                <%= switch(category.active) %>
+              <% if current_admin.super_admin? %>
+                <%= button_to toggle_admin_category_path(category), method: :patch, class: "switch-btn", title: "تغيير حالة التفعيل" do %>
+                  <%= switch(category.active) %>
+                <% end %>
+              <% else %>
+                <%= check_mark(category.active, label: category.active ? "مفعّل" : "معطّل") %>
               <% end %>
             </td>
             <td class="actions">
-              <%= link_to admin_category_path(category), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 16) %><% end %>
-              <%= link_to edit_admin_category_path(category), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
-              <%= button_to admin_category_path(category), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف",
-                    form: { data: { confirm: "حذف التصنيف؟" } } do %><%= icon(:trash, size: 16) %><% end %>
+              <%= row_actions do %>
+                <%= row_link "عرض", admin_category_path(category), :eye %>
+                <% if current_admin.super_admin? %>
+                  <%= row_link "تعديل", edit_admin_category_path(category), :edit %>
+                  <%= row_button "حذف", admin_category_path(category), :trash, method: :delete, danger: true,
+                        confirm: "حذف التصنيف؟" %>
+                <% end %>
+              <% end %>
             </td>
           </tr>
         <% end %>
