@@ -118,8 +118,16 @@ spec:
       aghour: aghour-dashboards
       dorfsys: dorfsys-dashboards
 
-    extraConfigmapMounts:
-      - name: grafana-alerting
-        configMap: grafana-alerting
+    # Alert provisioning: Grafana reads one directory, so it is a projected volume of village's
+    # grafana-alerting and DorfSys's dorfsys-alerting (applied from dorfsys-gitops, observability/).
+    # DorfSys's is optional: without it Grafana still starts, just without DorfSys's rules.
+    extraContainerVolumes:
+      - name: alerting
+        projected:
+          sources:
+            - configMap: { name: grafana-alerting }
+            - configMap: { name: dorfsys-alerting, optional: true }
+    extraVolumeMounts:
+      - name: alerting
         mountPath: /etc/grafana/provisioning/alerting
         readOnly: true
