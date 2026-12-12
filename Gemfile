@@ -10,9 +10,8 @@ gem "image_processing", "~> 2.0"
 gem "pghero"
 gem "pg_query", ">= 6"
 
-group :production do
-  gem "ruby-vips"
-end
+# libvips bindings for ActiveStorage variants; needed in every environment, not just production.
+gem "ruby-vips"
 
 group :development do
   gem "actual_db_schema"
