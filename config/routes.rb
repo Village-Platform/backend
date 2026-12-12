@@ -71,6 +71,8 @@ Rails.application.routes.draw do
         patch :toggle
       end
     end
+    resources :home_banners, except: :show
+    resources :firm_advertisements, except: :show
     resources :listings, only: %i[index show destroy] do
       member do
         patch :approve

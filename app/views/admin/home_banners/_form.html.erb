@@ -1,0 +1,22 @@
+<%= form_with model: [:admin, home_banner], class: "form card", multipart: true do |f| %>
+  <%= render "admin/shared/errors", record: home_banner %>
+  <div class="form-grid">
+    <div class="field full"><%= f.label :title, "العنوان" %><%= f.text_field :title, required: true %></div>
+    <div class="field full"><%= f.label :description, "الوصف (اختياري)" %><%= f.text_area :description, rows: 3 %></div>
+    <div class="field full"><%= f.label :destination, "الرابط أو الوجهة (اختياري)" %><%= f.text_field :destination, dir: "ltr" %></div>
+    <div class="field">
+      <%= f.label :image, "صورة البانر" %>
+      <% if home_banner.image.attached? && home_banner.image.persisted? %>
+        <div class="banner-preview"><%= image_tag url_for(home_banner.image), alt: "معاينة البانر" %></div>
+      <% end %>
+      <%= f.file_field :image, accept: HomeBanner::IMAGE_CONTENT_TYPES.join(",") %>
+      <div class="hint">PNG أو JPEG أو WEBP، بحد أقصى 4MB. الصورة مطلوبة.</div>
+    </div>
+    <div class="field"><%= f.label :position, "الترتيب" %><%= f.number_field :position, min: 0 %></div>
+    <div class="field checkbox full"><%= f.check_box :active %><%= f.label :active, "مفعّل (ظاهر في التطبيق)" %></div>
+  </div>
+  <div class="form-actions">
+    <%= f.submit "حفظ", class: "btn btn-gold" %>
+    <%= link_to "إلغاء", admin_home_banners_path, class: "btn btn-ghost" %>
+  </div>
+<% end %>
