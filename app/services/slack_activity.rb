@@ -65,7 +65,7 @@ module SlackActivity
   end
 
   def submitted(record, kind:, author:, name:)
-    path = kind == "firm" ? "admin/firms/#{record.id}" : "admin/articles/#{record.id}"
+    path = "admin/#{{ "firm" => "firms", "listing" => "listings" }.fetch(kind, "articles")}/#{record.id}"
     say("📝 #{who(author)} submitted the #{kind} *#{escape(name)}* for review#{link(path)}")
   end
 
@@ -85,6 +85,10 @@ module SlackActivity
 
   def reminders_sent(count)
     say("⏰ Daily subscription reminders: #{count} sent")
+  end
+
+  def listings_expired(expired:, reminded:)
+    say("🛒 Daily marketplace run: #{expired} listing(s) expired, #{reminded} expiry reminder(s) sent")
   end
 
   def account_deleted(role)

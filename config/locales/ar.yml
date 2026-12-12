@@ -24,6 +24,10 @@ ar:
       listing_not_active: "الإعلان ده مش نشط"
       listing_not_expired: "الإعلان ده مش منتهي، مينفعش يتجدد"
       listing_sold: "الإعلان ده اتباع خلاص، مينفعش يتعدّل"
+      already_reported: "إنت بلّغت عن الإعلان ده قبل كده، وهنراجعه."
+      invalid_hours: "مواعيد العمل لازم تكون بالشكل ده: 10:00 أو 23:30، واليوم من 0 (السبت) لـ 6 (الجمعة)."
+      listing_limit_reached: "وصلت للحد الأقصى %{count} إعلانات. بيع أو امسح إعلان الأول."
+      listing_daily_limit: "وصلت للحد الأقصى %{count} إعلانات جديدة في اليوم. جرّب تاني بكرة."
   account_deletions:
     invalid: "رقم الهاتف أو كلمة المرور غير صحيحة."
     super_admin: "لا يمكن حذف حساب مدير النظام من هنا. تواصل مع مدير آخر."
@@ -62,6 +66,18 @@ ar:
     article_rejected:
       title: "تم رفض خبرك"
       body: "تم رفض خبر «%{name}» للسبب التالي: %{reason}"
+    listing_approved:
+      title: "إعلانك اتنشر"
+      body: "إعلانك «%{name}» اتنشر في سوق أجهور ✅"
+    listing_rejected:
+      title: "إعلانك محتاج تعديل"
+      body: "إعلانك «%{name}» محتاج تعديل: %{reason}"
+    listing_expiring:
+      title: "إعلانك قرب يخلص"
+      body: "إعلانك «%{name}» هيخلص بعد ٣ أيام. لو لسه عايز تبيع، جدّده من إعلاناتي."
+    listing_expired:
+      title: "إعلانك خلص"
+      body: "إعلانك «%{name}» خلص. جدّده لو لسه عايز تبيع."
   payment_methods:
     instapay: "إنستاباي"
     vodafone_cash: "فودافون كاش"
@@ -85,6 +101,7 @@ ar:
       listing_image: "صورة الإعلان"
       listing_favorite: "مفضلة"
       listing_report: "بلاغ"
+      emergency_number: "رقم طوارئ"
     attributes:
       user:
         name: "الاسم"
@@ -102,6 +119,8 @@ ar:
         phone: "رقم الهاتف"
         status: "الحالة"
         attachments: "الصور"
+        hours: "مواعيد العمل"
+        hours_note: "ملاحظة المواعيد"
       article:
         title: "العنوان"
         body: "المحتوى"
@@ -139,6 +158,10 @@ ar:
         images: "الصور"
       listing_image:
         file: "الصورة"
+        position: "الترتيب"
+      emergency_number:
+        name: "الاسم"
+        number: "الرقم"
         position: "الترتيب"
       listing_report:
         reason: "سبب البلاغ"
@@ -214,6 +237,10 @@ ar:
         firm_rejected: "رفض منشأة"
         article_approved: "اعتماد خبر"
         article_rejected: "رفض خبر"
+        listing_approved: "نشر إعلان"
+        listing_rejected: "رفض إعلان"
+        listing_expiring: "تنبيه قرب انتهاء إعلان"
+        listing_expired: "انتهاء إعلان"
     notification_campaign:
       status:
         scheduled: "مجدولة"

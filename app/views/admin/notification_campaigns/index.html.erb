@@ -1,5 +1,7 @@
 <%= page_header "حملات الإشعارات", subtitle: "#{@meta[:total]} حملة" do %>
-  <%= link_to new_admin_notification_campaign_path, class: "btn" do %><%= icon(:plus, size: 16) %> حملة جديدة<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_notification_campaign_path, class: "btn" do %><%= icon(:plus, size: 16) %> حملة جديدة<% end %>
+  <% end %>
 <% end %>
 
 <div class="mb-4"><%= filter_tabs :status, enum_options(NotificationCampaign, :status) %></div>

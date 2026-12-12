@@ -1,5 +1,7 @@
 <%= page_header "المستخدمون", subtitle: "#{@meta[:total]} مستخدم مسجل في النظام" do %>
-  <%= link_to new_admin_user_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة مستخدم<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_user_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة مستخدم<% end %>
+  <% end %>
 <% end %>
 
 <div class="flex flex-col gap-3 mb-4">
@@ -36,11 +38,21 @@
   <%= filter_range f, :created_at, "تاريخ التسجيل", as: :date %>
 <% end %>
 
+<% if @users.any? && current_admin.super_admin? && params[:deleted] != "only" %>
+  <%= bulk_bar("users-bulk") do %>
+    <%= bulk_button "حذف المحدد", bulk_destroy_admin_users_path, :trash, method: :delete, danger: true,
+          confirm: "نقل المستخدمين المحددين إلى المحذوفات؟" %>
+  <% end %>
+<% end %>
+
 <div class="tbl">
   <% if @users.any? %>
     <table>
       <thead>
         <tr>
+          <% if current_admin.super_admin? && params[:deleted] != "only" %>
+            <th><%= bulk_check_all("users-bulk") %></th>
+          <% end %>
           <%= sortable_th "الاسم", :name %>
           <%= sortable_th "الهاتف", :phone %>
           <%= sortable_th "البريد", :email %>
@@ -52,6 +64,9 @@
       <tbody>
         <% @users.each do |user| %>
           <tr class="<%= "opacity-75 bg-bad/5" if user.deleted? %>">
+            <% if current_admin.super_admin? && params[:deleted] != "only" %>
+              <td><%= bulk_check(user, "users-bulk", label: user.name) unless user == current_admin %></td>
+            <% end %>
             <td>
               <span class="avatar" style="width:30px;height:30px;font-size:.8rem;display:inline-grid;margin-inline-end:8px"><%= initials(user.name) %></span>
               <%= link_to user.name, admin_user_path(user), class: "cell-main" %>
@@ -70,24 +85,22 @@
             </td>
             <td><%= fmt_date(user.created_at) %></td>
             <td class="actions">
-              <% if user.deleted? %>
-                <%= button_to restore_admin_user_path(user), method: :patch, class: "btn btn-sm", title: "استعادة" do %>
-                  <%= icon(:restore, size: 14) %> استعادة
-                <% end %>
-                <% unless user == current_admin %>
-                  <%= button_to destroy_fully_admin_user_path(user), method: :delete, class: "btn btn-danger btn-sm", title: "حذف نهائي",
-                        form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع!" } } do %>
-                    <%= icon(:trash, size: 14) %>
+              <%= row_actions do %>
+                <%= row_link "عرض", admin_user_path(user), :eye %>
+                <% if current_admin.super_admin? && user.deleted? %>
+                  <%= row_button "استعادة", restore_admin_user_path(user), :restore, method: :patch %>
+                  <% unless user == current_admin %>
+                    <%= row_button "حذف نهائي", destroy_fully_admin_user_path(user), :trash, method: :delete, danger: true,
+                          confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع!" %>
+                  <% end %>
+                <% elsif current_admin.super_admin? %>
+                  <%= row_link "تعديل", edit_admin_user_path(user), :edit %>
+                  <% unless user == current_admin %>
+                    <%= row_button "حذف", admin_user_path(user), :trash, method: :delete, danger: true,
+                          confirm: "نقل هذا المستخدم إلى المحذوفات؟" %>
                   <% end %>
                 <% end %>
-              <% else %>
-                <%= link_to edit_admin_user_path(user), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 14) %><% end %>
-                <% unless user == current_admin %>
-                  <%= button_to admin_user_path(user), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف مؤقت",
-                        form: { data: { confirm: "نقل هذا المستخدم إلى المحذوفات؟" } } do %><%= icon(:trash, size: 14) %><% end %>
-                <% end %>
               <% end %>
-              <%= link_to admin_user_path(user), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %>
             </td>
           </tr>
         <% end %>

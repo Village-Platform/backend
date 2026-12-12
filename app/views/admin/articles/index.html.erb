@@ -41,11 +41,25 @@
   <%= filter_range f, :published_at, "تاريخ النشر", as: :date %>
 <% end %>
 
+<% if @articles.any? && params[:deleted] != "only" %>
+  <%= bulk_bar("articles-bulk") do %>
+    <%= bulk_button "اعتماد المحدد", bulk_approve_admin_articles_path, :check, method: :patch,
+          confirm: "اعتماد الأخبار المحددة ونشرها؟" %>
+    <% if current_admin.super_admin? %>
+      <%= bulk_button "حذف المحدد", bulk_destroy_admin_articles_path, :trash, method: :delete, danger: true,
+            confirm: "نقل الأخبار المحددة إلى المحذوفات؟" %>
+    <% end %>
+  <% end %>
+<% end %>
+
 <div class="tbl">
   <% if @articles.any? %>
     <table>
       <thead>
         <tr>
+          <% if params[:deleted] != "only" %>
+            <th><%= bulk_check_all("articles-bulk") %></th>
+          <% end %>
           <%= sortable_th "العنوان", :title %>
           <%= sortable_th "النوع", :kind %>
           <%= sortable_th "النشر", :published_at %>
@@ -56,6 +70,9 @@
       <tbody>
         <% @articles.each do |article| %>
           <tr class="<%= "opacity-75 bg-bad/5" if article.deleted? %>">
+            <% if params[:deleted] != "only" %>
+              <td><%= bulk_check(article, "articles-bulk", label: article.title) %></td>
+            <% end %>
             <td>
               <%= link_to truncate(article.title, length: 60), admin_article_path(article), class: "cell-main" %>
               <% if article.deleted? %>
@@ -78,27 +95,25 @@
             </td>
             <td><%= article.author.try(:name) %></td>
             <td class="actions">
-              <% if !current_admin.super_admin? %>
-                <% if article.pending? %>
-                  <%= button_to "اعتماد", approve_admin_article_path(article), method: :patch, class: "btn btn-sm" %>
+              <%= row_actions do %>
+                <%= row_link "عرض", admin_article_path(article), :eye %>
+                <% if current_admin.super_admin? && article.deleted? %>
+                  <%= row_button "استعادة", restore_admin_article_path(article), :restore, method: :patch %>
+                  <%= row_button "حذف نهائي", destroy_fully_admin_article_path(article), :trash, method: :delete, danger: true,
+                        confirm: "هل أنت متأكد من الحذف النهائي للمقال؟ لا يمكن التراجع!" %>
+                <% elsif !article.deleted? %>
+                  <% if can_change?(article) %>
+                    <%= row_link "تعديل", edit_admin_article_path(article), :edit %>
+                  <% end %>
+                  <% if article.pending? %>
+                    <%= row_button "اعتماد", approve_admin_article_path(article), :check, method: :patch %>
+                  <% end %>
+                  <% if can_change?(article) %>
+                    <%= row_button "حذف", admin_article_path(article), :trash, method: :delete, danger: true,
+                          confirm: "نقل هذا الخبر إلى المحذوفات؟" %>
+                  <% end %>
                 <% end %>
-              <% elsif article.deleted? %>
-                <%= button_to restore_admin_article_path(article), method: :patch, class: "btn btn-sm", title: "استعادة" do %>
-                  <%= icon(:restore, size: 14) %> استعادة
-                <% end %>
-                <%= button_to destroy_fully_admin_article_path(article), method: :delete, class: "btn btn-danger btn-sm", title: "حذف نهائي",
-                      form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمقال؟ لا يمكن التراجع!" } } do %>
-                  <%= icon(:trash, size: 14) %>
-                <% end %>
-              <% else %>
-                <% if article.pending? %>
-                  <%= button_to "اعتماد", approve_admin_article_path(article), method: :patch, class: "btn btn-sm" %>
-                <% end %>
-                <%= link_to edit_admin_article_path(article), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
-                <%= button_to admin_article_path(article), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف مؤقت",
-                      form: { data: { confirm: "نقل هذا الخبر إلى المحذوفات؟" } } do %><%= icon(:trash, size: 16) %><% end %>
               <% end %>
-              <%= link_to admin_article_path(article), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 16) %><% end %>
             </td>
           </tr>
         <% end %>

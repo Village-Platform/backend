@@ -6,7 +6,7 @@ gem "puma", ">= 5.0"
 gem "bootsnap", require: false
 gem "propshaft" # asset pipeline for the admin dashboard CSS
 gem "tzinfo-data", platforms: %i[ windows jruby ]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.0"
 gem "pghero"
 gem "pg_query", ">= 6"
 

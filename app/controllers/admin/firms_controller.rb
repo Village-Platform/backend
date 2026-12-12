@@ -2,7 +2,12 @@ module Admin
   class FirmsController < BaseController
     before_action :set_firm, only: %i[show edit update destroy approve reject suspend restore destroy_fully]
     before_action :load_form_options, only: %i[new create edit update]
-    allow_reviewers :index, :show, :approve, :reject
+    allow_reviewers :index, :show, :approve, :reject, :bulk_approve
+    allow_owners :edit, :update, :destroy, record: :@firm
+
+    # Only a super admin moves a firm to another owner, sets its status or features it; an owner
+    # editing their own firm changes its content only.
+    SUPER_ADMIN_ONLY = %i[ owner_id status featured ].freeze
 
     def index
       scope = case params[:deleted]
@@ -32,21 +37,20 @@ module Admin
 
     def create
       @firm = Firm.new(firm_params)
-      if @firm.save
-        redirect_to admin_firm_path(@firm), notice: "تم إضافة النشاط."
-      else
-        render :new, status: :unprocessable_content
-      end
+      save_with_hours!
+      redirect_to admin_firm_path(@firm), notice: "تم إضافة النشاط."
+    rescue ActiveRecord::RecordInvalid
+      render :new, status: :unprocessable_content
     end
 
     def edit; end
 
     def update
-      if @firm.update(firm_params)
-        redirect_to admin_firm_path(@firm), notice: "تم حفظ التعديلات."
-      else
-        render :edit, status: :unprocessable_content
-      end
+      @firm.assign_attributes(firm_params)
+      save_with_hours!
+      redirect_to admin_firm_path(@firm), notice: "تم حفظ التعديلات."
+    rescue ActiveRecord::RecordInvalid
+      render :edit, status: :unprocessable_content
     end
 
     def destroy
@@ -84,6 +88,23 @@ module Admin
       redirect_back_or_to admin_firm_path(@firm), notice: "تم إيقاف النشاط."
     end
 
+    # PATCH /admin/firms/bulk_approve: the review queue in one go. Each firm goes through
+    # Firms::Review like a single approval, so already-active firms and moderation suspensions
+    # (for an admin) are skipped and counted.
+    def bulk_approve
+      bulk_apply(Firm.all, label: "اعتماد", fallback: admin_firms_path) do |firm|
+        Firms::Review.approve(firm:, reviewer: current_admin)
+        true
+      rescue Submissions::ReviewError
+        false
+      end
+    end
+
+    # DELETE /admin/firms/bulk_destroy: moves the selected firms to the deleted list.
+    def bulk_destroy
+      bulk_destroy_in(Firm.all, fallback: admin_firms_path)
+    end
+
     private
 
     def set_firm
@@ -102,9 +123,35 @@ module Admin
       @owners.find_by(id: params[:owner_id])
     end
 
+    # The form's fields; an owner's own edit drops the super-admin-only ones.
     def firm_params
-      params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp, :facebook_url,
-                                   :address, :working_hours, :latitude, :longitude)
+      permitted = params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp, :facebook_url,
+                                               :address, :working_hours, :latitude, :longitude, :featured, :open_24h, :hours_note)
+      current_admin.super_admin? ? permitted : permitted.except(*SUPER_ADMIN_ONLY)
+    end
+
+    def save_with_hours!
+      Firm.transaction do
+        hours_input&.apply(@firm)
+        @firm.save!
+      end
+    end
+
+    # The week table in the form, as the API's `hours` list. Absent when the form has no table.
+    def hours_input
+      week = params.dig(:firm, :week)
+      return unless week
+
+      rows = FirmHour::DAYS.flat_map do |day|
+        values = week[day.to_s] || {}
+        next [ { day_of_week: day, is_closed: true } ] if values[:closed] == "1"
+
+        (1..2).filter_map do |i|
+          opens, closes = values[:"opens_at_#{i}"], values[:"closes_at_#{i}"]
+          { day_of_week: day, opens_at: opens, closes_at: closes } if opens.present? || closes.present?
+        end
+      end
+      Firms::HoursInput.new(hours: rows)
     end
   end
 end
