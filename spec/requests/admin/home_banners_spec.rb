@@ -83,7 +83,6 @@ RSpec.describe "Admin home banners", type: :request do
     delete "/admin/logout"
     banner = create(:home_banner)
     requests = [
-      -> { get "/admin/home_banners" },
       -> { get "/admin/home_banners/new" },
       -> { post "/admin/home_banners", params: { home_banner: banner_params } },
       -> { get "/admin/home_banners/#{banner.id}/edit" },
@@ -99,11 +98,10 @@ RSpec.describe "Admin home banners", type: :request do
     expect(banner.reload.title).not_to eq("غير مصرح")
   end
 
-  it "blocks every management action for reviewers" do
+  it "lets reviewers read the list but blocks every management action" do
     sign_in_admin(create(:user, :admin, password: "password123"))
     banner = create(:home_banner)
     requests = [
-      -> { get "/admin/home_banners" },
       -> { get "/admin/home_banners/new" },
       -> { post "/admin/home_banners", params: { home_banner: banner_params } },
       -> { get "/admin/home_banners/#{banner.id}/edit" },
@@ -113,8 +111,12 @@ RSpec.describe "Admin home banners", type: :request do
 
     requests.each do |request|
       request.call
-      expect(response).to redirect_to("/admin/firms?status=pending")
+      expect(response).to redirect_to("/admin")
     end
+
+    get "/admin/home_banners"
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include("/admin/home_banners/new")
 
     expect(banner.reload.title).not_to eq("غير مصرح")
   end

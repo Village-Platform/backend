@@ -1,5 +1,7 @@
 <%= page_header "إعلانات الأنشطة", subtitle: "الإعلان النشط لا يظهر للجمهور إلا إذا كان النشاط ظاهراً" do %>
-  <%= link_to new_admin_firm_advertisement_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة إعلان<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_firm_advertisement_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة إعلان<% end %>
+  <% end %>
 <% end %>
 
 <div class="tbl">
@@ -32,9 +34,11 @@
             </td>
             <td><%= yes_no_badge(firm && !firm.deleted? && @visible_firm_ids.include?(firm.id)) %></td>
             <td class="actions">
-              <%= link_to edit_admin_firm_advertisement_path(advertisement), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
-              <%= button_to admin_firm_advertisement_path(advertisement), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف الإعلان فقط",
-                    form: { data: { confirm: "حذف الإعلان فقط؟ سيبقى النشاط وصوره كما هي." } } do %><%= icon(:trash, size: 16) %><% end %>
+              <% if current_admin.super_admin? %>
+                <%= link_to edit_admin_firm_advertisement_path(advertisement), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
+                <%= button_to admin_firm_advertisement_path(advertisement), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف الإعلان فقط",
+                      form: { data: { confirm: "حذف الإعلان فقط؟ سيبقى النشاط وصوره كما هي." } } do %><%= icon(:trash, size: 16) %><% end %>
+              <% end %>
             </td>
           </tr>
         <% end %>

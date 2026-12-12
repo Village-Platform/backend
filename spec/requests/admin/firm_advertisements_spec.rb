@@ -76,7 +76,6 @@ RSpec.describe "Admin firm advertisements", type: :request do
     delete "/admin/logout"
     advertisement = create(:firm_advertisement)
     requests = [
-      -> { get "/admin/firm_advertisements" },
       -> { get "/admin/firm_advertisements/new" },
       -> { post "/admin/firm_advertisements", params: { firm_advertisement: { firm_id: advertisement.firm_id } } },
       -> { get "/admin/firm_advertisements/#{advertisement.id}/edit" },
@@ -92,11 +91,10 @@ RSpec.describe "Admin firm advertisements", type: :request do
     expect(advertisement.reload.position).to eq(0)
   end
 
-  it "blocks every management action for reviewers" do
+  it "lets reviewers read the list but blocks every management action" do
     sign_in_admin(create(:user, :admin, password: "password123"))
     advertisement = create(:firm_advertisement)
     requests = [
-      -> { get "/admin/firm_advertisements" },
       -> { get "/admin/firm_advertisements/new" },
       -> { post "/admin/firm_advertisements", params: { firm_advertisement: { firm_id: advertisement.firm_id } } },
       -> { get "/admin/firm_advertisements/#{advertisement.id}/edit" },
@@ -106,8 +104,12 @@ RSpec.describe "Admin firm advertisements", type: :request do
 
     requests.each do |request|
       request.call
-      expect(response).to redirect_to("/admin/firms?status=pending")
+      expect(response).to redirect_to("/admin")
     end
+
+    get "/admin/firm_advertisements"
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include("/admin/firm_advertisements/new")
 
     expect(advertisement.reload.position).to eq(0)
   end
