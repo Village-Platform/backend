@@ -275,10 +275,11 @@ named there (`MARKETPLACE_LISTING_DAYS`, `MARKETPLACE_MAX_OPEN_LISTINGS`, …).
 
 ## Deploy
 
-Production runs on a single-node k3s cluster. **A merge to `main` deploys it**:
-`.github/workflows/deploy.yml` runs on a self-hosted runner on the node, builds the image and commits
-the release to the `production` branch; Argo CD applies that branch. Changes to `*.md` and `docs/`
-alone do not deploy.
+Production runs on a single-node k3s cluster. **Publishing a GitHub Release deploys it** (merging
+to `main` does not): `.github/workflows/deploy.yml` runs on a self-hosted runner on the node, checks
+out the release tag (which must be on `main`), builds the image and commits the release to the
+`production` branch; Argo CD applies that branch. Only the latest release deploys, never a
+pre-release or an older one.
 
 - Cluster, secrets and backups: [`deploy/k8s/README.md`](deploy/k8s/README.md)
 - Argo CD: [`deploy/argocd/README.md`](deploy/argocd/README.md)
