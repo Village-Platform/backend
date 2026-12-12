@@ -125,7 +125,8 @@ EOF
     rm -rf "$wt/deploy/k8s" "$wt/deploy/observability"
     git archive HEAD deploy/k8s deploy/observability | tar -xf - -C "$wt"
   fi
-  sed -i.bak "s/newTag: .*/newTag: $tag/" "$wt/deploy/k8s/kustomization.yaml"
+  # Quoted: a short SHA can be all digits (4651674), which YAML reads as a number and kustomize rejects.
+  sed -i.bak "s/newTag: .*/newTag: \"$tag\"/" "$wt/deploy/k8s/kustomization.yaml"
   rm -f "$wt/deploy/k8s/kustomization.yaml.bak"
 
   git -C "$wt" add -A .
