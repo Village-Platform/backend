@@ -204,7 +204,7 @@
       },
       "targets": [
         {
-          "expr": "max(pg_up)",
+          "expr": "max(pg_up{namespace=\"village\"})",
           "editorMode": "code",
           "range": false,
           "instant": true,

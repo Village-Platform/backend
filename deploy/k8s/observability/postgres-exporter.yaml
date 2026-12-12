@@ -1,6 +1,9 @@
-# Postgres metrics (pg_up, connections, database size, transactions, cache hits, locks).
+# Postgres metrics (pg_up, connections, database size, transactions, cache hits, locks), scraped by the
+# shared Prometheus through the prometheus.io annotations (dorfsys/observability, "Plugging a service
+# in"); series carry namespace="village".
 # Its own Deployment rather than a sidecar: adding a container to the StatefulSet would restart Postgres.
-# Logs in as a read-only "metrics" role (pg_monitor), not the app's user — see README.md.
+# Logs in as a read-only "metrics" role (pg_monitor), not the app's user: the postgres-exporter Secret
+# in this namespace (README.md).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,6 +17,9 @@ spec:
     metadata:
       labels:
         app: postgres-exporter
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9187"
     spec:
       containers:
         - name: postgres-exporter
@@ -39,13 +45,3 @@ spec:
             runAsUser: 65534
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: postgres-exporter
-spec:
-  selector:
-    app: postgres-exporter
-  ports:
-    - { name: metrics, port: 9187, targetPort: metrics }

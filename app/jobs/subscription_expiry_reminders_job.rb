@@ -10,7 +10,7 @@ class SubscriptionExpiryRemindersJob < ApplicationJob
   REMINDER_WINDOWS = [ 7, 1 ].freeze # days before expiry
   EXPIRED_LOOKBACK = 3.days
 
-  # The success count feeds the "reminders did not run" alert (deploy/observability).
+  # The success count feeds the "reminders did not run" alert (deploy/k8s/observability/rules.yaml).
   def perform
     sent = send_reminders
     Observability::Metrics.increment(:reminder_runs, result: "success")

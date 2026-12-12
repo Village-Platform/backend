@@ -1195,7 +1195,7 @@
       },
       "targets": [
         {
-          "expr": "max(pg_up)",
+          "expr": "max(pg_up{namespace=\"village\"})",
           "editorMode": "code",
           "range": false,
           "instant": true,
@@ -1254,7 +1254,7 @@
       },
       "targets": [
         {
-          "expr": "max(pg_database_size_bytes{datname=\"aghour_services_production\"})",
+          "expr": "max(pg_database_size_bytes{namespace=\"village\", datname=\"aghour_services_production\"})",
           "editorMode": "code",
           "range": false,
           "instant": true,
@@ -1321,7 +1321,7 @@
       },
       "targets": [
         {
-          "expr": "sum(pg_stat_activity_count)",
+          "expr": "sum(pg_stat_activity_count{namespace=\"village\"})",
           "editorMode": "code",
           "range": false,
           "instant": true,
@@ -1390,7 +1390,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(pg_stat_database_blks_hit{datname=\"aghour_services_production\"}[5m])) / (sum(rate(pg_stat_database_blks_hit{datname=\"aghour_services_production\"}[5m])) + sum(rate(pg_stat_database_blks_read{datname=\"aghour_services_production\"}[5m])))",
+          "expr": "sum(rate(pg_stat_database_blks_hit{namespace=\"village\", datname=\"aghour_services_production\"}[5m])) / (sum(rate(pg_stat_database_blks_hit{namespace=\"village\", datname=\"aghour_services_production\"}[5m])) + sum(rate(pg_stat_database_blks_read{namespace=\"village\", datname=\"aghour_services_production\"}[5m])))",
           "editorMode": "code",
           "range": false,
           "instant": true,
@@ -1457,7 +1457,7 @@
       },
       "targets": [
         {
-          "expr": "max(pg_stat_activity_max_tx_duration)",
+          "expr": "max(pg_stat_activity_max_tx_duration{namespace=\"village\"})",
           "editorMode": "code",
           "range": false,
           "instant": true,
@@ -1522,7 +1522,7 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(pg_stat_database_deadlocks{datname=\"aghour_services_production\"}[$__range]))",
+          "expr": "sum(increase(pg_stat_database_deadlocks{namespace=\"village\", datname=\"aghour_services_production\"}[$__range]))",
           "editorMode": "code",
           "range": false,
           "instant": true,
@@ -1579,7 +1579,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"aghour_services_production\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(pg_stat_database_xact_commit{namespace=\"village\", datname=\"aghour_services_production\"}[$__rate_interval])) * 60",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -1591,7 +1591,7 @@
           }
         },
         {
-          "expr": "sum(rate(pg_stat_database_xact_rollback{datname=\"aghour_services_production\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(pg_stat_database_xact_rollback{namespace=\"village\", datname=\"aghour_services_production\"}[$__rate_interval])) * 60",
           "editorMode": "code",
           "range": true,
           "instant": false,
@@ -1649,7 +1649,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (state) (pg_stat_activity_count)",
+          "expr": "sum by (state) (pg_stat_activity_count{namespace=\"village\"})",
           "editorMode": "code",
           "range": true,
           "instant": false,

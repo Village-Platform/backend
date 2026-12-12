@@ -1,4 +1,6 @@
 # Grafana-managed alert rules (provisioned, read-only in the UI). Each rule: A = PromQL, C = threshold.
+# Loaded by the shared Grafana's alerts sidecar from the aghour-alerting ConfigMap (kustomization.yaml).
+# Routing (Slack #alerts) and the node's own rules live in the platform repo, dorfsys/observability.
 # Traffic is low, so ratio and latency rules require a minimum request count: at 3 a.m. one error in
 # four requests is not an outage.
 apiVersion: 1
@@ -271,7 +273,7 @@ groups:
             relativeTimeRange: { from: 300, to: 0 }
             datasourceUid: prometheus
             model:
-              expr: max(pg_up)
+              expr: max(pg_up{namespace="village"})
               instant: true
           - refId: C
             datasourceUid: __expr__
@@ -294,7 +296,7 @@ groups:
             relativeTimeRange: { from: 1800, to: 0 }
             datasourceUid: prometheus
             model:
-              expr: max by (namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~"village|observability"}[30m]))
+              expr: max by (namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace="village"}[30m]))
               instant: true
           - refId: C
             datasourceUid: __expr__
@@ -309,54 +311,9 @@ groups:
         annotations:
           summary: "{{ $labels.namespace }}/{{ $labels.pod }} restarted more than twice in 30 minutes."
 
-      - uid: aghour-node-memory
-        title: Node memory below 10%
-        condition: C
-        data:
-          - refId: A
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              expr: min(node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
-              instant: true
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              type: threshold
-              expression: A
-              conditions: [ { evaluator: { type: lt, params: [ 0.10 ] } } ]
-        for: 10m
-        noDataState: OK
-        execErrState: Error
-        labels: { severity: critical }
-        annotations:
-          summary: The node is close to OOM-killing pods (the API included).
-
-      - uid: aghour-node-disk
-        title: Node disk below 15%
-        condition: C
-        data:
-          - refId: A
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              expr: min(node_filesystem_avail_bytes{mountpoint="/", fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/", fstype!="tmpfs"})
-              instant: true
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              type: threshold
-              expression: A
-              conditions: [ { evaluator: { type: lt, params: [ 0.15 ] } } ]
-        for: 30m
-        noDataState: OK
-        execErrState: Error
-        labels: { severity: warning }
-        annotations:
-          summary: Root filesystem below 15% free (Postgres, Prometheus, Loki and Tempo all live there).
-
 # Provisioned rules are not removed by leaving the file. The sign-up / sign-in event rules were
-# replaced by instant messages from the app (SlackActivity, Slack #activity).
+# replaced by instant messages from the app (SlackActivity, Slack #activity). The node memory and
+# disk rules moved to dorfsys/observability, which deletes their old uids.
 deleteRules:
   - orgId: 1
     uid: aghour-event-registration
