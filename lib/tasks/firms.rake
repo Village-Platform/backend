@@ -54,4 +54,45 @@ namespace :firms do
     end
     puts groups.empty? ? "No duplicate firm phones." : "#{groups.size} duplicated number(s); fix them from /admin/firm_phones."
   end
+
+  # One-off (#244): hands the firms imported under a staff account to the users registered with
+  # their phone numbers (Firms::BackfillOwners; also on /admin/firm_owner_backfills).
+  #   bin/rails firms:backfill_owners OWNER_ID=1           # dry run
+  #   bin/rails firms:backfill_owners OWNER_ID=1 APPLY=1
+  desc "Reassign a staff account's firms to the users with their phone numbers (OWNER_ID=, APPLY=1 to write)"
+  task backfill_owners: :environment do
+    apply = ENV["APPLY"] == "1"
+    owner = User.find_by(id: ENV.fetch("OWNER_ID") { abort "Pass the system account's id: OWNER_ID=<id>" })
+    abort "No user with id #{ENV["OWNER_ID"]}." unless owner
+
+    begin
+      backfill = Firms::BackfillOwners.new(system_owner: owner)
+    rescue Firms::BackfillOwners::InvalidSystemOwner
+      abort "User ##{owner.id} (#{owner.role}) is not a staff account; only an admin's or super admin's firms are reassigned."
+    end
+
+    if apply
+      result = backfill.apply!
+      matches, ambiguous = result.assigned, result.ambiguous
+    else
+      plan = backfill.plan
+      matches, ambiguous = plan.matches, plan.ambiguous
+    end
+
+    matches.each do |match|
+      promoted = match.promotes? ? "  (user -> firm_admin)" : ""
+      puts "  ##{match.firm.id}  #{match.firm.name}  ->  user ##{match.user.id} #{match.user.name}#{promoted}"
+    end
+    puts "#{apply ? "Reassigned" : "Would reassign"} #{matches.size} firm(s) owned by ##{owner.id} #{owner.name}."
+    if ambiguous.any?
+      puts "Skipped #{ambiguous.size} firm(s) whose number matches more than one user:"
+      ambiguous.each { |skip| puts "  ##{skip.firm.id}  #{skip.firm.name}  ->  users #{skip.users.map { "##{_1.id}" }.join(", ")}" }
+    end
+    if apply && result.failed.any?
+      puts "Failed #{result.failed.size} firm(s):"
+      result.failed.each { |firm, message| puts "  ##{firm.id}  #{firm.name}  —  #{message}" }
+    end
+    puts "#{plan.unmatched_count} firm(s) match no user and stay as they are." unless apply
+    puts "Dry run: nothing was written. Run again with APPLY=1." unless apply
+  end
 end

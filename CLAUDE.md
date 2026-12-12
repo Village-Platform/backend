@@ -226,6 +226,11 @@ These are easy to break from a single file and are covered by request specs:
   `/admin/firm_phones` (super admins) or `bin/rails firms:normalize_phones`. The same page (and
   `bin/rails firms:duplicate_phones`) lists live firms sharing a number (`Firms::DuplicatePhones`),
   which must be fixed by hand before the unique index on `firms.phone`.
+- **Imported firms go to their owners by phone.** Firms the team imported under a staff account are
+  handed to the non-staff user registered with the same (normalized) number by
+  `Firms::BackfillOwners` (through `Firms::AssignOwner`, which promotes a plain user to
+  `firm_admin`), from `/admin/firm_owner_backfills` or `bin/rails firms:backfill_owners OWNER_ID=`.
+  Only that account's live firms are touched; a number shared by two users is skipped.
 - **Nearly every association is `dependent: :restrict_with_error`.** Deletes fail loudly instead of
   cascading; surface the message (`destroy_and_redirect` in admin, `errors.api.cannot_delete` in the
   API) rather than working around the restriction.

@@ -1,0 +1,63 @@
+<%= page_header "ربط الأنشطة بأصحابها",
+      subtitle: "الأنشطة اللي اتضافت باسم حساب الإدارة تتنقل للمستخدم اللي متسجل بنفس رقم النشاط، وبيبقى صاحب نشاط. أنشطة المستخدمين الحقيقيين مش بتتلمس" do %>
+  <% if current_admin.super_admin? && @plan&.matches&.any? %>
+    <%= button_to admin_firm_owner_backfills_path, params: { owner_id: @system_owner.id }, class: "btn",
+          form: { data: { confirm: "نقل #{@plan.matches.size} نشاط لأصحابها؟",
+                          confirm_detail: "كل نشاط هيتنقل للمستخدم اللي رقمه زي رقم النشاط، والمستخدم العادي هيبقى صاحب نشاط. حالة الأنشطة مش هتتغير." } } do %>
+      <%= icon(:check, size: 16) %> نقل <%= @plan.matches.size %> نشاط
+    <% end %>
+  <% end %>
+<% end %>
+
+<%= form_with url: admin_firm_owner_backfills_path, method: :get, class: "flex flex-wrap gap-2 items-center mb-4" do |f| %>
+  <%= f.label :owner_id, "حساب الإدارة اللي الأنشطة باسمه" %>
+  <%= f.select :owner_id,
+        @accounts.map { |account| [ "#{account.name} · #{enum_label(User, :role, account.role)} · #{@firm_counts[account.id].to_i} نشاط", account.id ] },
+        { selected: @system_owner&.id, include_blank: "اختر الحساب" }, { class: "w-72" } %>
+  <%= button_tag "عرض", type: "submit", class: "btn btn-ghost", name: nil %>
+<% end %>
+
+<% if @plan %>
+  <div class="tbl">
+    <% if @plan.matches.any? %>
+      <table>
+        <thead><tr><th>النشاط</th><th>الرقم</th><th>المالك الجديد</th><th>رقم المالك</th><th></th></tr></thead>
+        <tbody>
+          <% @plan.matches.each do |match| %>
+            <tr>
+              <td class="cell-main"><%= link_to match.firm.name, admin_firm_path(match.firm) %></td>
+              <td class="ltr"><%= match.firm.phone %></td>
+              <td><%= link_to match.user.name, admin_user_path(match.user) %></td>
+              <td class="ltr"><%= match.user.phone %></td>
+              <td><%= badge("هيبقى صاحب نشاط", "green") if match.promotes? %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <%= empty_state("مفيش أنشطة باسم الحساب ده رقمها يطابق مستخدم.") %>
+    <% end %>
+  </div>
+  <p class="cell-sub mt-2"><%= @plan.unmatched_count %> نشاط تاني رقمه مش متسجل لأي مستخدم، هيفضل زي ما هو.</p>
+
+  <% if @plan.ambiguous.any? %>
+    <h2 class="mt-8 mb-1">أرقام لأكتر من مستخدم</h2>
+    <p class="cell-sub mb-3">الرقم ده متسجل لأكتر من حساب، فمش هيتنقل لحد. انقله بنفسك من صفحة النشاط.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>النشاط</th><th>الرقم</th><th>المستخدمين</th></tr></thead>
+        <tbody>
+          <% @plan.ambiguous.each do |skip| %>
+            <tr>
+              <td class="cell-main"><%= link_to skip.firm.name, admin_firm_path(skip.firm) %></td>
+              <td class="ltr"><%= skip.firm.phone %></td>
+              <td><%= safe_join(skip.users.map { |user| link_to(user.name, admin_user_path(user)) }, "، ") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+<% elsif @accounts.empty? %>
+  <%= empty_state("مفيش حساب إدارة عنده أنشطة.") %>
+<% end %>

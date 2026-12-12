@@ -67,6 +67,7 @@ Rails.application.routes.draw do
       end
     end
     resources :firm_phones, only: %i[ index create ] # rewrite old firm phones (Firms::NormalizePhones)
+    resources :firm_owner_backfills, only: %i[ index create ] # imported firms to their owners (Firms::BackfillOwners)
     resources :categories do
       member do
         patch :toggle
