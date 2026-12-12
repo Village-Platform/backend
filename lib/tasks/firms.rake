@@ -41,4 +41,17 @@ namespace :firms do
     puts "#{apply ? "Rewrote" : "Would rewrite"} #{changes.size} firm phone(s)."
     puts "Dry run: nothing was written. Run again with APPLY=1." unless apply
   end
+
+  # Lists live firms sharing a phone number (Firms::DuplicatePhones; also on /admin/firm_phones).
+  # Read-only. Every group must be fixed before the unique index on firms.phone can be added.
+  desc "List firms that share a phone number"
+  task duplicate_phones: :environment do
+    groups = Firms::DuplicatePhones.groups
+
+    groups.each do |group|
+      puts "#{group.phone}  (#{group.firms.size} firms)"
+      group.firms.each { |firm| puts "  ##{firm.id}  #{firm.name}  [#{firm.status}]  #{firm.phone.inspect}" }
+    end
+    puts groups.empty? ? "No duplicate firm phones." : "#{groups.size} duplicated number(s); fix them from /admin/firm_phones."
+  end
 end

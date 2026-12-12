@@ -30,3 +30,41 @@
     <%= empty_state("كل أرقام الأنشطة موحّدة. مفيش حاجة محتاجة تتغير.") %>
   <% end %>
 </div>
+
+<h2 class="mt-8 mb-1">أرقام مكررة</h2>
+<p class="cell-sub mb-3">
+  أنشطة شايلة نفس الرقم (المحذوفة مش محسوبة). كل رقم لازم يفضل على نشاط واحد بس: عدّل رقم الباقي أو احذفهم،
+  قبل ما نمنع تكرار الرقم نهائياً.
+</p>
+<div class="tbl">
+  <% if @duplicates.any? %>
+    <table>
+      <thead><tr><th>الرقم</th><th>النشاط</th><th>التصنيف</th><th>المالك</th><th>الحالة</th><th>أضيف</th><th></th></tr></thead>
+      <tbody>
+        <% @duplicates.each do |group| %>
+          <% group.firms.each_with_index do |firm, index| %>
+            <tr>
+              <% if index.zero? %>
+                <td class="ltr cell-main" rowspan="<%= group.firms.size %>">
+                  <%= group.phone %> <%= badge(group.firms.size, "red") %>
+                </td>
+              <% end %>
+              <td class="cell-main"><%= link_to firm.name, admin_firm_path(firm) %></td>
+              <td><%= firm.category&.name %></td>
+              <td><%= firm.owner&.name %></td>
+              <td><%= enum_badge(Firm, :status, firm.status) %></td>
+              <td><%= fmt_time(firm.created_at) %></td>
+              <td class="actions">
+                <% if can_change?(firm) %>
+                  <%= link_to edit_admin_firm_path(firm), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("مفيش أرقام مكررة.") %>
+  <% end %>
+</div>
