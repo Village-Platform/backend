@@ -9,7 +9,9 @@ RSpec.describe "Admin duplicate firm phones", type: :request do
 
   let!(:older) { legacy_firm("+201012345678", name: "صيدلية النور") }
   let!(:newer) { create(:firm, :pending, name: "صيدلية النور الجديدة", phone: "01012345678") }
-  let!(:deleted) { create(:firm, name: "مخبز قديم", phone: "01012345678").tap(&:destroy) }
+  let!(:deleted) do
+    create(:firm, name: "مخبز قديم").tap(&:destroy).tap { Firm.unscoped.where(id: _1.id).update_all([ "phone = ?", "01012345678" ]) }
+  end
   let!(:unique) { create(:firm, name: "نشاط سليم", phone: "01077777777") }
   let!(:no_phone) { [ legacy_firm(nil, name: "بلا رقم ١"), legacy_firm(nil, name: "بلا رقم ٢") ] }
 

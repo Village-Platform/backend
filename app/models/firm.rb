@@ -33,6 +33,7 @@
 #  index_firms_on_name_trigram            (lower((name)::text) gin_trgm_ops) USING gin
 #  index_firms_on_owner_id                (owner_id)
 #  index_firms_on_phone_trigram           (lower((phone)::text) gin_trgm_ops) USING gin
+#  index_firms_on_phone_unique_live       (phone) UNIQUE WHERE (deleted_at IS NULL)
 #  index_firms_on_search_name_trigram     (translate(lower((name)::text), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin
 #  index_firms_on_status                  (status)
 #
@@ -101,6 +102,11 @@ class Firm < ApplicationRecord
   # duplicates can be found and searches typed as 010… match. Rows saved before this are rewritten
   # by Firms::NormalizePhones (/admin/firm_phones, or `bin/rails firms:normalize_phones`).
   normalizes :phone, :whatsapp, with: ->(phone) { PhoneNumber.normalize(phone) }
+
+  # One live firm per number, backed by index_firms_on_phone_unique_live (deleted firms are left out,
+  # here and in the index). The validator queries unscoped, hence the deleted_at condition.
+  validates :phone, uniqueness: { conditions: -> { where(deleted_at: nil) } },
+                    allow_nil: true, if: :will_save_change_to_phone?
 
   validates :name, presence: true, length: { maximum: 150 }
   validate :facebook_url_must_use_facebook_https_host, if: :facebook_url?

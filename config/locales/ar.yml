@@ -88,6 +88,10 @@ ar:
           attributes:
             phone:
               egyptian_mobile: "يجب أن يتكون من ١١ رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015"
+        firm:
+          attributes:
+            phone:
+              taken: "رقم الهاتف مسجّل لمنشأة أخرى. إذا كان هذا رقمك، تواصل مع الإدارة."
     models:
       user: "مستخدم"
       category: "قسم"

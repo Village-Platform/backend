@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -178,6 +178,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
     t.index ["category_id", "status"], name: "index_firms_on_category_id_and_status"
     t.index ["featured"], name: "index_firms_on_featured", where: "featured"
     t.index ["owner_id"], name: "index_firms_on_owner_id"
+    t.index ["phone"], name: "index_firms_on_phone_unique_live", unique: true, where: "(deleted_at IS NULL)"
     t.index ["status"], name: "index_firms_on_status"
   end
 

@@ -19,7 +19,8 @@ RSpec.describe "firms:duplicate_phones" do
 
   it "lists the firms sharing a number, and nothing else" do
     first = create(:firm, name: "صيدلية النور", phone: "01012345678")
-    second = create(:firm, :pending, name: "صيدلية النور ٢", phone: "+201012345678")
+    # Saved before phones were normalized, so neither the validation nor the index saw it.
+    second = create(:firm, :pending, name: "صيدلية النور ٢").tap { Firm.where(id: _1.id).update_all([ "phone = ?", "+201012345678" ]) }
     create(:firm, name: "نشاط سليم", phone: "01077777777")
 
     text = output

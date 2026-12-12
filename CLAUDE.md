@@ -225,7 +225,11 @@ These are easy to break from a single file and are covered by request specs:
   010…) are stored in the local form `010…`; older rows are rewritten by `Firms::NormalizePhones`, from
   `/admin/firm_phones` (super admins) or `bin/rails firms:normalize_phones`. The same page (and
   `bin/rails firms:duplicate_phones`) lists live firms sharing a number (`Firms::DuplicatePhones`),
-  which must be fixed by hand before the unique index on `firms.phone`.
+  which must be fixed by hand before the unique index on `firms.phone`. That index
+  (`index_firms_on_phone_unique_live`, live firms only) and a uniqueness validation (Arabic message
+  in `ar.yml`) keep one live firm per number; its migration refuses to run on unclean data, and
+  restoring a deleted firm whose number was taken since is refused on the dashboard. The firm
+  factory's phone is a sequence for that reason.
 - **Nearly every association is `dependent: :restrict_with_error`.** Deletes fail loudly instead of
   cascading; surface the message (`destroy_and_redirect` in admin, `errors.api.cannot_delete` in the
   API) rather than working around the restriction.

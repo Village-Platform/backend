@@ -62,8 +62,13 @@ module Admin
       destroy_and_redirect(@firm, admin_firms_path)
     end
 
+    # A deleted firm whose number another live firm took since then cannot come back as it is: the
+    # unique index (index_firms_on_phone_unique_live) refuses it, and the recovery rolls back.
     def restore
       restore_and_redirect(@firm, admin_firm_path(@firm))
+    rescue ActiveRecord::RecordNotUnique
+      redirect_to admin_firm_path(@firm),
+                  alert: "رقم الهاتف #{@firm.phone} مسجّل لنشاط تاني دلوقتي. غيّر رقم النشاط التاني أو احذفه، وبعدين استعيد ده."
     end
 
     def destroy_fully

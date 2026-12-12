@@ -32,6 +32,7 @@
 #  index_firms_on_name_trigram            (lower((name)::text) gin_trgm_ops) USING gin
 #  index_firms_on_owner_id                (owner_id)
 #  index_firms_on_phone_trigram           (lower((phone)::text) gin_trgm_ops) USING gin
+#  index_firms_on_phone_unique_live       (phone) UNIQUE WHERE (deleted_at IS NULL)
 #  index_firms_on_search_name_trigram     (translate(lower((name)::text), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin
 #  index_firms_on_status                  (status)
 #
@@ -46,7 +47,8 @@ FactoryBot.define do
     category
     association :owner, factory: %i[user subscribed]
     sequence(:name) { |n| "Firm #{n}" }
-    phone { "01012345678" }
+    # Unique per firm (index_firms_on_phone_unique_live). 0122… stays clear of the 010… numbers specs type.
+    sequence(:phone) { |n| format("0122%07d", n) }
     status { :active }
 
     trait(:pending) { status { :pending } }
