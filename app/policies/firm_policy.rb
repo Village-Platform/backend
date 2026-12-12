@@ -1,6 +1,6 @@
 class FirmPolicy < ApplicationPolicy
   BASE_ATTRIBUTES = [
-    :category_id, :name, :description, :phone, :whatsapp, :address, :latitude, :longitude, :working_hours,
+    :category_id, :name, :description, :phone, :whatsapp, :facebook_url, :address, :latitude, :longitude, :working_hours,
     # Structured hours (Firms::HoursInput).
     :is_24h, :hours_note, { hours: %i[ day_of_week opens_at closes_at is_closed ] },
     { same_hours: [ :opens_at, :closes_at, { closed_days: [] } ] }

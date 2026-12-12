@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_100002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -156,6 +156,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100002) do
     t.text "rejection_reason"
     t.bigint "reviewed_by_id"
     t.datetime "reviewed_at"
+    t.string "facebook_url"
     t.boolean "open_24h", default: false, null: false
     t.string "hours_note"
     t.boolean "featured", default: false, null: false
