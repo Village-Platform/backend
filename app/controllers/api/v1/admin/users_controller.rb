@@ -14,11 +14,11 @@ module Api
           render_collection(records, meta, UserSerializer)
         end
 
-        # PATCH /api/v1/admin/users/:id  { "user": { "role": "firm_admin" } }
+        # PATCH /api/v1/admin/users/:id  { "user": { "role": "firm_admin", "verified": true } }
         def update
           user = User.find(params[:id])
           authorize user
-          user.update!(params.require(:user).permit(:role))
+          user.update!(params.require(:user).permit(:role, :verified))
           render_record(user, UserSerializer)
         end
       end

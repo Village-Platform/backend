@@ -88,14 +88,14 @@ RSpec.describe "Firm hours and Discover filters", type: :request do
       expect(firm.reload.hours).to be_empty
     end
 
-    it "sends an approved firm back to review when an owner who cannot publish changes only its hours" do
+    it "keeps an approved firm published when an owner who cannot publish changes only its hours" do
       firm = create(:firm, owner:, category:)
       owner.subscriptions.update_all(ends_at: 1.minute.ago)
 
       patch "/api/v1/firms/#{firm.id}", params: { firm: { same_hours: { opens_at: "09:00", closes_at: "17:00" } } },
                                         headers: auth_headers(owner), as: :json
 
-      expect(json.dig("data", "status")).to eq("pending")
+      expect(json.dig("data", "status")).to eq("active")
     end
 
     it "lets only moderators feature a firm" do

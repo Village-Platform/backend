@@ -55,3 +55,17 @@ namespace :firms do
     puts groups.empty? ? "No duplicate firm phones." : "#{groups.size} duplicated number(s); fix them from /admin/firm_phones."
   end
 end
+
+namespace :users do
+  # One-off: users who own exactly one firm become firm admins (also on the dashboard at
+  # /admin/firm_owner_roles). Dry run unless APPLY=1; safe to re-run.
+  desc "Make users with exactly one firm firm_admin (APPLY=1 to write)"
+  task promote_single_firm_owners: :environment do
+    apply = ENV["APPLY"] == "1"
+    users = apply ? Users::PromoteSingleFirmOwners.apply! : Users::PromoteSingleFirmOwners.candidates
+
+    users.each { |user| puts "  ##{user.id}  #{user.name}" }
+    puts "#{apply ? "Promoted" : "Would promote"} #{users.size} user(s) to firm_admin."
+    puts "Dry run: nothing was written. Run again with APPLY=1." unless apply
+  end
+end

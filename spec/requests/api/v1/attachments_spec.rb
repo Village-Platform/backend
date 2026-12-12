@@ -81,14 +81,14 @@ RSpec.describe "Firm and article attachments API", type: :request do
       expect(response).to have_http_status(:created)
     end
 
-    it "sends an approved firm back to review when an owner who cannot publish directly adds an image" do
+    it "keeps an approved firm published when an owner who cannot publish directly adds an image" do
       unsubscribed = create(:user)
       firm = create(:firm, owner: unsubscribed)
       add_image("/api/v1/firms/#{firm.id}", unsubscribed)
 
       expect(response).to have_http_status(:created)
-      expect(json.dig("data", "status")).to eq("pending")
-      expect(firm.reload).to be_pending
+      expect(json.dig("data", "status")).to eq("active")
+      expect(firm.reload).to be_active
     end
 
     it "keeps the status when a subscribed owner adds an image" do

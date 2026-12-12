@@ -14,6 +14,7 @@
     <% end %>
   <% else %>
     <%= enum_badge(User, :role, @user.role) %>
+    <% if @user.verified? %><%= badge("موثّق", "green") %><% end %>
     <% if current_admin.super_admin? %>
       <%= link_to new_admin_subscription_path(user_id: @user.id), class: "btn btn-sm" do %>
         <%= icon(:plus, size: 14) %> إضافة اشتراك

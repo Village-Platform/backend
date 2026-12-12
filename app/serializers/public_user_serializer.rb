@@ -11,6 +11,8 @@ class PublicUserSerializer
     {
       id: user.id,
       name: user.name,
+      # The verified badge, granted by super admins.
+      verified: user.verified,
       avatar_url: (AttachmentSerializer.path(user.avatar) if user.avatar.attached?)
     }
   end

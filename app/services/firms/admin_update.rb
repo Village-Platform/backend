@@ -1,12 +1,13 @@
 module Firms
   # Updates a firm from the dashboard. Activating it or assigning a new owner promotes a regular
   # user in the same transaction as the firm update. An optional block runs inside the lock just
-  # before the save (e.g. to apply opening hours).
+  # before the save (e.g. to apply opening hours). Tells the owner when the save made the firm active.
   class AdminUpdate
-    def self.call(firm:, attributes:, &before_save) = new(firm:, attributes:, &before_save).call
+    def self.call(firm:, attributes:, editor: nil, &before_save) = new(firm:, attributes:, editor:, &before_save).call
 
-    def initialize(firm:, attributes:, &before_save)
+    def initialize(firm:, attributes:, editor: nil, &before_save)
       @firm = firm
+      @editor = editor
       @attributes = attributes
       @before_save = before_save
     end
@@ -30,6 +31,7 @@ module Firms
           Firms::PromoteOwner.call(owner:) if (saved = @firm.save) && promote_owner
         end
       end
+      Firms::NotifyActivated.call(firm: @firm, editor: @editor) if saved
       saved
     end
   end

@@ -66,6 +66,7 @@ Rails.application.routes.draw do
         delete :destroy_fully
       end
     end
+    resources :firm_owner_roles, only: %i[ index create ] # single-firm owners become firm admins (Users::PromoteSingleFirmOwners)
     resources :firm_phones, only: %i[ index create ] # rewrite old firm phones (Firms::NormalizePhones)
     resources :categories do
       member do

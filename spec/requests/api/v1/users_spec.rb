@@ -62,7 +62,7 @@ RSpec.describe "Public profiles API", type: :request do
 
       get "/api/v1/firms/#{firm.id}"
 
-      expect(json.dig("data", "owner")).to eq("id" => owner.id, "name" => "Nour", "avatar_url" => nil)
+      expect(json.dig("data", "owner")).to eq("id" => owner.id, "name" => "Nour", "verified" => false, "avatar_url" => nil)
     end
 
     it "leaves out staff owners (directory entries imported by the team)" do

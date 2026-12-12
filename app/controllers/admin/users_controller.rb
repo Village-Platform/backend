@@ -107,7 +107,7 @@ module Admin
     end
 
     def user_params
-      params.require(:user).permit(:name, :phone, :email, :role, :password)
+      params.require(:user).permit(:name, :phone, :email, :role, :verified, :password)
     end
   end
 end
