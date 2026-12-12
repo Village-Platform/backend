@@ -1,0 +1,26 @@
+<%= page_header "أرقام الطوارئ", subtitle: "تظهر في الشاشة الرئيسية للتطبيق بالترتيب ده. التغيير يوصل للتطبيق خلال دقيقة" do %>
+  <%= link_to new_admin_emergency_number_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة رقم<% end %>
+<% end %>
+<div class="tbl">
+  <% if @numbers.any? %>
+    <table>
+      <thead><tr><th>الترتيب</th><th>الاسم</th><th>الرقم</th><th></th></tr></thead>
+      <tbody>
+        <% @numbers.each do |number| %>
+          <tr>
+            <td class="ltr"><%= number.position %></td>
+            <td class="cell-main"><%= number.name %></td>
+            <td class="ltr"><%= number.number %></td>
+            <td class="actions">
+              <%= link_to edit_admin_emergency_number_path(number), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
+              <%= button_to admin_emergency_number_path(number), method: :delete, class: "btn btn-ghost btn-sm", title: "حذف",
+                    form: { data: { confirm: "حذف رقم #{number.name}؟ هيختفي من التطبيق." } } do %><%= icon(:trash, size: 16) %><% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("لا توجد أرقام بعد.") %>
+  <% end %>
+</div>

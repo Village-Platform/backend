@@ -5,6 +5,7 @@ module Admin
 
     before_action :set_subscription, only: %i[show edit update destroy screenshot approve reject]
     before_action :load_form_options, only: %i[new create edit update]
+    allow_reviewers :screenshot # reading the payment proof, like show
 
     def index
       scope = Subscription.includes(:user, :subscription_plan).latest_first
@@ -91,6 +92,11 @@ module Admin
 
     def destroy
       destroy_and_redirect(@subscription, admin_subscriptions_path)
+    end
+
+    # DELETE /admin/subscriptions/bulk_destroy: deletes the rows selected on the index page.
+    def bulk_destroy
+      bulk_destroy_in(Subscription.all, fallback: admin_subscriptions_path)
     end
 
     def screenshot

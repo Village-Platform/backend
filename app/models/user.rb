@@ -90,6 +90,16 @@ class User < ApplicationRecord
   before_save :revoke_tokens, if: -> { persisted? && will_save_change_to_password_digest? }
   after_destroy { User.unscoped.where(id:).update_counters(token_version: 1) }
 
+  # Words that do not stand alone as a first name: "أم أحمد", "أبو علي", "عبد الله".
+  NAME_PREFIXES = %w[ أم ام أبو ابو عبد ].freeze
+
+  # What the apps call the user by (the home greeting, the seller card): the first word of the
+  # name, or the first two when it starts with أم / أبو / عبد.
+  def first_name
+    words = name.to_s.split
+    words.size > 1 && NAME_PREFIXES.include?(words.first) ? words.first(2).join(" ") : words.first.to_s
+  end
+
   def deleted?
     deleted_at.present?
   end

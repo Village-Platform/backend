@@ -1,7 +1,8 @@
 module Admin
   class ArticlesController < BaseController
     before_action :set_article, only: %i[show edit update destroy approve reject restore destroy_fully]
-    allow_reviewers :index, :show, :approve, :reject
+    allow_reviewers :index, :show, :approve, :reject, :bulk_approve
+    allow_owners :edit, :update, :destroy, record: :@article
 
     def index
       scope = case params[:deleted]
@@ -77,14 +78,33 @@ module Admin
       destroy_fully_and_redirect(@article, admin_articles_path)
     end
 
+    # PATCH /admin/articles/bulk_approve: approves through Articles::Review one by one, so each
+    # gets its push campaign and author notification; already-approved ones are skipped.
+    def bulk_approve
+      bulk_apply(Article.all, label: "اعتماد", fallback: admin_articles_path) do |article|
+        Articles::Review.approve(article:, reviewer: current_admin)
+        true
+      rescue Submissions::ReviewError
+        false
+      end
+    end
+
+    # DELETE /admin/articles/bulk_destroy: moves the selected articles to the deleted list.
+    def bulk_destroy
+      bulk_destroy_in(Article.all, fallback: admin_articles_path)
+    end
+
     private
 
     def set_article
       @article = Article.with_deleted.find(params[:id])
     end
 
+    # The form's fields. Picking a topic sends a push to all its members, so only a super admin
+    # sets it; an author editing their own article changes its content and date.
     def article_params
-      params.require(:article).permit(:title, :body, :kind, :published_at, :notify_topic_id)
+      permitted = params.require(:article).permit(:title, :body, :kind, :published_at, :notify_topic_id)
+      current_admin.super_admin? ? permitted : permitted.except(:notify_topic_id)
     end
   end
 end

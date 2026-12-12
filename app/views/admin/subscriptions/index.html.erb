@@ -1,5 +1,7 @@
 <%= page_header "الاشتراكات", subtitle: "#{@meta[:total]} اشتراكاً في النظام" do %>
-  <%= link_to new_admin_subscription_path, class: "btn" do %><%= icon(:plus, size: 16) %> إضافة اشتراك يدوي<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_subscription_path, class: "btn" do %><%= icon(:plus, size: 16) %> إضافة اشتراك يدوي<% end %>
+  <% end %>
 <% end %>
 
 <div class="flex flex-col gap-3 mb-4">
@@ -38,11 +40,21 @@
   <%= filter_range f, :created_at, "تاريخ الطلب", as: :date %>
 <% end %>
 
+<% if @subscriptions.any? && current_admin.super_admin? %>
+  <%= bulk_bar("subscriptions-bulk") do %>
+    <%= bulk_button "حذف المحدد", bulk_destroy_admin_subscriptions_path, :trash, method: :delete, danger: true,
+          confirm: "حذف الاشتراكات المحددة نهائياً؟" %>
+  <% end %>
+<% end %>
+
 <div class="tbl">
   <% if @subscriptions.any? %>
     <table>
       <thead>
         <tr>
+          <% if current_admin.super_admin? %>
+            <th><%= bulk_check_all("subscriptions-bulk") %></th>
+          <% end %>
           <%= sortable_th "#", :id %>
           <%= sortable_th "صاحب الطلب", :user_name %>
           <%= sortable_th "الباقة", :subscription_plan_name %>
@@ -58,6 +70,9 @@
       <tbody>
         <% @subscriptions.each do |s| %>
           <tr>
+            <% if current_admin.super_admin? %>
+              <td><%= bulk_check(s, "subscriptions-bulk", label: "##{s.id}") %></td>
+            <% end %>
             <td><%= link_to "##{s.id}", admin_subscription_path(s) %></td>
             <td>
               <%= link_to s.user.name, admin_subscription_path(s), class: "cell-main" %>
@@ -71,14 +86,14 @@
             <td><%= enum_badge(Subscription, :state, s.state) %></td>
             <td><%= fmt_date(s.created_at) %></td>
             <td class="actions">
-              <% if s.pending? %>
-                <%= link_to "مراجعة", admin_subscription_path(s), class: "btn btn-sm" %>
-              <% else %>
-                <%= link_to admin_subscription_path(s), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %>
+              <%= row_actions do %>
+                <%= row_link (s.pending? ? "مراجعة" : "عرض"), admin_subscription_path(s), :eye %>
+                <% if current_admin.super_admin? %>
+                  <%= row_link "تعديل", edit_admin_subscription_path(s), :edit %>
+                  <%= row_button "حذف", admin_subscription_path(s), :trash, method: :delete, danger: true,
+                        confirm: "هل أنت متأكد من حذف هذا الاشتراك نهائياً؟" %>
+                <% end %>
               <% end %>
-              <%= link_to edit_admin_subscription_path(s), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 14) %><% end %>
-              <%= button_to admin_subscription_path(s), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف",
-                    form: { data: { confirm: "هل أنت متأكد من حذف هذا الاشتراك نهائياً؟" } } do %><%= icon(:trash, size: 14) %><% end %>
             </td>
           </tr>
         <% end %>

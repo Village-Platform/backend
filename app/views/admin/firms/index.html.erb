@@ -41,11 +41,25 @@
   <%= filter_range f, :created_at, "تاريخ الإضافة", as: :date %>
 <% end %>
 
+<% if @firms.any? && params[:deleted] != "only" %>
+  <%= bulk_bar("firms-bulk") do %>
+    <%= bulk_button "اعتماد المحدد", bulk_approve_admin_firms_path, :check, method: :patch,
+          confirm: "اعتماد الأنشطة المحددة؟" %>
+    <% if current_admin.super_admin? %>
+      <%= bulk_button "حذف المحدد", bulk_destroy_admin_firms_path, :trash, method: :delete, danger: true,
+            confirm: "نقل الأنشطة المحددة إلى المحذوفات؟" %>
+    <% end %>
+  <% end %>
+<% end %>
+
 <div class="tbl">
   <% if @firms.any? %>
     <table>
       <thead>
         <tr>
+          <% if params[:deleted] != "only" %>
+            <th><%= bulk_check_all("firms-bulk") %></th>
+          <% end %>
           <%= sortable_th "النشاط", :name %>
           <%= sortable_th "التصنيف", :category_name %>
           <%= sortable_th "المالك", :owner_name %>
@@ -57,6 +71,9 @@
       <tbody>
         <% @firms.each do |firm| %>
           <tr class="<%= "opacity-75 bg-bad/5" if firm.deleted? %>">
+            <% if params[:deleted] != "only" %>
+              <td><%= bulk_check(firm, "firms-bulk", label: firm.name) %></td>
+            <% end %>
             <td>
               <%= link_to firm.name, admin_firm_path(firm), class: "cell-main" %>
               <span class="cell-sub ltr"><%= firm.phone %></span>
@@ -65,7 +82,7 @@
               <% end %>
             </td>
             <td><%= firm.category.name %></td>
-            <td><%= current_admin.super_admin? ? link_to(firm.owner.name, admin_user_path(firm.owner)) : firm.owner.name %></td>
+            <td><%= link_to(firm.owner.name, admin_user_path(firm.owner)) %></td>
             <td><% visible = !firm.deleted? && @visible_ids.include?(firm.id) %><%= check_mark(visible, label: visible ? "ظاهر" : "غير ظاهر") %></td>
             <td>
               <% if firm.deleted? %>
@@ -76,31 +93,33 @@
               <% end %>
             </td>
             <td class="actions">
-              <% if !current_admin.super_admin? %>
-                <% if firm.pending? %>
-                  <%= button_to "اعتماد", approve_admin_firm_path(firm), method: :patch, class: "btn btn-sm" %>
+              <%= row_actions do %>
+                <%= row_link "عرض", admin_firm_path(firm), :eye %>
+                <% if current_admin.super_admin? && firm.deleted? %>
+                  <%= row_button "استعادة", restore_admin_firm_path(firm), :restore, method: :patch %>
+                  <%= row_button "حذف نهائي", destroy_fully_admin_firm_path(firm), :trash, method: :delete, danger: true,
+                        confirm: "هل أنت متأكد من الحذف النهائي للنشاط؟ لا يمكن التراجع!" %>
+                <% elsif !firm.deleted? %>
+                  <% if can_change?(firm) %>
+                    <%= row_link "تعديل", edit_admin_firm_path(firm), :edit %>
+                  <% end %>
+                  <% if current_admin.super_admin? %>
+                    <% unless firm.active? %>
+                      <%= row_button "اعتماد", approve_admin_firm_path(firm), :check, method: :patch %>
+                    <% end %>
+                    <% unless firm.suspended? %>
+                      <%= row_button "إيقاف", suspend_admin_firm_path(firm), :close, method: :patch,
+                            confirm: "إيقاف النشاط وإخفاؤه من التطبيق؟" %>
+                    <% end %>
+                  <% elsif firm.pending? %>
+                    <%= row_button "اعتماد", approve_admin_firm_path(firm), :check, method: :patch %>
+                  <% end %>
+                  <% if can_change?(firm) %>
+                    <%= row_button "حذف", admin_firm_path(firm), :trash, method: :delete, danger: true,
+                          confirm: "نقل هذا النشاط إلى المحذوفات؟" %>
+                  <% end %>
                 <% end %>
-              <% elsif firm.deleted? %>
-                <%= button_to restore_admin_firm_path(firm), method: :patch, class: "btn btn-sm", title: "استعادة" do %>
-                  <%= icon(:restore, size: 14) %> استعادة
-                <% end %>
-                <%= button_to destroy_fully_admin_firm_path(firm), method: :delete, class: "btn btn-danger btn-sm", title: "حذف نهائي",
-                      form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للنشاط؟ لا يمكن التراجع!" } } do %>
-                  <%= icon(:trash, size: 14) %>
-                <% end %>
-              <% else %>
-                <% unless firm.active? %>
-                  <%= button_to "اعتماد", approve_admin_firm_path(firm), method: :patch, class: "btn btn-sm" %>
-                <% end %>
-                <% unless firm.suspended? %>
-                  <%= button_to "إيقاف", suspend_admin_firm_path(firm), method: :patch, class: "btn btn-ghost btn-sm",
-                        form: { data: { confirm: "إيقاف النشاط وإخفاؤه من التطبيق؟" } } %>
-                <% end %>
-                <%= link_to edit_admin_firm_path(firm), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 14) %><% end %>
-                <%= button_to admin_firm_path(firm), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف مؤقت",
-                      form: { data: { confirm: "نقل هذا النشاط إلى المحذوفات؟" } } do %><%= icon(:trash, size: 14) %><% end %>
               <% end %>
-              <%= link_to admin_firm_path(firm), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %>
             </td>
           </tr>
         <% end %>

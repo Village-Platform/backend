@@ -1,4 +1,4 @@
-<%= page_header "طلبات المراجعة", subtitle: "الأنشطة والمقالات التي تنتظر القرار" %>
+<%= page_header "طلبات المراجعة", subtitle: "الأنشطة والمقالات وإعلانات السوق التي تنتظر القرار" %>
 
 <div class="grid grid-2">
   <section class="card">
@@ -53,3 +53,33 @@
     <% end %>
   </section>
 </div>
+
+<section class="card mt-4">
+  <div class="card-header">
+    <h2>إعلانات السوق بانتظار النشر</h2>
+    <%= link_to "عرض الكل", admin_listings_path(status: "pending") %>
+  </div>
+  <% if @listings.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>الإعلان</th><th>القسم</th><th>البائع</th><th>منذ</th><th></th></tr></thead>
+        <tbody>
+          <% @listings.each do |listing| %>
+            <tr>
+              <td>
+                <%= link_to listing.title, admin_listing_path(listing), class: "cell-main" %>
+                <% if listing.flagged_at %><%= badge(listing.flag_reason.presence || "مُعلَّم", "red") %><% end %>
+              </td>
+              <td><%= listing.category.name %></td>
+              <td><%= listing.owner.name %></td>
+              <td><%= time_ago_in_words(listing.created_at) %></td>
+              <td><%= button_to "نشر", approve_admin_listing_path(listing), method: :patch, class: "btn btn-sm" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <%= empty_state("لا توجد إعلانات بانتظار المراجعة") %>
+  <% end %>
+</section>

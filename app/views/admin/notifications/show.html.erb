@@ -1,6 +1,8 @@
 <%= page_header @notification.title, subtitle: enum_label(Notification, :kind, @notification.kind) do %>
-  <%= button_to admin_notification_path(@notification), method: :delete, class: "btn btn-danger",
-        form: { data: { confirm: "حذف هذا الإشعار؟" } } do %><%= icon(:trash, size: 16) %> حذف<% end %>
+  <% if current_admin.super_admin? %>
+    <%= button_to admin_notification_path(@notification), method: :delete, class: "btn btn-danger",
+          form: { data: { confirm: "حذف هذا الإشعار؟" } } do %><%= icon(:trash, size: 16) %> حذف<% end %>
+  <% end %>
   <%= link_to admin_notifications_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> رجوع للإشعارات<% end %>
 <% end %>
 

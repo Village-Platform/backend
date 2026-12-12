@@ -16,11 +16,11 @@
     <% if @firm.pending? || @firm.rejected? || (current_admin.super_admin? && @firm.suspended?) %>
       <%= button_to approve_admin_firm_path(@firm), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> اعتماد<% end %>
     <% end %>
-    <% if current_admin.super_admin? %>
-      <% unless @firm.suspended? %>
-        <%= button_to suspend_admin_firm_path(@firm), method: :patch, class: "btn btn-ghost",
-              form: { data: { confirm: "إيقاف النشاط وإخفاؤه من التطبيق؟" } } do %><%= icon(:close, size: 16) %> إيقاف<% end %>
-      <% end %>
+    <% if current_admin.super_admin? && !@firm.suspended? %>
+      <%= button_to suspend_admin_firm_path(@firm), method: :patch, class: "btn btn-ghost",
+            form: { data: { confirm: "إيقاف النشاط وإخفاؤه من التطبيق؟" } } do %><%= icon(:close, size: 16) %> إيقاف<% end %>
+    <% end %>
+    <% if can_change?(@firm) %>
       <%= link_to edit_admin_firm_path(@firm), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
       <%= button_to admin_firm_path(@firm), method: :delete, class: "btn btn-danger",
             form: { data: { confirm: "نقل النشاط إلى سلة المحذوفات؟" } } do %><%= icon(:trash, size: 16) %> حذف<% end %>
@@ -72,10 +72,10 @@
       <% end %>
     </dd>
     <dt>رقم النشاط</dt><dd class="ltr">#<%= @firm.id %></dd>
-    <dt>التصنيف</dt><dd><%= current_admin.super_admin? ? link_to(@firm.category.name, edit_admin_category_path(@firm.category)) : @firm.category.name %></dd>
+    <dt>التصنيف</dt><dd><%= link_to(@firm.category.name, current_admin.super_admin? ? edit_admin_category_path(@firm.category) : admin_category_path(@firm.category)) %></dd>
     <dt>المالك</dt>
     <dd>
-      <%= current_admin.super_admin? ? link_to(@firm.owner.name, admin_user_path(@firm.owner)) : @firm.owner.name %>
+      <%= link_to(@firm.owner.name, admin_user_path(@firm.owner)) %>
       — <span class="ltr"><%= @firm.owner.phone %></span>
       <%= enum_badge(User, :role, @firm.owner.role) %>
     </dd>
@@ -88,7 +88,27 @@
     <dt>الهاتف</dt><dd class="ltr"><%= @firm.phone.presence || "—" %></dd>
     <dt>واتساب</dt><dd class="ltr"><%= @firm.whatsapp.presence || "—" %></dd>
     <dt>العنوان</dt><dd><%= @firm.address.presence || "—" %></dd>
-    <dt>مواعيد العمل</dt><dd><%= @firm.working_hours.presence || "—" %></dd>
+    <dt>مواعيد العمل</dt>
+    <dd>
+      <% status = Firms::OpeningHours.status(@firm) %>
+      <% if status.text %><div class="mb-1"><%= badge(status.text, status.open ? "green" : "gray") %></div><% end %>
+      <% if @firm.open_24h %>
+        مفتوح ٢٤ ساعة
+      <% elsif @firm.hours.any? %>
+        <ul class="text-sm">
+          <% @firm.hours.group_by(&:day_of_week).each do |day, rows| %>
+            <li>
+              <span class="font-semibold"><%= FirmHour::DAY_NAMES[day] %>:</span>
+              <%= rows.any?(&:closed?) ? "إجازة" : rows.map { "#{_1.opens_at}–#{_1.closes_at}" }.join("، ") %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <span class="text-muted">غير محددة</span>
+      <% end %>
+      <% if @firm.working_hours.present? %><small>النص القديم: <%= @firm.working_hours %></small><% end %>
+    </dd>
+    <% if @firm.featured %><dt>مميز</dt><dd><%= badge("يظهر في الرئيسية", "green") %></dd><% end %>
     <dt>الموقع</dt>
     <dd>
       <% if @firm.latitude && @firm.longitude %>

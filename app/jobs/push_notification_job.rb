@@ -23,9 +23,10 @@ class PushNotificationJob < ApplicationJob
 
   private
 
-  # The app routes a tap by screen + id; a dashboard browser gets the page to open as well.
+  # The app routes a tap by screen + id (and the kind, where one screen serves several kinds); a
+  # dashboard browser gets the page to open as well.
   def payload_for(notification, device)
-    data = notification.data.merge("notification_id" => notification.id)
+    data = notification.data.merge("notification_id" => notification.id, "kind" => notification.kind)
     data["admin_path"] = admin_path_for(notification) if device.web?
     Fcm::Message.payload(title: notification.title, body: notification.body, data:)
   end

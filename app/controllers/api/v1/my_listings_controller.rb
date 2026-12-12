@@ -17,7 +17,7 @@ module Api
       def update
         authorize @listing
         Listings::Update.call(listing: @listing, attributes: listing_attributes,
-                              images: image_upload_list(:images, ids: true))
+                              images: image_upload_list(:images, ids: true, strip_metadata: true))
         render_record(@listing.reload, ListingSerializer)
       end
 

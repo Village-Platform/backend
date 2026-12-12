@@ -1,5 +1,7 @@
 <%= page_header "المواضيع", subtitle: "مجموعات الإشعارات. يُرسل الإشعار الواحد لكل أعضاء الموضوع دفعة واحدة" do %>
-  <%= link_to new_admin_topic_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة موضوع<% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_topic_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة موضوع<% end %>
+  <% end %>
 <% end %>
 <div class="tbl">
   <table>
@@ -12,10 +14,13 @@
           <td><%= topic.system? ? badge("النظام", "gold") : yes_no_badge(topic.public?) %></td>
           <td><%= topic.system? ? "كل الأجهزة" : @member_counts.fetch(topic.id, 0) %></td>
           <td class="actions">
-            <% unless topic.system? %>
-              <%= link_to edit_admin_topic_path(topic), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
-              <%= button_to admin_topic_path(topic), method: :delete, class: "btn btn-ghost btn-sm", title: "حذف",
-                    form: { data: { confirm: "حذف الموضوع وكل عضوياته؟" } } do %><%= icon(:trash, size: 16) %><% end %>
+            <%= row_actions do %>
+              <%= row_link "عرض", admin_topic_path(topic), :eye %>
+              <% if current_admin.super_admin? && !topic.system? %>
+                <%= row_link "تعديل", edit_admin_topic_path(topic), :edit %>
+                <%= row_button "حذف", admin_topic_path(topic), :trash, method: :delete, danger: true,
+                      confirm: "حذف الموضوع وكل عضوياته؟" %>
+              <% end %>
             <% end %>
           </td>
         </tr>

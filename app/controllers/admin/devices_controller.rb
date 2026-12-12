@@ -52,6 +52,11 @@ module Admin
       destroy_and_redirect(@device, admin_devices_path)
     end
 
+    # DELETE /admin/devices/bulk_destroy: deletes the rows selected on the index page.
+    def bulk_destroy
+      bulk_destroy_in(Device.all, fallback: admin_devices_path)
+    end
+
     private
 
     def set_device

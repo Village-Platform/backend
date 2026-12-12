@@ -11,7 +11,7 @@ module Api
       # open: owners and reviewers reach pending / suspended firms through show, owners list all of
       # their own with mine=true, and reviewers list the firms waiting for review with review=pending.
       def index
-        scope = policy_scope(Firm).includes(category: { icon_image_attachment: :blob }, attachments_attachments: :blob,
+        scope = policy_scope(Firm).includes(:hours, category: { icon_image_attachment: :blob }, attachments_attachments: :blob,
                                             owner: { avatar_attachment: :blob })
                                 .order(:name, :id)
         scope = if params[:mine].present? && current_user
@@ -27,6 +27,9 @@ module Api
         end
         scope = scope.where(category_id: params[:category_id]) if params[:category_id].present?
         scope = scope.search(params[:q]) if params[:q].present?
+        scope = scope.open_now if ActiveModel::Type::Boolean.new.cast(params[:open_now])
+        scope = scope.featured if ActiveModel::Type::Boolean.new.cast(params[:featured])
+        scope = scope.within(**bounding_box) if bounding_box
         scope = filter(scope)
 
         records, meta = paginate(scope)
@@ -76,7 +79,18 @@ module Api
       private
 
       def set_firm
-        @firm = policy_scope(Firm).find(params[:id])
+        @firm = policy_scope(Firm).includes(:hours).find(params[:id])
+      end
+
+      # The map's visible area: all four bounds, or none.
+      def bounding_box
+        keys = %i[ min_lat max_lat min_lng max_lng ]
+        return @bounding_box = nil if keys.none? { params[_1].present? }
+        raise ActionController::ParameterMissing, keys.find { params[_1].blank? } if keys.any? { params[_1].blank? }
+
+        @bounding_box ||= keys.to_h { |key| [ key, Float(params[key].to_s) ] }
+      rescue ArgumentError
+        raise ActionController::ParameterMissing, :bounding_box
       end
     end
   end
