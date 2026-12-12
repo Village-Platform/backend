@@ -37,8 +37,11 @@ module Admin
 
     def create
       @firm = Firm.new(firm_params)
-      save_with_hours!
-      redirect_to admin_firm_path(@firm), notice: "تم إضافة النشاط."
+      if Firms::AdminCreate.call(firm: @firm) { |firm| hours_input&.apply(firm) }.persisted?
+        redirect_to admin_firm_path(@firm), notice: "تم إضافة النشاط."
+      else
+        render :new, status: :unprocessable_content
+      end
     rescue ActiveRecord::RecordInvalid
       render :new, status: :unprocessable_content
     end
@@ -46,9 +49,11 @@ module Admin
     def edit; end
 
     def update
-      @firm.assign_attributes(firm_params)
-      save_with_hours!
-      redirect_to admin_firm_path(@firm), notice: "تم حفظ التعديلات."
+      if Firms::AdminUpdate.call(firm: @firm, attributes: firm_params) { |firm| hours_input&.apply(firm) }
+        redirect_to admin_firm_path(@firm), notice: "تم حفظ التعديلات."
+      else
+        render :edit, status: :unprocessable_content
+      end
     rescue ActiveRecord::RecordInvalid
       render :edit, status: :unprocessable_content
     end
@@ -113,7 +118,7 @@ module Admin
 
     def load_form_options
       @categories = Category.ordered
-      @owners = User.where(role: %i[firm_admin admin super_admin]).order(:name)
+      @owners = User.order(:name)
     end
 
     # Reached from a user's page: "+ نشاط جديد" carries the owner so it is not picked twice.
@@ -128,13 +133,6 @@ module Admin
       permitted = params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp, :facebook_url,
                                                :address, :working_hours, :latitude, :longitude, :featured, :open_24h, :hours_note)
       current_admin.super_admin? ? permitted : permitted.except(*SUPER_ADMIN_ONLY)
-    end
-
-    def save_with_hours!
-      Firm.transaction do
-        hours_input&.apply(@firm)
-        @firm.save!
-      end
     end
 
     # The week table in the form, as the API's `hours` list. Absent when the form has no table.

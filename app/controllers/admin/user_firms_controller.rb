@@ -26,12 +26,10 @@ module Admin
         return refuse("اختر المالك الجديد أولاً — لا يمكن ترك نشاط بلا مالك.")
       end
 
-      unless new_owner.can_manage_firms?
-        return refuse("#{new_owner.name} ليس صاحب نشاط أو مديرًا، ولا يمكنه إدارة الأنشطة.")
-      end
-
-      firm.update!(owner: new_owner)
+      Firms::AssignOwner.call(firm:, owner: new_owner)
       redirect_back_or_to admin_user_path(@user), notice: "تم نقل \"#{firm.name}\" إلى #{new_owner.name}."
+    rescue Firms::AssignOwner::InvalidOwner
+      refuse("#{new_owner.name} لا يمكنه أن يكون مالكًا لهذا النشاط.")
     end
 
     def refuse(message)

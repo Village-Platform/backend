@@ -37,6 +37,7 @@ module Firms
     def decide(status, rejection_reason:)
       @firm.with_lock do
         yield
+        Firms::PromoteOwner.call(owner: @firm.owner) if status == :active
         @firm.update!(status:, rejection_reason:, reviewed_by: @reviewer, reviewed_at: Time.current)
       end
       Observability::Metrics.increment(:submissions_reviewed, type: "firm", outcome: status == :active ? "approved" : "rejected")
