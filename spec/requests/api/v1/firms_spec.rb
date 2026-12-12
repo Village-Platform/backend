@@ -97,6 +97,15 @@ RSpec.describe "Firms API", type: :request do
       expect(json.dig("data", "owner_id")).to eq(owner.id)
     end
 
+    it "stores the phone in its normalized local form" do
+      post "/api/v1/firms", params: { firm: params[:firm].merge(phone: "+20 10 1234-5678") },
+                            headers: auth_headers(owner), as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json.dig("data", "phone")).to eq("01012345678")
+      expect(Firm.find(json.dig("data", "id")).phone).to eq("01012345678")
+    end
+
     it "submits the firm for review when the firm admin's subscription expired" do
       unsubscribed = create(:user, :firm_admin)
       create(:subscription, :expired, user: unsubscribed)
@@ -198,6 +207,18 @@ RSpec.describe "Firms API", type: :request do
 
       expect(firm.reload).to be_active
       expect(firm.phone).to eq("01099999999")
+    end
+
+    it "treats the same number typed another way as no change (no review)" do
+      firm.update!(status: :active, phone: "01012345678")
+      owner.subscriptions.update_all(ends_at: 1.minute.ago)
+
+      patch "/api/v1/firms/#{firm.id}", params: { firm: { phone: "0020 101 234 5678" } },
+                                        headers: auth_headers(owner), as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(firm.reload).to be_active
+      expect(firm.phone).to eq("01012345678")
     end
 
     it "keeps an active firm active when the owner saves without changes" do

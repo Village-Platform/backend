@@ -82,6 +82,14 @@ RSpec.describe "Admin CRUD", type: :request do
     expect(firm.reload).to have_attributes(whatsapp: "01099999999", facebook_url: "https://m.facebook.com/example")
   end
 
+  it "normalizes the firm phone saved from the dashboard" do
+    firm = create(:firm)
+
+    patch "/admin/firms/#{firm.id}", params: { firm: { phone: "+201012345678" } }
+
+    expect(firm.reload.phone).to eq("01012345678")
+  end
+
   it "rejects an invalid Facebook URL when creating a firm" do
     owner = create(:user, :subscribed)
     category = create(:category)
