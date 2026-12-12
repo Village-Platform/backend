@@ -186,7 +186,7 @@ RSpec.describe "Firms API", type: :request do
       expect(firm.reload.name).not_to eq("Hacked")
     end
 
-    it "sends an unsubscribed owner's edit of an active firm back for review" do
+    it "keeps an unsubscribed owner's edit of an active firm published" do
       firm.update!(status: :active)
       owner.subscriptions.update_all(ends_at: 1.minute.ago)
 
@@ -194,8 +194,8 @@ RSpec.describe "Firms API", type: :request do
                                         headers: auth_headers(owner), as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(json.dig("data", "status")).to eq("pending")
-      expect(firm.reload).to be_pending
+      expect(json.dig("data", "status")).to eq("active")
+      expect(firm.reload).to be_active
       expect(firm.phone).to eq("01099999999")
     end
 

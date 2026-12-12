@@ -153,7 +153,7 @@ RSpec.describe "Marketplace browsing API", type: :request do
                               "mine" => false, "is_favorite" => false)
       expect(data["images"].map { _1["position"] }).to eq([ 0, 1, 2 ])
       expect(data["images"].first.keys).to include("url", "thumb_url")
-      expect(data["seller"]).to eq("id" => seller.id, "first_name" => "محمود", "member_since" => "2026-01-05",
+      expect(data["seller"]).to eq("id" => seller.id, "first_name" => "محمود", "verified" => false, "member_since" => "2026-01-05",
                                    "active_listings_count" => 2)
       expect(data["contact"]).to eq("phone" => "01012345678", "whatsapp_link" => "https://wa.me/201012345678")
     end

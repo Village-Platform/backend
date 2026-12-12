@@ -10,6 +10,7 @@
 #  phone           :string           not null
 #  role            :integer          default("user"), not null
 #  token_version   :integer          default(0), not null
+#  verified        :boolean          default(FALSE), not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
 #
@@ -26,7 +27,7 @@ class User < ApplicationRecord
   include ImageValidation
 
   # No public endpoint lists users, and no public association reaches one: nothing is public.
-  ransack_tiers admin: %w[ id name phone email role created_at updated_at deleted_at ],
+  ransack_tiers admin: %w[ id name phone email role verified created_at updated_at deleted_at ],
                 admin_associations: %w[ firms articles subscriptions ]
 
   has_secure_password
@@ -39,6 +40,11 @@ class User < ApplicationRecord
   # super_admin -> developers / platform admins
   # admin       -> content reviewer: publishes without a subscription and reviews submissions
   enum :role, { user: 0, firm_admin: 1, super_admin: 2, admin: 3 }, default: :user, validate: true
+
+  # The verified badge. Granted and removed by super admins only (the dashboard user form and
+  # PATCH /api/v1/admin/users/:id); no signup or profile path permits it. Independent of role and
+  # subscription, and public: PublicUserSerializer shows it to everyone.
+  validates :verified, inclusion: { in: [ true, false ] }
 
   # Roles that review submissions and whose own firms show without a subscription.
   REVIEWER_ROLES = %w[ admin super_admin ].freeze

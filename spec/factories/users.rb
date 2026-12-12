@@ -10,6 +10,7 @@
 #  phone           :string           not null
 #  role            :integer          default("user"), not null
 #  token_version   :integer          default(0), not null
+#  verified        :boolean          default(FALSE), not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
 #

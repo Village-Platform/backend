@@ -49,7 +49,7 @@ module Admin
     def edit; end
 
     def update
-      if Firms::AdminUpdate.call(firm: @firm, attributes: firm_params) { |firm| hours_input&.apply(firm) }
+      if Firms::AdminUpdate.call(firm: @firm, attributes: firm_params, editor: current_admin) { |firm| hours_input&.apply(firm) }
         redirect_to admin_firm_path(@firm), notice: "تم حفظ التعديلات."
       else
         render :edit, status: :unprocessable_content

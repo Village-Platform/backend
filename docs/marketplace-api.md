@@ -93,7 +93,7 @@ The list fields plus:
   "description": "شغالة كويس", "status": "active", "expires_at": "2027-01-02T10:00:00.000+02:00",
   "images": [ { "id": 12, "position": 0, "url": "…", "thumb_url": "…" } ],
   "mine": false,
-  "seller": { "id": 3, "first_name": "محمود", "member_since": "2026-01-05", "active_listings_count": 2 },
+  "seller": { "id": 3, "first_name": "محمود", "verified": false, "member_since": "2026-01-05", "active_listings_count": 2 },
   "contact": { "phone": "01012345678", "whatsapp_link": "https://wa.me/201012345678" }
 }
 ```
