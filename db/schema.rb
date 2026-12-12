@@ -132,7 +132,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["active", "position"], name: "index_firm_advertisements_on_active_and_position"
-    t.index ["firm_id"], name: "index_active_firm_advertisements_on_firm_id", unique: true, where: "(active = TRUE)"
+    t.index ["firm_id"], name: "index_active_firm_advertisements_on_firm_id", unique: true, where: "(active = true)"
     t.index ["firm_id"], name: "index_firm_advertisements_on_firm_id"
   end
 
@@ -167,10 +167,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
     t.text "rejection_reason"
     t.bigint "reviewed_by_id"
     t.datetime "reviewed_at"
-    t.string "facebook_url"
     t.boolean "open_24h", default: false, null: false
     t.string "hours_note"
     t.boolean "featured", default: false, null: false
+    t.string "facebook_url"
     t.index "lower((address)::text) gin_trgm_ops", name: "index_firms_on_address_trigram", using: :gin
     t.index "lower((name)::text) gin_trgm_ops", name: "index_firms_on_name_trigram", using: :gin
     t.index "lower((phone)::text) gin_trgm_ops", name: "index_firms_on_phone_trigram", using: :gin
