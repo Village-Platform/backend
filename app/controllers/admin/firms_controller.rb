@@ -125,7 +125,7 @@ module Admin
 
     # The form's fields; an owner's own edit drops the super-admin-only ones.
     def firm_params
-      permitted = params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp,
+      permitted = params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp, :facebook_url,
                                                :address, :working_hours, :latitude, :longitude, :featured, :open_24h, :hours_note)
       current_admin.super_admin? ? permitted : permitted.except(*SUPER_ADMIN_ONLY)
     end

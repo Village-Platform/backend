@@ -12,6 +12,7 @@ class FirmSerializer
       description: firm.description,
       phone: firm.phone,
       whatsapp: firm.whatsapp,
+      facebook_url: firm.facebook_url,
       address: firm.address,
       latitude: firm.latitude&.to_f,
       longitude: firm.longitude&.to_f,
