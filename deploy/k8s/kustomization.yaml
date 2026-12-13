@@ -11,7 +11,8 @@ resources:
   - web.yaml
   - cron.yaml
   - backup.yaml
+  - observability
 # newTag here is not what runs: bin/deploy sets it on the `production` branch, which Argo CD applies.
 images:
   - name: village-platform
-    newTag: 4651674
+    newTag: "6ad483d"

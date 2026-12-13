@@ -29,7 +29,8 @@ data:
   # Base of the dashboard links in Slack messages (SlackActivity).
   APP_URL: https://aghour.dorfsys.com
   FORCE_SSL: "1"
-  # Telemetry to the collector in deploy/observability (installed). Comment the endpoint out to stop
+  # Telemetry to the shared collector (github.com/dorfsys/observability; the namespace's
+  # observability.dorfsys.com/telemetry label lets it in). Comment the endpoint out to stop
   # exporting; without it the app sends nothing.
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
   OTEL_SERVICE_NAME: aghour-api
