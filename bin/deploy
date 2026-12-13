@@ -7,7 +7,8 @@
 #   bin/deploy status          pods, Argo CD apps, the running image and the images kept on the node
 #
 # Argo CD applies everything; this script never runs `kubectl apply` on the app. "Publish" means a
-# commit to the `production` branch: deploy/k8s (with the image tag) and deploy/observability from HEAD.
+# commit to the `production` branch: deploy/k8s (with the image tag) from HEAD. The observability stack
+# is not deployed from here: it is github.com/dorfsys/observability, with its own Argo CD Application.
 # Argo CD syncs that branch, so it is exactly what is live, and its history is the deploy history.
 #
 # The server is DEPLOY_HOST (e.g. root@1.2.3.4), from the environment or .env. DEPLOY_HOST=local runs
@@ -26,7 +27,7 @@ fi
 APP_DIR=${APP_DIR:-/opt/village-platform}
 DEPLOY_DIR=${DEPLOY_DIR:-/opt/village-deploy}
 DEPLOY_BRANCH=production
-APPS="application/village application/observability"
+APPS="application/village"
 
 if [[ "$DEPLOY_HOST" == local ]]; then
   remote() { bash -c "$*"; }
@@ -122,15 +123,15 @@ EOF
   fi
 
   if [[ "$mode" != keep ]]; then
+    # deploy/observability is removed and not recreated: it moved to dorfsys/observability.
     rm -rf "$wt/deploy/k8s" "$wt/deploy/observability"
-    git archive HEAD deploy/k8s deploy/observability | tar -xf - -C "$wt"
+    git archive HEAD deploy/k8s | tar -xf - -C "$wt"
   fi
   # Quoted: a short SHA can be all digits (4651674), which YAML reads as a number and kustomize rejects.
   sed -i.bak "s/newTag: .*/newTag: \"$tag\"/" "$wt/deploy/k8s/kustomization.yaml"
   rm -f "$wt/deploy/k8s/kustomization.yaml.bak"
 
   git -C "$wt" add -A .
-  ALERTS_CHANGED=$(git -C "$wt" diff --cached --name-only -- deploy/observability/grafana-alerting | head -1)
   if git -C "$wt" diff --cached --quiet; then
     step "$DEPLOY_BRANCH branch already has image $tag and these manifests"
   else
@@ -157,13 +158,6 @@ sync_and_wait() {
   if ! remote "kubectl -n village rollout status deploy/web --timeout=6m"; then
     echo "Rollout did not finish. Inspect: kubectl -n village get pods / logs deploy/web" >&2
     die "Roll back with: bin/deploy rollback ${PREVIOUS:-<sha>}"
-  fi
-
-  # Grafana reads alert rules only at startup; dashboards reload on their own.
-  if [[ -n "${ALERTS_CHANGED:-}" ]]; then
-    step "Alert rules changed, restarting Grafana"
-    remote "kubectl -n observability rollout restart deploy/grafana \
-      && kubectl -n observability rollout status deploy/grafana --timeout=3m"
   fi
 }
 
@@ -192,7 +186,7 @@ manifests() {
 
 case "${1:-deploy}" in
   deploy) deploy ;;
-  manifests | observability) manifests ;;
+  manifests) manifests ;;
   rollback)
     sha=${2:?usage: bin/deploy rollback SHA}
     image_on_server "$sha" || die "Image village-platform:$sha is not on the server."

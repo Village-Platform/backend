@@ -319,15 +319,17 @@ and range-based scopes (`where(starts_at: ..Time.current)`).
 
 ## Deployment
 
-Production runs on a single-node k3s cluster (`deploy/k8s/`, `deploy/observability/`), built from
+Production runs on a single-node k3s cluster (`deploy/k8s/`), built from
 `Dockerfile` and rolled out with `bin/deploy`. Publishing a GitHub Release (tag on `main`; only the
 latest release) runs it on the node through a self-hosted GitHub Actions runner — a merge to `main`
 does not deploy (`.github/workflows/deploy.yml`, `deploy/runner/README.md`); the
 node takes no inbound connections. The repo is public, so never give that workflow a `pull_request`
 trigger or run CI on that runner. `bin/deploy` builds the image and commits `deploy/k8s` (with the
-tag) and `deploy/observability` to the `production` branch; **Argo CD** (`deploy/argocd/`) applies
+tag) to the `production` branch; **Argo CD** (`deploy/argocd/`) applies
 that branch with self-heal, so `kubectl apply`/`edit` on those resources gets reverted, and the
-`newTag` on main is not what is live.
+`newTag` on main is not what is live. Monitoring (collector, Prometheus, Loki, Tempo, Grafana) is
+a shared stack in another repo, github.com/dorfsys/observability; this repo ships only its own part,
+`deploy/k8s/observability/` (dashboards, alert rules, postgres-exporter), which Grafana finds by label.
 
 - Background jobs: **Solid Queue**, tables in the primary database, run inside Puma when
   `SOLID_QUEUE_IN_PUMA=1` (set in `deploy/k8s/config.yaml` and `.env.example`; otherwise run

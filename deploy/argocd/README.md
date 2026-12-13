@@ -1,13 +1,14 @@
 # Argo CD: GitOps for the k3s node
 
-Argo CD applies everything that runs in the `village` and `observability` namespaces. It polls GitHub
+Argo CD applies everything that runs in the `village` namespace. (It also runs the shared
+`observability` stack, whose Application lives in github.com/dorfsys/observability.) It polls GitHub
 from the node (outbound only), so it works although the node takes no inbound connections.
 
 ```
 merge to main
   └─► GitHub Actions runner on the node (deploy/runner/README.md)
         bin/deploy: docker build → k3s ctr images import
-                    → commit deploy/k8s (+ image tag) and deploy/observability to `production`
+                    → commit deploy/k8s (+ image tag) to `production`
                     → ask Argo CD to refresh, wait for the sync and the web rollout
   └─► Argo CD (argocd namespace) syncs `production` into the cluster, and undoes hand edits
 ```
@@ -15,8 +16,8 @@ merge to main
 ## Branches
 
 - **`main`:** what we develop. Its `deploy/k8s/kustomization.yaml` `newTag` is **not** what is live.
-- **`production`:** written only by `bin/deploy`. It holds `deploy/k8s` with the live image tag and
-  `deploy/observability`, nothing else. Its history is the deploy history (`Deploy <sha> from <sha>:
+- **`production`:** written only by `bin/deploy`. It holds `deploy/k8s` with the live image tag, nothing
+  else. Its history is the deploy history (`Deploy <sha> from <sha>:
   <subject>`, `Roll back to <sha>`). Argo CD's Applications point here, never at main.
 - Protect it: **Settings → Rules → New branch ruleset** on `production`, restricting updates and
   deletions with a bypass for admins and GitHub Actions only.
@@ -26,18 +27,14 @@ merge to main
 | App | Path on `production` | Namespace |
 |-----|----------------------|-----------|
 | `village` | `deploy/k8s` | `village` |
-| `observability` | `deploy/observability` | `observability` |
 
 - Automated sync with **self-heal**: a `kubectl edit` is reverted within minutes. Change git instead.
 - **No pruning.** A resource removed from git shows as *OutOfSync* rather than being deleted, so
   a bad commit cannot delete Postgres or a chart with its volume. Delete such resources by hand
   (or with the UI's Sync → Prune) after checking.
-- Secrets (`village-env`, `grafana-admin`, …) are not in git and Argo CD never touches them.
-- The collector's ConfigMap has a hashed name, so each config change leaves the previous one
-  behind. It is annotated `IgnoreExtraneous`, so leftovers do not hold `observability` OutOfSync;
-  delete old `otel-collector-*` ConfigMaps by hand now and then.
-- Alert rules: Grafana reads them only at startup. `bin/deploy` restarts it when
-  `deploy/observability/grafana-alerting/` changed; a manual sync from the UI does not.
+- Secrets (`village-env`, `postgres-exporter`, …) are not in git and Argo CD never touches them.
+- Dashboards and alert rules (`deploy/k8s/observability/`) deploy with the app; the shared Grafana
+  reloads both by itself, no restart.
 
 ## Install
 

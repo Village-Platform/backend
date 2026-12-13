@@ -284,7 +284,7 @@ pre-release or an older one.
 - Cluster, secrets and backups: [`deploy/k8s/README.md`](deploy/k8s/README.md)
 - Argo CD: [`deploy/argocd/README.md`](deploy/argocd/README.md)
 - The runner: [`deploy/runner/README.md`](deploy/runner/README.md)
-- Monitoring (Prometheus, Grafana, Loki, Tempo): [`deploy/observability/README.md`](deploy/observability/README.md)
+- Monitoring (dashboards, alerts, metrics; the shared stack is github.com/dorfsys/observability): [`deploy/k8s/observability/README.md`](deploy/k8s/observability/README.md)
 
 By hand:
 

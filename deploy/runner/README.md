@@ -90,7 +90,6 @@ journalctl -u 'actions.runner.*' -f               # runner log; job logs are in 
 - **No tests before deploy.** There is no CI yet, and the suite has known failures (CLAUDE.md →
   Testing) that would block every deploy. When it is green, add a GitHub-hosted test job and make
   the deploy job `needs:` it.
-- **Cluster-admin kubeconfig.** A ServiceAccount limited to the `village` and `observability`
-  namespaces would be tighter, though `docker` group membership is root-equivalent anyway.
+- **Cluster-admin kubeconfig.** A ServiceAccount limited to the `village` namespace would be tighter, though `docker` group membership is root-equivalent anyway.
 - **Builds share the node.** A Docker build competes with the app and the observability stack for
   memory on the same node.
