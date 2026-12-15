@@ -5,8 +5,8 @@ Metrics, traces, logs, dashboards and alerts for the API on the single-node k3s 
 
 The stack itself (OpenTelemetry Collector, Prometheus, Loki, Tempo, Grafana in the `observability`
 namespace) is shared with DorfSys and lives in its own repo, **github.com/dorfsys/observability**,
-with its own Argo CD Application. It names no service. This folder is Aghour's part, deployed with the
-app into `village`, and found by the stack through labels and annotations (that repo's README,
+with its own Argo CD Application. It names no service. This folder is Aghour's part, deployed into `village` by
+its own Argo CD Application, `aghour-observability`, which follows `main` (no release needed), and found by the stack through labels and annotations (that repo's README,
 "Plugging a service in"):
 
 | What | Where | How the stack finds it |
@@ -72,11 +72,12 @@ To import a dashboard into another Grafana: **Dashboards → New → Import**, u
 ## Change
 
 - **A dashboard.** Edit the JSON in `dashboards/`, or edit in a scratch Grafana and paste the exported
-  JSON over the file, keeping `uid` and the `${datasource}` variable. Merge and deploy: Argo CD applies
-  the ConfigMap (`deploy/argocd/README.md`) and Grafana picks it up within a minute. Provisioned
+  JSON over the file, keeping `uid` and the `${datasource}` variable. Merge: Argo CD applies the
+  ConfigMap from `main` within a few minutes, no release (`deploy/argocd/README.md`), and Grafana
+  picks it up within a minute. Provisioned
   dashboards are read-only in the UI on purpose: git is the source of truth. A new dashboard file
   also goes into `kustomization.yaml`.
-- **An alert.** `rules.yaml`, then merge and deploy. Grafana reloads the rules by itself when the
+- **An alert.** `rules.yaml`, then merge. Grafana reloads the rules by itself when the
   ConfigMap changes. Keep uids prefixed `aghour-` (they share one Grafana with DorfSys), and list a
   removed rule's uid under `deleteRules`, or it stays in Grafana.
 - **Postgres queries.** Scope them with `namespace="village"`: DorfSys's databases export the same
