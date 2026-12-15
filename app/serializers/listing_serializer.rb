@@ -10,7 +10,7 @@ class ListingSerializer
     images = listing.images.map { |image| render_image(image) }
     {
       id: listing.id,
-      title: listing.title,
+      title: listing.title.to_s, # "" without one (never null: shipped apps need a string)
       description: listing.description,
       price: listing.price,
       price_type: listing.price_type,

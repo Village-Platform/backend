@@ -10,7 +10,7 @@ RSpec.describe "Optional titles" do
                              headers: auth_headers(author), as: :json
 
     expect(response).to have_http_status(:created)
-    expect(json.dig("data", "title")).to be_nil
+    expect(json.dig("data", "title")).to eq("")
     expect(Article.last.display_title).to eq("تفاصيل كتير عن الخبر")
   end
 

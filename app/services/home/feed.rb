@@ -59,8 +59,8 @@ module Home
       cover = article.attachments.first
       {
         id: article.id,
-        # Optional (null without one); the apps then lead with the excerpt.
-        title: article.title,
+        # Optional ("" without one, never null for shipped apps); the apps then lead with the excerpt.
+        title: article.title.to_s,
         kind: article.kind,
         type_label: TYPE_LABELS[article.kind],
         excerpt: article.body.to_s.squish.truncate(EXCERPT_LENGTH),
@@ -76,7 +76,7 @@ module Home
         cover = listing.images.first
         {
           id: listing.id,
-          title: listing.title,
+          title: listing.title.to_s,
           cover_thumb_url: cover && ListingSerializer.variant_path(cover, :thumb),
           price: listing.price,
           price_type: listing.price_type,

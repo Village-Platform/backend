@@ -9,8 +9,9 @@ class ArticleSerializer
     reactions = engagement.reactions(article.id)
     {
       id: article.id,
-      # Optional: null when the author wrote none (the apps show the body instead).
-      title: article.title,
+      # Optional: "" when the author wrote none (the apps show the body instead). Never null: the
+      # shipped Android app parses it as a non-null string.
+      title: article.title.to_s,
       body: article.body,
       kind: article.kind,
       published_at: article.published_at,

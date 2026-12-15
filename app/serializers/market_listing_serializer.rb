@@ -8,7 +8,7 @@ class MarketListingSerializer
     cover = listing.images.first
     {
       id: listing.id,
-      title: listing.title,
+      title: listing.title.to_s, # "" without one (never null: shipped apps need a string)
       price: listing.price,
       price_type: listing.price_type,
       condition: listing.condition,
