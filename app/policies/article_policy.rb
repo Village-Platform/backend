@@ -7,6 +7,11 @@ class ArticlePolicy < ApplicationPolicy
   def destroy? = super_admin? || author?
   # Approve / reject a submission (Articles::Review): admins and super admins.
   def review? = reviewer?
+  # Save to the user's favorites: any signed-in user, on any article they can open.
+  def favorite? = user.present?
+  # React and comment: signed-in users, on published articles only (not drafts under review).
+  def react?   = super_admin? || (user.present? && record.published?)
+  def comment? = super_admin? || (user.present? && record.published?)
 
   def permitted_attributes
     %i[title body kind published_at]

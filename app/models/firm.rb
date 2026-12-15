@@ -57,6 +57,7 @@ class Firm < ApplicationRecord
   # review and the plan's firm quota, not visibility.
   acts_as_paranoid
   include ImageAttachments
+  include Favoritable
 
   enum :status, { pending: 0, active: 1, suspended: 2 }, default: :pending, validate: true
 

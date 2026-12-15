@@ -42,7 +42,7 @@ module Articles
 
     def notify_reviewers
       Submissions::NotifyReviewers.call(record: @article, kind: :article_submitted, screen: "article",
-                                        author: @article.author, name: @article.title)
+                                        author: @article.author, name: @article.display_title)
     end
   end
 end

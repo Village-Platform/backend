@@ -4,6 +4,7 @@
 #
 #  id               :bigint           not null, primary key
 #  body             :text             not null
+#  comments_count   :integer          default(0), not null
 #  deleted_at       :datetime
 #  kind             :integer          default("news"), not null
 #  published_at     :datetime
@@ -11,7 +12,7 @@
 #  review_status    :integer          default("approved"), not null
 #  reviewed_at      :datetime
 #  source_url       :string
-#  title            :string           not null
+#  title            :string
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #  author_id        :bigint           not null
@@ -38,6 +39,8 @@
 class Article < ApplicationRecord
   acts_as_paranoid
   include ImageAttachments
+  include Commentable
+  include Favoritable
   # `author` is admin-only: it leads to a User, and through it to a phone number. `author_id` is
   # public: every public response already shows author.id, and a profile lists its posts with it.
   ransack_tiers public: %w[ id title kind published_at author_id ],
@@ -56,12 +59,20 @@ class Article < ApplicationRecord
   # Pushed to this topic when the article goes live (Articles::SyncPushCampaign).
   belongs_to :notify_topic, class_name: "Topic", optional: true
   has_one :push_campaign, class_name: "NotificationCampaign", dependent: :nullify
+  has_many :reactions, class_name: "ArticleReaction", inverse_of: :article, dependent: nil
 
   scope :published, -> { approved.where(published_at: ..Time.current) }
   scope :latest_first, -> { order(published_at: :desc, id: :desc) }
 
-  validates :title, presence: true, length: { maximum: 200 }
+  # The title is optional: the apps and notifications fall back to the body (#display_title).
+  normalizes :title, with: ->(title) { title.strip.presence }
+  validates :title, length: { maximum: 200 }
   validates :body, presence: true
+
+  # The title, or the start of the body when there is none: for push texts, Slack and the dashboard.
+  def display_title(length = 60)
+    title.presence || body.to_s.squish.truncate(length)
+  end
 
   def published?
     approved? && published_at.present? && published_at <= Time.current

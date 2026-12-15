@@ -11,26 +11,26 @@ module Api
         scope = scope.where(status: statuses) if params[:status].present?
 
         records, meta = paginate(scope)
-        render_collection(records, meta, ListingSerializer)
+        render_collection(records, meta, ListingSerializer, user: current_user)
       end
 
       def update
         authorize @listing
         Listings::Update.call(listing: @listing, attributes: listing_attributes,
                               images: image_upload_list(:images, ids: true, strip_metadata: true))
-        render_record(@listing.reload, ListingSerializer)
+        render_record(@listing.reload, ListingSerializer, user: current_user)
       end
 
       def sold
         authorize @listing, :update?
         Listings::MarkSold.call(listing: @listing)
-        render_record(@listing, ListingSerializer)
+        render_record(@listing, ListingSerializer, user: current_user)
       end
 
       def renew
         authorize @listing, :update?
         Listings::Renew.call(listing: @listing)
-        render_record(@listing, ListingSerializer)
+        render_record(@listing, ListingSerializer, user: current_user)
       end
 
       def destroy

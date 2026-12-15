@@ -5,7 +5,8 @@
 # resized variants (ListingImage): `url` up to 1280px, `thumb_url` up to 400px. The upload itself
 # is never served.
 class ListingSerializer
-  def self.render(listing)
+  # `can` tells the apps which controls to show for `user`; the policy still decides.
+  def self.render(listing, user: nil)
     images = listing.images.map { |image| render_image(image) }
     {
       id: listing.id,
@@ -25,8 +26,15 @@ class ListingSerializer
       days_left: listing.days_left,
       sold_at: listing.sold_at,
       created_at: listing.created_at,
-      updated_at: listing.updated_at
+      updated_at: listing.updated_at,
+      can: ListingSerializer.can(listing, user)
     }
+  end
+
+  def self.can(listing, user)
+    policy = ListingPolicy.new(user, listing)
+    { update: policy.update?, destroy: policy.destroy?, favorite: policy.favorite?, report: policy.report?,
+      review: policy.review? }
   end
 
   def self.render_image(image)

@@ -17,7 +17,7 @@
 #  reviewed_at      :datetime
 #  sold_at          :datetime
 #  status           :integer          default("pending"), not null
-#  title            :string           not null
+#  title            :string
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #  category_id      :bigint           not null
@@ -51,6 +51,7 @@
 # expired  -> closed when expires_at passed; the owner can renew it
 class Listing < ApplicationRecord
   acts_as_paranoid
+  include Favoritable
 
   # Set in config/marketplace.yml (and ENV): how long an approved or renewed listing stays in the
   # market, the per-user limits (Listings::Limits), the reports that send a listing back to review,
@@ -69,22 +70,14 @@ class Listing < ApplicationRecord
 
   # Arabic spellings people mix up, folded the same way on both sides of a search: أ إ آ ٱ -> ا,
   # ة -> ه, ى -> ي, and the diacritics and tatweel dropped. "تلاجه" finds "تلاجة".
-  SEARCH_FOLD_FROM = "أإآٱةى".freeze
-  SEARCH_FOLD_TO = "ااااهي".freeze
-  SEARCH_DROP = "ًٌٍَُِّْـ".freeze
-  # Matches the expression index index_listings_on_search_text_trigram. translate() drops the
-  # characters it has no replacement for.
-  SEARCH_TEXT = "translate(lower(((listings.title)::text || ' '::text) || COALESCE(listings.description, ''::text)), " \
-                "'#{SEARCH_FOLD_FROM}#{SEARCH_DROP}'::text, '#{SEARCH_FOLD_TO}'::text)".freeze
-
-  # Arabic spellings people mix up, folded the same way on both sides of a search: أ إ آ ٱ -> ا,
-  # ة -> ه, ى -> ي, and the diacritics and tatweel dropped. "تلاجه" finds "تلاجة".
   SEARCH_FOLD_FROM = ArabicText::FOLD_FROM
   SEARCH_FOLD_TO = ArabicText::FOLD_TO
   SEARCH_DROP = ArabicText::DROP
   # Matches the expression index index_listings_on_search_text_trigram. translate() drops the
   # characters it has no replacement for.
-  SEARCH_TEXT = "translate(lower(((listings.title)::text || ' '::text) || COALESCE(listings.description, ''::text)), " \
+  # The title is optional, hence the COALESCE (a NULL would blank the whole text).
+  SEARCH_TEXT = "translate(lower((COALESCE(listings.title, ''::character varying)::text || ' '::text) || " \
+                "COALESCE(listings.description, ''::text)), " \
                 "'#{SEARCH_FOLD_FROM}#{SEARCH_DROP}'::text, '#{SEARCH_FOLD_TO}'::text)".freeze
 
   enum :status, { pending: 0, active: 1, rejected: 2, sold: 3, expired: 4 }, default: :pending, validate: true
@@ -101,10 +94,9 @@ class Listing < ApplicationRecord
   # removes them only when the row itself is deleted.
   has_many :images, -> { order(:position, :id) }, class_name: "ListingImage", inverse_of: :listing,
                     dependent: :destroy, autosave: true, validate: false
-  has_many :favorites, class_name: "ListingFavorite", inverse_of: :listing, dependent: :delete_all
   has_many :reports, class_name: "ListingReport", inverse_of: :listing, dependent: nil
 
-  normalizes :title, with: ->(title) { title.strip }
+  normalizes :title, with: ->(title) { title.strip.presence }
   normalizes :description, :location_note, with: ->(text) { text.strip.presence }
 
   # What the market shows. Read public listings through this scope, so the rule stays in one place.
@@ -117,8 +109,10 @@ class Listing < ApplicationRecord
     end
   }
 
-  validates :title, presence: true, length: { in: 3..80 }
+  # The title is optional, but a listing must say what it is in one of the two.
+  validates :title, length: { in: 3..80 }, allow_nil: true
   validates :description, length: { maximum: 1000 }
+  validates :description, presence: { message: :required_without_title }, if: -> { title.nil? }
   validates :location_note, length: { maximum: 100 }
   # The database enforces the same rule (listings_price_matches_price_type).
   validates :price, absence: true, if: :price_free?
@@ -133,6 +127,12 @@ class Listing < ApplicationRecord
   end
 
   # The price as the apps print it: "٤٬٥٠٠ ج", "٤٬٥٠٠ ج · قابل للتفاوض", "ببلاش".
+  # The title, or the start of the description when there is none: for Slack, notifications and
+  # the dashboard.
+  def display_title(length = 60)
+    title.presence || description.to_s.squish.truncate(length)
+  end
+
   def price_text
     return "ببلاش" if price_free?
 

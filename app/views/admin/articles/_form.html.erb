@@ -1,7 +1,7 @@
 <%= form_with model: [:admin, article], class: "form card" do |f| %>
   <%= render "admin/shared/errors", record: article %>
   <div class="form-grid">
-  <div class="field full"><%= f.label :title, "العنوان" %><%= f.text_field :title, required: true %></div>
+  <div class="field full"><%= f.label :title, "العنوان" %><%= f.text_field :title %></div>
   <div class="field"><%= f.label :kind, "النوع" %><%= f.select :kind, enum_options(Article, :kind) %></div>
   <div class="field">
     <%= f.label :published_at, "تاريخ النشر" %>

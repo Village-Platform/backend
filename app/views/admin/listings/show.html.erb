@@ -1,4 +1,4 @@
-<%= page_header @listing.title, subtitle: "سوق أجهور — #{@listing.category.name}" do %>
+<%= page_header @listing.display_title, subtitle: "سوق أجهور — #{@listing.category.name}" do %>
   <%= enum_badge(Listing, :status, @listing.status) %>
   <% if @listing.flagged_at %><%= badge(@listing.flag_reason.presence || "مُعلَّم للمراجعة", "red") %><% end %>
   <% if @listing.pending? || @listing.rejected? %>

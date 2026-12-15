@@ -42,7 +42,7 @@ module Articles
     end
 
     def announce(outcome, reason = nil)
-      SlackActivity.reviewed(kind: "article", name: @article.title, outcome:, reviewer: @reviewer, owner: @article.author, reason:)
+      SlackActivity.reviewed(kind: "article", name: @article.display_title, outcome:, reviewer: @reviewer, owner: @article.author, reason:)
     end
 
     def notify_author(kind, **interpolations)
@@ -54,7 +54,7 @@ module Articles
         dedupe_key: "article:#{@article.id}:#{kind}:#{@article.reviewed_at.to_i}",
         data: { article_id: @article.id },
         destination: Notifications::Destination.new(screen: "article", id: @article.id),
-        name: @article.title,
+        name: @article.display_title,
         **interpolations
       )
       @article

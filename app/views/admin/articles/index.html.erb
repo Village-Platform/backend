@@ -71,10 +71,10 @@
         <% @articles.each do |article| %>
           <tr class="<%= "opacity-75 bg-bad/5" if article.deleted? %>">
             <% if params[:deleted] != "only" %>
-              <td><%= bulk_check(article, "articles-bulk", label: article.title) %></td>
+              <td><%= bulk_check(article, "articles-bulk", label: article.display_title) %></td>
             <% end %>
             <td>
-              <%= link_to truncate(article.title, length: 60), admin_article_path(article), class: "cell-main" %>
+              <%= link_to article.display_title, admin_article_path(article), class: "cell-main" %>
               <% if article.deleted? %>
                 <span class="cell-sub text-bad">حُذف في: <%= fmt_time(article.deleted_at) %></span>
               <% end %>

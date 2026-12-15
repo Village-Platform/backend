@@ -269,11 +269,11 @@ RSpec.describe "Firms API", type: :request do
     end
 
     it "tells each viewer what they may do" do
-      expect(can_for).to eq("update" => false, "destroy" => false, "moderate" => false, "review" => false)
-      expect(can_for(auth_headers(create(:user)))).to eq("update" => false, "destroy" => false, "moderate" => false, "review" => false)
-      expect(can_for(auth_headers(owner))).to eq("update" => true, "destroy" => true, "moderate" => false, "review" => false)
-      expect(can_for(auth_headers(create(:user, :admin)))).to eq("update" => false, "destroy" => false, "moderate" => false, "review" => true)
-      expect(can_for(auth_headers(super_admin))).to eq("update" => true, "destroy" => true, "moderate" => true, "review" => true)
+      expect(can_for).to eq("update" => false, "destroy" => false, "moderate" => false, "review" => false, "favorite" => false)
+      expect(can_for(auth_headers(create(:user)))).to eq("update" => false, "destroy" => false, "moderate" => false, "review" => false, "favorite" => true)
+      expect(can_for(auth_headers(owner))).to eq("update" => true, "destroy" => true, "moderate" => false, "review" => false, "favorite" => true)
+      expect(can_for(auth_headers(create(:user, :admin)))).to eq("update" => false, "destroy" => false, "moderate" => false, "review" => true, "favorite" => true)
+      expect(can_for(auth_headers(super_admin))).to eq("update" => true, "destroy" => true, "moderate" => true, "review" => true, "favorite" => true)
     end
 
     it "is included in lists too" do

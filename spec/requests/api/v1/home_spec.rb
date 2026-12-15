@@ -40,6 +40,8 @@ RSpec.describe "Home API", type: :request do
       news = data["latest_news"]
       expect(news["featured"]).to include("title" => "أحدث خبر", "body" => "تفاصيل الخبر", "type_label" => "خبر")
       expect(news["items"].map { [ _1["title"], _1["type_label"] ] }).to eq([ [ "وفاة", "وفاة" ], [ "إعلان", "إعلان" ] ])
+      expect(news["items"].first["author"].keys).to contain_exactly("id", "name", "verified", "avatar_url")
+      expect(news["items"].first).to include("excerpt", "comments_count" => 0)
 
       market = data["new_in_market"]
       expect(market.size).to eq(6)

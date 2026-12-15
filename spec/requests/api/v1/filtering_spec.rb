@@ -16,6 +16,17 @@ RSpec.describe "API filtering", type: :request do
       expect(ids).to eq([ wanted.id ])
     end
 
+    # Explore's filter sheet: several categories at once.
+    it "filters by several categories" do
+      first, second = create_list(:category, 2)
+      wanted = [ create(:firm, category: first), create(:firm, category: second) ]
+      create(:firm)
+
+      get "/api/v1/firms", params: { f: { category_id_in: [ first.id, second.id ] } }
+
+      expect(ids).to match_array(wanted.map(&:id))
+    end
+
     it "matches part of a name" do
       wanted = create(:firm, name: "صيدلية الشفاء")
       create(:firm, name: "مطعم الريف")

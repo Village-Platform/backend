@@ -34,7 +34,7 @@ module Articles
       unchanged = campaign.scheduled? && campaign.persisted? && campaign.scheduled_at == scheduled_at
 
       campaign.assign_attributes(
-        title: @article.title.truncate(NotificationCampaign::TITLE_LENGTH),
+        title: @article.display_title.truncate(NotificationCampaign::TITLE_LENGTH),
         body: @article.body.squish.truncate(BODY_LENGTH),
         screen: "article", target_id: @article.id, scheduled_at:
       )

@@ -38,7 +38,7 @@
                                 class: "w-12 h-12 object-cover rounded-lg border border-line" %>
                 <% end %>
                 <div>
-                  <%= link_to listing.title, admin_listing_path(listing), class: "cell-main" %>
+                  <%= link_to listing.display_title, admin_listing_path(listing), class: "cell-main" %>
                   <span class="cell-sub"><%= fmt_time(listing.created_at) %></span>
                 </div>
               </div>

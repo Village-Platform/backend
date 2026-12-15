@@ -74,7 +74,7 @@ module Admin
       matching(Article.with_deleted, "articles", %w[title])
         .map do |article|
           sub = [ (article.deleted? ? "محذوف" : nil), enum_label(article.kind) ].compact_blank.join(" · ")
-          Result.new("مقال", article.title, sub, article)
+          Result.new("مقال", article.display_title, sub, article)
         end
     end
 

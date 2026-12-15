@@ -37,7 +37,7 @@ module Dashboards
 
     def article_entries
       Article.published.order(published_at: :desc).limit(@limit).map do |a|
-        Entry.new(:articles, "نشر مقال: #{a.title}", a.published_at, routes.admin_article_path(a))
+        Entry.new(:articles, "نشر مقال: #{a.display_title}", a.published_at, routes.admin_article_path(a))
       end
     end
   end

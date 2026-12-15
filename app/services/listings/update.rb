@@ -42,7 +42,7 @@ module Listings
         Limits.check_open!(@listing.owner, except: @listing) if reopening && @listing.pending?
         @listing.save!
       end
-      SlackActivity.submitted(@listing, kind: "listing", author: @listing.owner, name: @listing.title) if submitted
+      SlackActivity.submitted(@listing, kind: "listing", author: @listing.owner, name: @listing.display_title) if submitted
       @listing
     end
 

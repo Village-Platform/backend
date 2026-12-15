@@ -3,13 +3,13 @@ module Home
   # every caller, so they are built once and cached for CACHE_TTL; only `user` is per request.
   # Each section is one or two queries with its associations preloaded.
   module Feed
-    CACHE_KEY = "home/feed/v1".freeze
+    CACHE_KEY = "home/feed/v2".freeze
     CACHE_TTL = 60.seconds
     NEWS_ITEMS = 2
     MARKET_ITEMS = 6
     FEATURED_FIRMS = 5
     EXCERPT_LENGTH = 140
-    # The label the home cards show; "deaths" reads in the singular there.
+    # The label old app versions show on the home cards; "deaths" reads in the singular there.
     TYPE_LABELS = { "news" => "خبر", "announcement" => "إعلان", "article" => "مقال", "deaths" => "وفاة" }.freeze
 
     module_function
@@ -59,10 +59,13 @@ module Home
       cover = article.attachments.first
       {
         id: article.id,
+        # Optional (null without one); the apps then lead with the excerpt.
         title: article.title,
         kind: article.kind,
         type_label: TYPE_LABELS[article.kind],
         excerpt: article.body.to_s.squish.truncate(EXCERPT_LENGTH),
+        author: PublicUserSerializer.summary(article.author),
+        comments_count: article.comments_count,
         cover_url: cover && AttachmentSerializer.path(cover),
         published_at: article.published_at
       }

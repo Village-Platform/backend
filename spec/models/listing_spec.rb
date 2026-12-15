@@ -19,7 +19,7 @@ require "rails_helper"
 #  reviewed_at      :datetime
 #  sold_at          :datetime
 #  status           :integer          default("pending"), not null
-#  title            :string           not null
+#  title            :string
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #  category_id      :bigint           not null
@@ -100,7 +100,7 @@ RSpec.describe Listing do
     listing = create(:listing, images_count: 2)
     listing.images.first.update!(position: 5)
     user = create(:user)
-    create(:listing_favorite, user:, listing:)
+    create(:favorite, user:, favoritable: listing)
     create(:listing_report, listing:, reporter: user, reason: :duplicate)
 
     listing.reload
@@ -108,16 +108,16 @@ RSpec.describe Listing do
     expect(listing.images.first.file).to be_attached
     expect(listing.category).to be_a(ListingCategory)
     expect(listing.owner.listings).to contain_exactly(listing)
-    expect(user.listing_favorites.map(&:listing)).to eq([ listing ])
+    expect(user.favorites.map(&:favoritable)).to eq([ listing ])
     expect(user.listing_reports.first).to be_duplicate
     expect(listing.category.listings).to contain_exactly(listing)
   end
 
   it "allows one favorite and one report per user and listing" do
-    favorite = create(:listing_favorite)
+    favorite = create(:favorite)
     report = create(:listing_report)
 
-    expect { create(:listing_favorite, user: favorite.user, listing: favorite.listing) }
+    expect { create(:favorite, user: favorite.user, favoritable: favorite.favoritable) }
       .to raise_error(ActiveRecord::RecordNotUnique)
     expect { create(:listing_report, reporter: report.reporter, listing: report.listing) }
       .to raise_error(ActiveRecord::RecordNotUnique)
@@ -125,14 +125,14 @@ RSpec.describe Listing do
 
   it "drops photos and favorites on soft delete, and keeps reports" do
     listing = create(:listing, :active, images_count: 1)
-    create(:listing_favorite, listing:)
+    create(:favorite, favoritable: listing)
     create(:listing_report, listing:)
 
     listing.destroy
 
     expect(Listing.with_deleted.find(listing.id)).to be_deleted
     expect(ListingImage.where(listing_id: listing.id)).to be_empty
-    expect(ListingFavorite.where(listing_id: listing.id)).to be_empty
+    expect(Favorite.where(favoritable: listing)).to be_empty
     expect(ListingReport.where(listing_id: listing.id).first.listing).to eq(listing)
   end
 

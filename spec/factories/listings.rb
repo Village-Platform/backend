@@ -17,7 +17,7 @@
 #  reviewed_at      :datetime
 #  sold_at          :datetime
 #  status           :integer          default("pending"), not null
-#  title            :string           not null
+#  title            :string
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #  category_id      :bigint           not null
@@ -79,10 +79,6 @@ FactoryBot.define do
     file { Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/files/receipt.png"), "image/png") }
   end
 
-  factory :listing_favorite do
-    user
-    association :listing, :active
-  end
 
   factory :listing_report do
     association :reporter, factory: :user

@@ -128,7 +128,7 @@ RSpec.describe "Marketplace browsing API", type: :request do
     it "marks the current user's favorites" do
       saved = create(:listing, :active)
       other = create(:listing, :active)
-      create(:listing_favorite, user:, listing: saved)
+      create(:favorite, user:, favoritable: saved)
 
       get "/api/v1/listings", headers: auth_headers(user)
 
@@ -196,7 +196,7 @@ RSpec.describe "Marketplace browsing API", type: :request do
       2.times { post "/api/v1/listings/#{listing.id}/favorite", headers: auth_headers(user) }
       expect(response).to have_http_status(:ok)
       expect(json["data"]).to eq("listing_id" => listing.id, "is_favorite" => true)
-      expect(user.listing_favorites.count).to eq(1)
+      expect(user.favorites.count).to eq(1)
 
       get "/api/v1/listings/#{listing.id}", headers: auth_headers(user)
       expect(json.dig("data", "is_favorite")).to be(true)
@@ -208,16 +208,16 @@ RSpec.describe "Marketplace browsing API", type: :request do
       2.times { delete "/api/v1/listings/#{listing.id}/favorite", headers: auth_headers(user) }
       expect(response).to have_http_status(:ok)
       expect(json["data"]).to eq("listing_id" => listing.id, "is_favorite" => false)
-      expect(user.listing_favorites).to be_empty
+      expect(user.favorites).to be_empty
     end
 
     it "lists only favorites still in the market, most recently saved first" do
       first = create(:listing, :active)
       second = create(:listing, :active)
       gone = create(:listing, :active)
-      create(:listing_favorite, user:, listing: first, created_at: 2.days.ago)
-      create(:listing_favorite, user:, listing: second, created_at: 1.day.ago)
-      create(:listing_favorite, user:, listing: gone)
+      create(:favorite, user:, favoritable: first, created_at: 2.days.ago)
+      create(:favorite, user:, favoritable: second, created_at: 1.day.ago)
+      create(:favorite, user:, favoritable: gone)
       gone.update!(status: :sold, sold_at: Time.current)
 
       get "/api/v1/me/favorites", headers: auth_headers(user)

@@ -34,7 +34,7 @@ module Articles
     end
 
     def notify_reviewers(article)
-      Submissions::NotifyReviewers.call(record: article, kind: :article_submitted, screen: "article", author: @author, name: article.title)
+      Submissions::NotifyReviewers.call(record: article, kind: :article_submitted, screen: "article", author: @author, name: article.display_title)
     end
   end
 end

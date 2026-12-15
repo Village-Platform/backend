@@ -16,6 +16,8 @@ class FirmPolicy < ApplicationPolicy
   def moderate? = super_admin?
   # Approve / reject a submission (Firms::Review): admins and super admins.
   def review? = reviewer?
+  # Save to the user's favorites (FavoritesController): any signed-in user.
+  def favorite? = user.present?
 
   # Only super admins can change the status (approve / suspend).
   def permitted_attributes

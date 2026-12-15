@@ -10,7 +10,9 @@ class MarketListingDetailsSerializer
       status: listing.status,
       expires_at: listing.expires_at,
       images: listing.images.map { |image| ListingSerializer.render_image(image) },
+      # Kept for old app versions; new ones read `can` (ListingPolicy) for the controls.
       mine: user.present? && listing.owner_id == user.id,
+      can: ListingSerializer.can(listing, user),
       seller: {
         id: owner.id,
         first_name: owner.first_name,
@@ -22,9 +24,7 @@ class MarketListingDetailsSerializer
     )
   end
 
-  def self.favorite_ids(listing, user)
-    user&.listing_favorites&.exists?(listing_id: listing.id) ? Set[listing.id] : Set.new
-  end
+  def self.favorite_ids(listing, user) = Favorite.ids_for(user, [ listing ])
 
   # wa.me wants the international number without "+" or leading zeros: 01012345678 -> 201012345678.
   def self.contact(phone)

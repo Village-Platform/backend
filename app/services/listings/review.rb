@@ -58,7 +58,7 @@ module Listings
     end
 
     def announce(outcome, reason = nil)
-      SlackActivity.reviewed(kind: "listing", name: @listing.title, outcome:, reviewer: @reviewer, owner: @listing.owner, reason:)
+      SlackActivity.reviewed(kind: "listing", name: @listing.display_title, outcome:, reviewer: @reviewer, owner: @listing.owner, reason:)
     end
 
     def notify_owner(kind, **interpolations)
@@ -70,7 +70,7 @@ module Listings
         dedupe_key: "listing:#{@listing.id}:#{kind}:#{@listing.reviewed_at.to_i}",
         data: { listing_id: @listing.id, type: "listing_status" },
         destination: Notifications::Destination.new(screen: "my_listing", id: @listing.id),
-        name: @listing.title,
+        name: @listing.display_title,
         **interpolations
       )
       @listing

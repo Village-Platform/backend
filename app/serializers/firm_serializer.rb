@@ -3,8 +3,11 @@ class FirmSerializer
   # `latitude` / `longitude` are the map location (null without one). `is_open_now` is null when the
   # firm has no structured hours; `working_hours` stays the old free text.
   # `can` tells the apps which controls to show for `user` (nil = guest); the policy still decides.
-  def self.render(firm, user: nil, at: Time.current)
+  # `favorite_ids` is the set of firm ids the user saved, read once per page (Favorite.ids_for);
+  # without it, it is looked up for this one firm.
+  def self.render(firm, user: nil, at: Time.current, favorite_ids: nil)
     policy = FirmPolicy.new(user, firm)
+    favorite_ids ||= Favorite.ids_for(user, [ firm ])
     opening = Firms::OpeningHours.status(firm, at:)
     {
       id: firm.id,
@@ -31,7 +34,9 @@ class FirmSerializer
       category: { id: firm.category.id, name: firm.category.name, icon: firm.category.icon, icon_url: firm.category.icon_url },
       attachments: firm.attachments.map { AttachmentSerializer.render(_1) },
       created_at: firm.created_at,
-      can: { update: policy.update?, destroy: policy.destroy?, moderate: policy.moderate?, review: policy.review? }
+      is_favorite: favorite_ids.include?(firm.id),
+      can: { update: policy.update?, destroy: policy.destroy?, moderate: policy.moderate?, review: policy.review?,
+             favorite: policy.favorite? }
     }
   end
 
