@@ -9,6 +9,7 @@ resources:
   - postgres.yaml
   - migrate.yaml
   - web.yaml
+  - traffic-limits.yaml
   - cron.yaml
   - backup.yaml
   - observability
