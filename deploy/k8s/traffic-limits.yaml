@@ -1,0 +1,38 @@
+# Traefik limits for aghour.dorfsys.com (applied by the annotation on the web Ingress, web.yaml).
+# aghour shares one small node with DorfSys and the observability stack, so besides a limit per
+# client it has a ceiling for the whole site and for requests being served at once.
+# Cloudflare proxies every request, so a "client" is the CF-Connecting-IP header it sets; requests
+# without it (anyone reaching the node directly) share one bucket. Many phones in a village share one
+# carrier address (CGNAT), so the per-client limit is generous. Over a limit, Traefik answers 429
+# (503 for in-flight) without calling the app.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: per-client
+spec:
+  rateLimit:
+    average: 15 # requests per second, sustained
+    burst: 80
+    sourceCriterion:
+      requestHeaderName: CF-Connecting-IP
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: site-ceiling
+spec:
+  rateLimit:
+    average: 60
+    burst: 200
+    sourceCriterion:
+      requestHost: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: in-flight
+spec:
+  inFlightReq:
+    amount: 50
+    sourceCriterion:
+      requestHost: true
