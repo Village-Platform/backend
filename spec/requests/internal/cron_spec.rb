@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Internal cron", type: :request do
-  let(:path) { "/internal/cron/subscription_reminders" }
+  let(:path) { "/internal/cron/listing_expiry" }
 
   around do |example|
     previous = ENV["CRON_SECRET"]
@@ -11,23 +11,10 @@ RSpec.describe "Internal cron", type: :request do
     ENV["CRON_SECRET"] = previous
   end
 
-  it "runs the reminders with the right secret" do
-    allow(SubscriptionExpiryRemindersJob).to receive(:perform_now).and_return(2)
+  it "no longer serves the subscription reminders" do
+    get "/internal/cron/subscription_reminders", headers: { "Authorization" => "Bearer test-cron-secret" }
 
-    get path, headers: { "Authorization" => "Bearer test-cron-secret" }
-
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to eq("sent" => 2)
-  end
-
-  it "rejects a wrong or missing secret" do
-    expect(SubscriptionExpiryRemindersJob).not_to receive(:perform_now)
-
-    get path, headers: { "Authorization" => "Bearer nope" }
-    expect(response).to have_http_status(:unauthorized)
-
-    get path
-    expect(response).to have_http_status(:unauthorized)
+    expect(response).to have_http_status(:not_found)
   end
 
   it "runs the marketplace expiry with the right secret only" do

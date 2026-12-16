@@ -37,11 +37,8 @@
           <%= nav_link "المستخدمون", admin_users_path, :users %>
           <%= nav_link "الأجهزة", admin_devices_path, :devices %>
         <% end %>
-        <%= nav_group "المالية" do %>
-          <%= nav_link "الباقات والأسعار", admin_subscription_plans_path, :plans %>
-          <%= nav_link "الاشتراكات", admin_subscriptions_path, :subscriptions, count: Subscription.pending.count %>
-        <% end %>
         <%= nav_group "الإعدادات" do %>
+          <%= nav_link "إعدادات التطبيق", admin_app_settings_path, :sliders %>
           <%= nav_link "الميزات", admin_feature_flags_path, :flag %>
           <%= nav_link "أرقام الطوارئ", admin_emergency_numbers_path, :phone %>
         <% end %>

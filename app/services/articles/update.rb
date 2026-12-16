@@ -1,7 +1,7 @@
 module Articles
-  # Edits an article, with the same review rule as Firms::Update: an approved article edited by an
-  # author who cannot publish directly goes back to pending, and an author's edit of a rejected
-  # article resubmits it. Reviewers' edits keep the review status. The push campaign follows the
+  # Edits an article, with the same review rule as Firms::Update: an author's edit of a rejected
+  # article resubmits it (pending again). Every other edit keeps the review status: an approved
+  # article stays approved, whoever edits it. The push campaign follows the
   # article (Articles::SyncPushCampaign cancels it while the article is not approved). A new image
   # (`image:`) counts as an edit, as in Firms::Update.
   class Update
@@ -37,7 +37,7 @@ module Articles
     def needs_review?
       return false if @editor.reviewer? || !(@article.changed? || @image)
 
-      @article.rejected? || (@article.approved? && !@editor.can_publish_directly?)
+      @article.rejected?
     end
 
     def notify_reviewers

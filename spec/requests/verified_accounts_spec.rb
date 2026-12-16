@@ -30,7 +30,7 @@ RSpec.describe "Verified accounts", type: :request do
     end
 
     it "forbids reviewers and everyone else" do
-      [ create(:user, :admin), create(:user, :subscribed), user ].each do |caller|
+      [ create(:user, :admin), create(:user, :firm_admin), user ].each do |caller|
         patch "/api/v1/admin/users/#{user.id}", params: { user: { verified: true } },
                                                 headers: auth_headers(caller), as: :json
 
@@ -54,7 +54,7 @@ RSpec.describe "Verified accounts", type: :request do
   end
 
   describe "public appearances" do
-    let(:owner) { create(:user, :subscribed, verified: true) }
+    let(:owner) { create(:user, :firm_admin, verified: true) }
 
     it "shows the badge on the public profile and on a firm's owner" do
       firm = create(:firm, owner:, category: create(:category))

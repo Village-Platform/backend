@@ -59,11 +59,6 @@ module SlackActivity
     end
   end
 
-  def subscription_requested(subscription)
-    say("💳 #{who(subscription.user)} requested *#{escape(subscription.subscription_plan.name)}*, paid by " \
-        "#{subscription.payment_method.to_s.humanize}#{screenshot_note(subscription)}. Waiting for review#{link("admin/subscriptions/#{subscription.id}")}")
-  end
-
   def submitted(record, kind:, author:, name:)
     path = "admin/#{{ "firm" => "firms", "listing" => "listings" }.fetch(kind, "articles")}/#{record.id}"
     say("📝 #{who(author)} submitted the #{kind} *#{escape(name)}* for review#{link(path)}")
@@ -81,10 +76,6 @@ module SlackActivity
     when "sent" then say("📣 Push campaign *#{escape(campaign.title)}* sent to #{campaign.recipients_count} inbox(es)#{link("admin/notification_campaigns/#{campaign.id}")}")
     when "failed" then say("📣❌ Push campaign *#{escape(campaign.title)}* failed: #{escape(campaign.last_error.to_s.truncate(200))}#{link("admin/notification_campaigns/#{campaign.id}")}", channel: "alerts")
     end
-  end
-
-  def reminders_sent(count)
-    say("⏰ Daily subscription reminders: #{count} sent")
   end
 
   def listings_expired(expired:, reminded:)
@@ -120,8 +111,6 @@ module SlackActivity
   # --- helpers -----------------------------------------------------------------------------------
 
   def who(user) = user ? "*#{escape(user.name)}* (#{user.role}, ****#{user.phone.to_s.last(4)})" : "a deleted user"
-
-  def screenshot_note(subscription) = subscription.payment_screenshot.attached? ? ", screenshot attached" : ""
 
   def link(path)
     base = ENV["APP_URL"].presence

@@ -32,12 +32,6 @@ RSpec.describe "db/seeds.rb" do
     expect(Article.first).to be_announcement
   end
 
-  it "does not create fictional subscriptions" do
-    seed!
-
-    expect(Subscription.count).to eq(0)
-  end
-
   it "imports the real places from Google Maps" do
     seed!
 
@@ -57,21 +51,19 @@ RSpec.describe "db/seeds.rb" do
 
   it "is idempotent" do
     seed!
-    counts = [ User.count, Firm.count, Article.count, Subscription.count, Category.count, ListingCategory.count, ActiveStorage::Attachment.count, FeatureFlag.count ]
+    counts = [ User.count, Firm.count, Article.count, Category.count, ListingCategory.count, ActiveStorage::Attachment.count, FeatureFlag.count ]
 
     seed!
 
-    expect([ User.count, Firm.count, Article.count, Subscription.count, Category.count, ListingCategory.count, ActiveStorage::Attachment.count, FeatureFlag.count ]).to eq(counts)
+    expect([ User.count, Firm.count, Article.count, Category.count, ListingCategory.count, ActiveStorage::Attachment.count, FeatureFlag.count ]).to eq(counts)
   end
 
-  it "seeds the plans flag off, and keeps a flag switched on from the dashboard on" do
+  it "keeps a flag switched on from the dashboard on" do
     seed!
-    expect(FeatureFlag.find_by!(key: "plans").enabled).to be(false)
-
-    FeatureFlag.find_by!(key: "plans").update!(enabled: true)
+    flag = FeatureFlag.create!(key: "beta_feature", enabled: true)
     seed!
 
-    expect(FeatureFlag.find_by!(key: "plans").enabled).to be(true)
+    expect(flag.reload.enabled).to be(true)
   end
 
   it "attaches the default icon image to every seeded category" do

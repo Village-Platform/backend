@@ -4,12 +4,6 @@ module Internal
   class CronController < ActionController::API
     before_action :authenticate_cron!
 
-    # GET /internal/cron/subscription_reminders  (daily)
-    def subscription_reminders
-      sent = SubscriptionExpiryRemindersJob.perform_now
-      render json: { sent: }
-    end
-
     # GET /internal/cron/listing_expiry  (daily, 03:00 Cairo)
     def listing_expiry
       render json: ListingExpiryJob.perform_now

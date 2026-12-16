@@ -10,20 +10,16 @@ module ErrorHandling
       render_error(:unprocessable_content, "validation_failed", details: e.record.errors.to_hash(true))
     end
 
-    # Race on a unique index (e.g. same transfer reference submitted twice at once).
+    # Race on a unique index (e.g. the same record submitted twice at once).
     rescue_from ActiveRecord::RecordNotUnique do
       render_error(:conflict, "duplicate")
-    end
-
-    rescue_from Subscriptions::ReviewError do
-      render_error(:unprocessable_content, "invalid_state")
     end
 
     rescue_from Submissions::ReviewError do
       render_error(:unprocessable_content, "already_reviewed")
     end
 
-    # Firm quota (subscription_required) or the cap on submissions waiting for review.
+    # The cap on submissions waiting for review.
     rescue_from Submissions::LimitError do |e|
       render_error(:forbidden, e.code, **e.interpolations)
     end

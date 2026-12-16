@@ -2,7 +2,7 @@
 // receives web push for the dashboard (admin_push.js registers the token).
 //
 // Deliberately network-only for pages: every admin page is behind a session and shows
-// live data (pending reviews, subscriptions), so caching it would serve stale numbers and
+// live data (pending reviews), so caching it would serve stale numbers and
 // leave one admin's pages on a shared device after logout. The only thing cached is a
 // static offline page, shown when a navigation fails because there is no network.
 // Bump VERSION when offline.html or its assets change.

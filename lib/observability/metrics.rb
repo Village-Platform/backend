@@ -3,7 +3,7 @@ module Observability
   # so if it changes or misbehaves, this file is what gets rewritten (e.g. onto prometheus-client).
   #
   #   Observability::Metrics.increment(:api_errors, code: "not_found", status: 404)
-  #   Observability::Metrics.record(:subscription_review_wait, 3600, outcome: "approved")
+  #   Observability::Metrics.increment(:notifications_created, kind: "firm_approved")
   #
   # Every instrument is declared in DEFINITIONS with the attribute keys it may carry. Each attribute
   # combination becomes a time series, so values must come from closed sets (enums, routes, i18n
@@ -56,29 +56,9 @@ module Observability
         kind: :counter, name: "aghour.auth.registrations", unit: "{user}", description: "New accounts",
         zero: [ {} ]
       ),
-      subscriptions_requested: Definition.new(
-        kind: :counter, name: "aghour.subscriptions.requested", unit: "{subscription}",
-        description: "Subscription requests submitted by owners", attributes: %i[ payment_method plan ]
-      ),
-      subscriptions_reviewed: Definition.new(
-        kind: :counter, name: "aghour.subscriptions.reviewed", unit: "{subscription}",
-        description: "Subscriptions approved or rejected", attributes: %i[ outcome ],
-        zero: [ { outcome: "approved" }, { outcome: "rejected" } ]
-      ),
-      subscription_review_wait: Definition.new(
-        kind: :histogram, name: "aghour.subscription.review.wait", unit: "s",
-        description: "Time from request to review", attributes: %i[ outcome ],
-        buckets: [ 5.minutes, 15.minutes, 30.minutes, 1.hour, 2.hours, 4.hours, 8.hours, 12.hours,
-                   1.day, 2.days, 3.days, 7.days ].map(&:to_i)
-      ),
       submissions_reviewed: Definition.new(
         kind: :counter, name: "aghour.submissions.reviewed", unit: "{submission}",
         description: "Firms and articles approved or rejected in review", attributes: %i[ type outcome ]
-      ),
-      payment_screenshot_size: Definition.new(
-        kind: :histogram, name: "aghour.payment_screenshots.uploaded.size", unit: "By",
-        description: "Payment screenshot sizes", attributes: %i[ content_type ],
-        buckets: [ 100_000, 250_000, 500_000, 1_000_000, 2_000_000, 3_000_000, 4_000_000 ]
       ),
       notifications_created: Definition.new(
         kind: :counter, name: "aghour.notifications.created", unit: "{notification}",
@@ -87,13 +67,6 @@ module Observability
       notifications_deduplicated: Definition.new(
         kind: :counter, name: "aghour.notifications.deduplicated", unit: "{notification}",
         description: "Notifications skipped because their dedupe_key already existed", attributes: %i[ kind ]
-      ),
-      # Started at 0 so increase() sees the first run even when the pod restarts afterwards: the
-      # "reminders did not run" alert is built on this counter.
-      reminder_runs: Definition.new(
-        kind: :counter, name: "aghour.reminders.runs", unit: "{run}",
-        description: "SubscriptionExpiryRemindersJob runs", attributes: %i[ result ],
-        zero: [ { result: "success" }, { result: "failure" } ]
       ),
       devices_registered: Definition.new(
         kind: :counter, name: "aghour.push.devices_registered", unit: "{device}",
@@ -114,10 +87,6 @@ module Observability
       push_tokens_pruned: Definition.new(
         kind: :counter, name: "aghour.push.tokens_pruned", unit: "{device}",
         description: "Devices deleted because FCM reported their token unregistered or invalid", zero: [ {} ]
-      ),
-      reminders_sent: Definition.new(
-        kind: :counter, name: "aghour.reminders.sent", unit: "{notification}",
-        description: "Reminder notifications sent by the daily job", zero: [ {} ]
       )
     }.freeze
 

@@ -28,7 +28,6 @@ bundle exec rspec spec/requests/api/v1/firms_spec.rb:25     # one example by lin
 bin/rubocop                              # rubocop-rails-omakase; -a to autocorrect
 bundle exec brakeman -q --no-pager       # security scan
 
-bin/rails notifications:subscription_reminders   # the daily job, by hand
 ```
 
 `bin/rubocop` currently reports 2 pre-existing offenses in `config/application.rb` — don't treat a
@@ -76,8 +75,8 @@ source by media query.
 Admin view copy says **نشاط** and **تصنيف**, not منشأة/قسم. `config/locales/*.yml` deliberately
 still says منشأة: those strings reach the Android client, where a rename is a contract change.
 
-Admin actions that change subscription state call the same `Subscriptions::Approve` / `Reject`
-services as the API, so renewal stacking, role promotion and notifications can't drift apart.
+Admin approve / reject actions call the same `Firms::Review` / `Articles::Review` services as the
+API, so role promotion and notifications can't drift apart.
 
 ### API request pipeline
 
@@ -87,7 +86,7 @@ relies on all of them:
 - `Authentication` — `current_user` from the `Authorization: Bearer` header; `authenticate_user!`.
 - `ErrorHandling` — `rescue_from` for the whole app. **Prefer bang methods** (`create!`, `update!`,
   `find`) and let exceptions become responses rather than hand-writing error branches.
-  `Subscriptions::ReviewError` and `Pundit::NotAuthorizedError` are mapped here too.
+  `Submissions::ReviewError` and `Pundit::NotAuthorizedError` are mapped here too.
 - `Pagination` — `paginate(scope)` returns `[records, meta]`; `per_page` clamps to 50.
   `Admin::BaseController` includes it as well, so dashboard index pages paginate the same way.
 
@@ -122,20 +121,14 @@ and `en.yml`.
 
 These are easy to break from a single file and are covered by request specs:
 
-- **Firm visibility** is not just `status: active`. `Firm.visible` = active **and** the owner holds a
-  current subscription (or is a super admin). Expiry is purely time-based — no job flips a flag.
-  Any new public listing must go through `Firm.visible` or `policy_scope(Firm)`.
-- **Subscription `status` vs `state`.** The column is `pending/active/rejected`; `#state` derives the
-  user-facing `scheduled/current/expired` from `starts_at`/`ends_at`. Serializers expose both.
-- **Renewals stack.** `Subscriptions::Approve` starts the new period at `max(now, latest ends_at)`,
-  locks the user row and the subscription, and promotes `user` → `firm_admin`. Notification sending
-  happens *outside* the transaction on purpose: a failed notification must never undo an approval.
-- **Firm quota is separate from authorization.** `FirmPolicy#create?` only asks
-  `can_manage_firms?`; the plan's `max_firms` is enforced by `User#can_add_firm?`, checked in the
-  controller and answered with `403 subscription_required`. Both checks must stay.
-- **Guards backed by DB indexes:** one pending subscription per user, and `transaction_reference`
-  unique per `payment_method`. The race is caught by `rescue_from ActiveRecord::RecordNotUnique`.
-- **`Notifier.notify` is idempotent** via `dedupe_key`. The daily reminder job relies on this —
+- **Firm visibility** is `Firm.visible`, currently just `active`. Any new public listing must go
+  through `Firm.visible` or `policy_scope(Firm)`.
+- **No subscriptions.** Only reviewers publish directly; firm admins submit for review with no cap
+  on pending submissions, normal users at most `User::MAX_PENDING_SUBMISSIONS`. An approved firm or
+  article stays approved when edited. Optional support accounts, contact links and the minimum
+  Android version are `AppSetting` rows (`/admin/app_settings`, served in `GET /api/v1/app_config`).
+- **Races on unique indexes** are caught by `rescue_from ActiveRecord::RecordNotUnique` (`409 duplicate`).
+- **`Notifier.notify` is idempotent** via `dedupe_key`. The daily marketplace job relies on this —
   running it twice must send nothing new.
 - **Payment screenshots are never public.** Controllers authorize first, then redirect to a URL that
   expires in 5 minutes (`ScreenshotRedirect`). Max 4MB, PNG/JPEG/WEBP.
@@ -159,7 +152,7 @@ files get large or numerous.
 
 - `db/seeds.rb` is the base data every environment needs and must stay idempotent: the super admin
   (from `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`), the 11 categories — whose `icon` keys the
-  Android app maps to symbols — a welcome article and three subscription plans.
+  Android app maps to symbols — and a welcome article.
 - `db/seeds/demo.rb` is loaded only in development or with `SEED_DEMO=1`. It imports the real
   Aghour Al Kubra places from `db/seeds/aghour_al_kubra_places.json`, mapping the source's detailed
   Arabic types onto the category names from `seeds.rb` with `fetch` — so renaming a category in
@@ -187,20 +180,17 @@ and JSON out — there are no model unit specs, so put new coverage at the reque
 reminders job and the custom storage service have their own specs (`spec/jobs/`, `spec/services/`).
 
 - Helpers: `json` (parsed body), `auth_headers(user)` (API), `sign_in_admin` (dashboard).
-- Factory traits carry the domain setup: `create(:user, :subscribed)` makes a firm admin with a
-  current subscription; subscriptions have `:current` / `:expired`.
+- Factory traits carry the domain setup: `create(:user, :firm_admin)`, `create(:firm, :pending)`.
 - `ActiveSupport::Testing::TimeHelpers` is included for `travel_to`.
-- **The app's time zone is Cairo and Egypt observes DST.** `Subscription#days_left` is
-  `((ends_at - now) / 1.day).ceil`, so `6.days.from_now` spanning the October fallback is 6.04 days
-  → 7. Any spec asserting a day count needs `travel_to` on a fixed date.
+- **The app's time zone is Cairo and Egypt observes DST.** A day count computed as
+  `((ends_at - now) / 1.day).ceil` across the October fallback is off by one, so any spec asserting a
+  day count needs `travel_to` on a fixed date.
 - `spec/seeds_spec.rb` runs the real seeds with `SEED_DEMO=1` and asserts both their content and
   their idempotence, so it has to be updated in the same change as `db/seeds/demo.rb`.
 - `spec/requests/admin/brand_assets_spec.rb` fails if a view references a `/brand/web/*` image that
   isn't in `public/`.
 
-Known failures as of 2026-10-25, before any change of yours: four in `spec/seeds_spec.rb` (it still
-expects the old fictional demo data that the current `db/seeds/demo.rb` no longer creates) and one
-in `spec/jobs/subscription_expiry_reminders_job_spec.rb` (the DST case above).
+As of 2026-12-15 the full suite passes.
 
 ## Style
 

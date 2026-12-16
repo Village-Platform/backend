@@ -13,7 +13,6 @@ Rails.application.routes.draw do
   get "files/:encoded_key/*filename", to: "stored_files#show", as: :stored_file, format: false
 
   # Called by the k8s CronJob (protected by CRON_SECRET).
-  get "internal/cron/subscription_reminders", to: "internal/cron#subscription_reminders"
   get "internal/cron/listing_expiry", to: "internal/cron#listing_expiry"
 
   # Public account-deletion page (the URL declared in Google Play's Data safety form).
@@ -45,14 +44,6 @@ Rails.application.routes.draw do
     get "search", to: "search#index", as: :search
     resources :reviews, only: :index
 
-    resources :subscriptions do
-      delete :bulk_destroy, on: :collection
-      member do
-        get :screenshot
-        patch :approve
-        patch :reject
-      end
-    end
     resources :firms do
       collection do
         patch :bulk_approve
@@ -93,11 +84,6 @@ Rails.application.routes.draw do
         delete :destroy_fully
       end
     end
-    resources :subscription_plans do
-      member do
-        patch :toggle
-      end
-    end
     resources :users do
       delete :bulk_destroy, on: :collection
       member do
@@ -106,6 +92,7 @@ Rails.application.routes.draw do
       end
       resources :firms, only: %i[ create destroy ], controller: "user_firms"
     end
+    resource :app_settings, only: %i[ show update ]
     resources :feature_flags, except: :show do
       patch :toggle, on: :member
     end
@@ -175,12 +162,7 @@ Rails.application.routes.draw do
       resources :home_banners, only: :index
       get "firm_ads", to: "firm_ads#index"
 
-      get "payment_methods", to: "payment_methods#index"
       get "app_config", to: "app_config#show"
-      resources :subscription_plans
-      resources :subscriptions, only: %i[index show create] do
-        get :payment_screenshot, on: :member
-      end
       resources :notifications, only: :index do
         patch :read, on: :member
         patch :read_all, on: :collection
@@ -199,13 +181,6 @@ Rails.application.routes.draw do
           end
         end
         resources :users, only: %i[index update]
-        resources :subscriptions, only: %i[index show] do
-          member do
-            get :payment_screenshot
-            patch :approve
-            patch :reject
-          end
-        end
       end
     end
   end

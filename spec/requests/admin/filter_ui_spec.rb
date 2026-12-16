@@ -37,7 +37,7 @@ RSpec.describe "Admin filter UI", type: :request do
     end
 
     it "is on every admin index" do
-      %w[ firms subscriptions users articles categories subscription_plans notifications ].each do |path|
+      %w[ firms users articles categories notifications ].each do |path|
         get "/admin/#{path}"
         expect(doc.at_css("details.adv-filter")).to be_present, "no filter panel on /admin/#{path}"
       end
