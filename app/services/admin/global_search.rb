@@ -1,11 +1,11 @@
 module Admin
   class GlobalSearch
     MIN_QUERY_LENGTH = 3
-    # A global dropdown shows six types at once and must stay shallow; when the whole
+    # A global dropdown shows four types at once and must stay shallow; when the whole
     # dropdown is one type there is room to show more.
     PER_TYPE_LIMIT = 4
     SCOPED_LIMIT = 8
-    SCOPES = %w[firms users subscriptions articles categories plans].freeze
+    SCOPES = %w[firms users articles categories].freeze
     Result = Data.define(:type, :title, :subtitle, :record)
 
     def self.call(query:, scope: "all")
@@ -21,7 +21,7 @@ module Admin
       return [] if @query.length < MIN_QUERY_LENGTH
 
       # `send`, not `public_send`: the per-type methods are private. Safe because
-      # `search_types` intersects with SCOPES, so `type` is always one of six known strings.
+      # `search_types` intersects with SCOPES, so `type` is always one of four known strings.
       search_types.filter_map { |type| send("search_#{type}") }.flatten
     end
 
@@ -60,16 +60,6 @@ module Admin
         end
     end
 
-    def search_subscriptions
-      scope = Subscription.includes(:user, :subscription_plan)
-      matching(scope, "subscriptions", %w[transaction_reference payer_phone])
-        .map do |subscription|
-          Result.new("اشتراك", "##{subscription.id} · #{subscription.user.name}",
-                     [ subscription.transaction_reference, subscription.subscription_plan.name ].join(" · "),
-                     subscription)
-        end
-    end
-
     def search_articles
       matching(Article.with_deleted, "articles", %w[title])
         .map do |article|
@@ -81,11 +71,6 @@ module Admin
     def search_categories
       matching(Category.all, "categories", %w[name])
         .map { |category| Result.new("تصنيف", category.name, category.description.to_s.truncate(70), category) }
-    end
-
-    def search_plans
-      matching(SubscriptionPlan.all, "subscription_plans", %w[name])
-        .map { |plan| Result.new("باقة", plan.name, "#{plan.duration_days} يوم · #{plan.price_cents / 100.0} ج.م", plan) }
     end
 
     def enum_label(kind)

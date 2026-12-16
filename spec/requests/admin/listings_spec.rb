@@ -30,15 +30,9 @@ RSpec.describe "Admin listings", type: :request do
     expect(doc.at_css("tbody .switch")).to be_nil
   end
 
-  it "renders the subscription status filter as a tab row" do
-    get "/admin/subscriptions"
-    expect(doc.css(".tabs .tab").map { |t| t.text.strip }).to include("الكل", "قيد المراجعة", "مقبول", "مرفوض")
-  end
-
   it "titles the remaining indexes with the design's vocabulary" do
     { "/admin/categories" => "التصنيفات",
-      "/admin/articles" => "الأخبار والمقالات",
-      "/admin/subscription_plans" => "الباقات والأسعار" }.each do |path, title|
+      "/admin/articles" => "الأخبار والمقالات" }.each do |path, title|
       get path
       expect(doc.at_css(".topbar h1").text.strip).to eq(title)
     end
@@ -55,20 +49,16 @@ RSpec.describe "Admin listings", type: :request do
     expect(doc.css(".tabs .tab").map { |t| t.text.strip }).to include("الكل", "خبر", "مقال", "إعلان")
   end
 
-  it "shows category and plan activation as switches" do
+  it "shows category activation as a switch" do
     create(:category)
-    create(:subscription_plan)
 
     get "/admin/categories"
-    expect(doc.at_css("tbody .switch")).to be_present
-
-    get "/admin/subscription_plans"
     expect(doc.at_css("tbody .switch")).to be_present
   end
 
   it "gives each index a combobox scoped to its own type" do
     { "/admin/firms" => "firms", "/admin/users" => "users",
-      "/admin/subscriptions" => "subscriptions", "/admin/articles" => "articles" }.each do |path, scope|
+      "/admin/articles" => "articles" }.each do |path, scope|
       get path
 
       input = doc.at_css(".content [data-admin-search]")

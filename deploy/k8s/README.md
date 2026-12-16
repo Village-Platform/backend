@@ -10,8 +10,7 @@ One VM (Ubuntu 24.04) running k3s, with Docker used only to build the image.
 | Migrations / seeds | `db-migrate` Job, an Argo CD Sync hook (`migrate.yaml`): runs `db:prepare_locked` once per sync, after Postgres and before `web` rolls out. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`) |
 | Files | `database` Active Storage service (PostgreSQL), so the web pod stays stateless |
 | Background jobs | Solid Queue, in the primary database, run inside Puma (`SOLID_QUEUE_IN_PUMA=1` in `config.yaml`): push notifications and scheduled campaigns |
-| Daily reminders | `CronJob` at 09:00 Cairo, curls `/internal/cron/subscription_reminders` with `CRON_SECRET` |
-| Marketplace expiry | `listing-expiry` `CronJob` at 03:00 Cairo, curls `/internal/cron/listing_expiry` with `CRON_SECRET`: expires listings, sends the 3-day reminders |
+| Marketplace expiry | `listing-expiry` `CronJob` at 03:00 Cairo, curls `/internal/cron/listing_expiry` with `CRON_SECRET`: expires listings, sends the 3-day reminders, then pings `HEALTHCHECK_URL` |
 | Backups | `db-backup` `CronJob` at 03:00 and 15:00 Cairo: `pg_dump`, encrypted by rclone, to Cloudflare R2, each run reported to Slack (see **Backups**) |
 
 ## Secrets
@@ -82,7 +81,6 @@ The Job also runs on syncs that change nothing (self-heal, a manual sync). With 
 kubectl -n village get pods
 kubectl -n village logs deploy/web -f
 kubectl -n village exec -it deploy/web -- bin/rails console
-kubectl -n village create job --from=cronjob/subscription-reminders reminders-manual
 kubectl -n village create job --from=cronjob/listing-expiry listing-expiry-manual
 kubectl -n village logs job/db-migrate                # the last migration run
 kubectl -n village create job --from=cronjob/db-backup backup-manual

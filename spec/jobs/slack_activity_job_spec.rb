@@ -73,12 +73,6 @@ RSpec.describe SlackActivityJob do
       expect(enqueued_texts.last.first).to include("failed: auth")
     end
 
-    it "posts the daily reminders count" do
-      SlackActivity.reminders_sent(3)
-
-      expect(enqueued_texts).to eq([ [ "⏰ Daily subscription reminders: 3 sent", "activity" ] ])
-    end
-
     it "says a burst of rate-limited logins once per window" do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
 
@@ -90,7 +84,7 @@ RSpec.describe SlackActivityJob do
     it "never raises, even when enqueueing fails" do
       allow(SlackActivityJob).to receive(:perform_later).and_raise(ActiveRecord::ConnectionNotEstablished)
 
-      expect { SlackActivity.reminders_sent(1) }.not_to raise_error
+      expect { SlackActivity.account_deleted("user") }.not_to raise_error
     end
   end
 end

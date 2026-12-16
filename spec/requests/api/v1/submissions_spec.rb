@@ -4,7 +4,7 @@ require "rails_helper"
 RSpec.describe "Submissions and review", type: :request do
   let(:category) { create(:category) }
   let(:user) { create(:user) }
-  let(:firm_admin) { create(:user, :subscribed) }
+  let(:firm_admin) { create(:user, :firm_admin) }
   let(:admin) { create(:user, :admin) }
   let(:super_admin) { create(:user, :super_admin) }
 
@@ -84,22 +84,35 @@ RSpec.describe "Submissions and review", type: :request do
       expect(json.dig("error", "code")).to eq("too_many_pending")
     end
 
-    it "lets a subscribed firm admin publish directly, without notifying reviewers" do
-      admin
+    it "sends a firm admin's firms and articles to review and notifies the reviewers" do
+      super_admin
 
-      expect { create_firm(as: firm_admin) }.not_to change(Notification, :count)
-      expect(json.dig("data", "status")).to eq("active")
+      expect { create_firm(as: firm_admin) }.to change { Notification.where(user: super_admin, kind: :firm_submitted).count }.by(1)
+      expect(json.dig("data", "status")).to eq("pending")
 
       create_article(as: firm_admin, params: { article: { title: "خبر", body: "...", published_at: 1.minute.ago } })
-      expect(json.dig("data", "review_status")).to eq("approved")
+      expect(json.dig("data", "review_status")).to eq("pending")
 
       get "/api/v1/articles"
-      expect(json["data"].map { _1["title"] }).to eq([ "خبر" ])
+      expect(json["data"]).to be_empty
       get "/api/v1/firms"
-      expect(json["data"].map { _1["name"] }).to eq([ "صيدلية النور" ])
+      expect(json["data"]).to be_empty
     end
 
-    it "lets an admin publish directly with no subscription and no quota, and shows their firms" do
+    it "has no cap on a firm admin's submissions waiting for review" do
+      (User::MAX_PENDING_SUBMISSIONS + 2).times { create(:firm, :pending, owner: firm_admin, category:) }
+      (User::MAX_PENDING_SUBMISSIONS + 2).times { create(:article, :pending, author: firm_admin) }
+
+      create_firm(as: firm_admin)
+      expect(response).to have_http_status(:created)
+      expect(json.dig("data", "status")).to eq("pending")
+
+      create_article(as: firm_admin)
+      expect(response).to have_http_status(:created)
+      expect(json.dig("data", "review_status")).to eq("pending")
+    end
+
+    it "lets an admin publish directly with no quota, and shows their firms" do
       2.times { create_firm(as: admin) }
       expect(json.dig("data", "status")).to eq("active")
 
@@ -138,6 +151,31 @@ RSpec.describe "Submissions and review", type: :request do
       expect(json["data"].map { _1["id"] }).not_to include(firm.id)
     end
 
+    it "pushes the owner when a firm is approved for the first time" do
+      create(:device, user:, token: "owner-phone")
+
+      expect {
+        patch "/api/v1/firms/#{firm.id}/approve", headers: auth_headers(admin)
+      }.to have_enqueued_job(PushNotificationJob)
+
+      expect(response).to have_http_status(:ok)
+      notification = Notification.find_by!(user:, kind: :firm_approved)
+      expect(notification.body).to include(firm.name)
+      expect(notification.data).to include("screen" => "firm", "id" => firm.id.to_s)
+    end
+
+    it "keeps an approved firm approved when its firm admin owner edits it, without a new review" do
+      owned = create(:firm, owner: firm_admin, category:)
+      admin
+
+      expect {
+        patch "/api/v1/firms/#{owned.id}", params: { firm: { name: "اسم جديد" } }, headers: auth_headers(firm_admin), as: :json
+      }.not_to change(Notification, :count)
+
+      expect(owned.reload).to be_active
+      expect(owned.name).to eq("اسم جديد")
+    end
+
     it "lets an admin open a pending submission" do
       get "/api/v1/firms/#{firm.id}", headers: auth_headers(admin)
       expect(json.dig("data", "can", "review")).to be(true)
@@ -161,7 +199,7 @@ RSpec.describe "Submissions and review", type: :request do
       end
     end
 
-    it "lists an approved firm of a user without a subscription" do
+    it "lists a normal user's firm once it is approved" do
       get "/api/v1/firms"
       expect(json["data"]).to be_empty
 
@@ -252,20 +290,30 @@ RSpec.describe "Submissions and review", type: :request do
       expect(firm.reload).to be_suspended
     end
 
-    it "sends a normal user's edit of an approved article back for review" do
-      article = create(:article, author: user)
+    it "keeps a normal user's approved article approved when they edit it" do
+      article = create(:article, author: user, title: "خبر منشور")
       super_admin
 
       expect {
         patch "/api/v1/articles/#{article.id}", params: { article: { body: "نص معدل" } }, headers: auth_headers(user), as: :json
-      }.to change { Notification.where(user: super_admin, kind: :article_submitted).count }.by(1)
+      }.not_to change { Notification.where(user: super_admin, kind: :article_submitted).count }
 
-      expect(article.reload).to be_pending
+      expect(article.reload).to be_approved
+      expect(article.body).to eq("نص معدل")
       get "/api/v1/articles"
-      expect(json["data"]).to be_empty
+      expect(json["data"].map { _1["title"] }).to eq([ "خبر منشور" ])
     end
 
-    it "keeps a subscribed firm admin's article approved when they edit it" do
+    it "resubmits a rejected article when its author edits it" do
+      article = create(:article, author: user, review_status: :rejected, rejection_reason: "ناقص")
+
+      patch "/api/v1/articles/#{article.id}", params: { article: { body: "نص كامل" } }, headers: auth_headers(user), as: :json
+
+      expect(article.reload).to be_pending
+      expect(article.rejection_reason).to be_nil
+    end
+
+    it "keeps a firm admin's article approved when they edit it" do
       article = create(:article, author: firm_admin)
 
       patch "/api/v1/articles/#{article.id}", params: { article: { body: "نص معدل" } }, headers: auth_headers(firm_admin), as: :json

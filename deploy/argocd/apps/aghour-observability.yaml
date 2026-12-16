@@ -1,0 +1,23 @@
+# Aghour's dashboards, alert rules and postgres-exporter (deploy/k8s/observability), from main, not
+# production: they are config for the shared Grafana, not the app, so a merge goes live within
+# minutes without a release. Everything else stays on `village`, which only bin/deploy moves.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aghour-observability
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Village-Platform/backend.git
+    targetRevision: main
+    path: deploy/k8s/observability
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: village
+  syncPolicy:
+    automated:
+      selfHeal: true # undo hand edits made with kubectl
+      prune: false # as `village`: a resource dropped from git shows OutOfSync, delete it by hand
+    syncOptions:
+      - ApplyOutOfSyncOnly=true

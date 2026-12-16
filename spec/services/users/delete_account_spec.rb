@@ -1,15 +1,11 @@
 require "rails_helper"
 
 RSpec.describe Users::DeleteAccount do
-  let(:user) { create(:user, :subscribed, email: "owner@example.com") }
-  let(:subscription) { user.subscriptions.first }
+  let(:user) { create(:user, :firm_admin, email: "owner@example.com") }
 
   before do
-    subscription.update!(payer_phone: "01055555555", notes: "paid from my wife's phone")
-    subscription.payment_screenshot.attach(io: file_fixture("receipt.png").open, filename: "receipt.png",
-                                           content_type: "image/png")
     create(:firm, owner: user)
-    Notification.create!(user:, kind: :subscription_approved, title: "t", body: "b")
+    Notification.create!(user:, kind: :firm_approved, title: "t", body: "b")
   end
 
   it "scrubs the user's personal data and keeps an anonymised tombstone" do
@@ -24,17 +20,11 @@ RSpec.describe Users::DeleteAccount do
     expect(user.authenticate("password123")).to be(false)
   end
 
-  it "deletes firms and notifications, and strips personal data from payment records" do
+  it "deletes firms and notifications" do
     described_class.call(user:)
 
     expect(Firm.where(owner_id: user.id)).to be_empty
     expect(Notification.where(user_id: user.id)).to be_empty
-
-    subscription.reload
-    expect(subscription.payer_phone).to be_nil
-    expect(subscription.notes).to be_nil
-    expect(subscription.payment_screenshot).not_to be_attached
-    expect(subscription.transaction_reference).to be_present # kept for reconciliation
   end
 
   # Firm is soft-deletable, so the default scope would hide a firm that was only marked deleted.

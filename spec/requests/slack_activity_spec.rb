@@ -89,28 +89,6 @@ RSpec.describe "Slack activity messages", type: :request do
   describe "reviews" do
     let(:owner) { create(:user, name: "Owner") }
 
-    it "announces a subscription request" do
-      plan = create(:subscription_plan, name: "Gold")
-
-      expect {
-        post "/api/v1/subscriptions", headers: auth_headers(owner), as: :json, params: {
-          subscription: { subscription_plan_id: plan.id, payment_method: "vodafone_cash",
-                          transaction_reference: "VF-1", payer_phone: "01011112222" }
-        }
-      }.to slack("💳 *Owner*").and slack("requested *Gold*, paid by Vodafone cash")
-    end
-
-    it "announces approving and rejecting a subscription" do
-      approve = create(:subscription, user: owner)
-      patch "/api/v1/admin/subscriptions/#{approve.id}/approve", headers: auth_headers(admin)
-      expect(SlackActivityJob).to have_been_enqueued.with(a_string_including("✅", "approved the subscription"), "activity")
-
-      reject = create(:subscription, user: create(:user))
-      expect {
-        patch "/api/v1/admin/subscriptions/#{reject.id}/reject", params: { reason: "No transfer found" }, headers: auth_headers(admin), as: :json
-      }.to slack("rejected the subscription").and slack("No transfer found")
-    end
-
     it "announces a firm submitted for review and its approval" do
       firm = create(:firm, :pending, owner:, name: "Bakery")
 

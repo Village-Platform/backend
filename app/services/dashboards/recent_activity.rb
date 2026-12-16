@@ -1,7 +1,7 @@
 module Dashboards
   # A feed derived at read time from the newest rows of each source. It is not an event log:
   # it cannot say who did something. If audit becomes a requirement, write an events row from
-  # Subscriptions::Approve / Firms::Review instead and read that.
+  # Firms::Review / Articles::Review instead and read that.
   class RecentActivity
     Entry = Data.define(:icon, :text, :at, :path)
 
@@ -12,21 +12,13 @@ module Dashboards
     end
 
     def call
-      (subscription_entries + firm_entries + article_entries)
+      (firm_entries + article_entries)
         .sort_by(&:at).reverse.first(@limit)
     end
 
     private
 
     def routes = Rails.application.routes.url_helpers
-
-    def subscription_entries
-      Subscription.active.where.not(reviewed_at: nil).includes(:user, :subscription_plan)
-                  .order(reviewed_at: :desc).limit(@limit).map do |s|
-        Entry.new(:subscriptions, "اعتماد اشتراك #{s.subscription_plan.name} — #{s.user.name}",
-                  s.reviewed_at, routes.admin_subscription_path(s))
-      end
-    end
 
     def firm_entries
       Firm.includes(:category).order(created_at: :desc).limit(@limit).map do |f|

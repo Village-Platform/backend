@@ -46,14 +46,6 @@ RSpec.describe "Admin CRUD", type: :request do
     expect(flash[:alert]).to be_present
   end
 
-  it "creates a plan with the price in EGP" do
-    post "/admin/subscription_plans", params: {
-      subscription_plan: { name: "شهري", price: "150.50", duration_days: 30, max_firms: 1, active: "1" }
-    }
-
-    expect(SubscriptionPlan.last.price_cents).to eq(15_050)
-  end
-
   it "approves and suspends a firm" do
     firm = create(:firm, :pending)
 
@@ -65,7 +57,7 @@ RSpec.describe "Admin CRUD", type: :request do
   end
 
   it "creates and edits a firm with Facebook and WhatsApp contacts" do
-    owner = create(:user, :subscribed)
+    owner = create(:user, :firm_admin)
     category = create(:category)
     contacts = { whatsapp: "01099999999", facebook_url: "https://www.facebook.com/example" }
 
@@ -91,7 +83,7 @@ RSpec.describe "Admin CRUD", type: :request do
   end
 
   it "rejects an invalid Facebook URL when creating a firm" do
-    owner = create(:user, :subscribed)
+    owner = create(:user, :firm_admin)
     category = create(:category)
 
     post "/admin/firms", params: {

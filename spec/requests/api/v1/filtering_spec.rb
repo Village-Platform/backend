@@ -39,19 +39,11 @@ RSpec.describe "API filtering", type: :request do
     # The leak this design exists to prevent: filtering on a field the caller cannot see turns
     # the result set into an oracle. A disallowed condition is ignored, so nothing is narrowed.
     it "ignores a filter on the owner's phone" do
-      owner = create(:user, :subscribed, phone: "01011112222")
+      owner = create(:user, :firm_admin, phone: "01011112222")
       create(:firm, owner:)
       bystander = create(:firm)
 
       get "/api/v1/firms", params: { f: { owner_phone_start: "0101111" } }
-
-      expect(ids).to include(bystander.id)
-    end
-
-    it "ignores a filter that reaches payment data through the owner" do
-      bystander = create(:firm)
-
-      get "/api/v1/firms", params: { f: { owner_subscriptions_transaction_reference_eq: "TX-1" } }
 
       expect(ids).to include(bystander.id)
     end
@@ -93,30 +85,6 @@ RSpec.describe "API filtering", type: :request do
     end
   end
 
-  describe "subscriptions (own rows only)" do
-    it "lets a user filter their own subscriptions by reference" do
-      user = create(:user)
-      # one pending subscription per user is a DB-backed rule, so these are settled ones
-      wanted = create(:subscription, :current, user:, transaction_reference: "TX-WANTED")
-      create(:subscription, :expired, user:, transaction_reference: "TX-OTHER")
-
-      get "/api/v1/subscriptions", params: { f: { transaction_reference_eq: "TX-WANTED" } },
-                                   headers: auth_headers(user)
-
-      expect(ids).to eq([ wanted.id ])
-    end
-
-    it "never returns another user's subscription, whatever the filter" do
-      user = create(:user)
-      other = create(:subscription, transaction_reference: "TX-THEIRS")
-
-      get "/api/v1/subscriptions", params: { f: { transaction_reference_eq: "TX-THEIRS" } },
-                                   headers: auth_headers(user)
-
-      expect(ids).not_to include(other.id)
-    end
-  end
-
   describe "articles (public)" do
     it "filters by kind" do
       wanted = create(:article, kind: :announcement)
@@ -137,7 +105,7 @@ RSpec.describe "API filtering", type: :request do
     end
   end
 
-  describe "categories and plans (public)" do
+  describe "categories (public)" do
     it "filters categories by name" do
       wanted = create(:category, name: "صيدليات")
       create(:category, name: "مطاعم")
@@ -146,24 +114,15 @@ RSpec.describe "API filtering", type: :request do
 
       expect(ids).to eq([ wanted.id ])
     end
-
-    it "filters plans by a price range" do
-      cheap = create(:subscription_plan, price_cents: 5_000)
-      create(:subscription_plan, price_cents: 50_000)
-
-      get "/api/v1/subscription_plans", params: { f: { price_cents_lteq: 10_000 } }
-
-      expect(ids).to eq([ cheap.id ])
-    end
   end
 
   describe "notifications (own rows only)" do
     it "filters the caller's own notifications by kind" do
       user = create(:user)
-      wanted = Notification.create!(user:, kind: :subscription_expired, title: "ت", body: "ب")
-      Notification.create!(user:, kind: :subscription_approved, title: "ت", body: "ب")
+      wanted = Notification.create!(user:, kind: :firm_rejected, title: "ت", body: "ب")
+      Notification.create!(user:, kind: :firm_approved, title: "ت", body: "ب")
 
-      get "/api/v1/notifications", params: { f: { kind_eq: Notification.kinds[:subscription_expired] } },
+      get "/api/v1/notifications", params: { f: { kind_eq: Notification.kinds[:firm_rejected] } },
                                    headers: auth_headers(user)
 
       expect(ids).to eq([ wanted.id ])
@@ -178,16 +137,6 @@ RSpec.describe "API filtering", type: :request do
       create(:user, phone: "01099990000")
 
       get "/api/v1/admin/users", params: { f: { phone_start: "0107777" } }, headers: auth_headers(admin)
-
-      expect(ids).to eq([ wanted.id ])
-    end
-
-    it "lets a super admin find a payment by reference across users" do
-      wanted = create(:subscription, transaction_reference: "TX-FIND-ME")
-      create(:subscription, transaction_reference: "TX-NOT-ME")
-
-      get "/api/v1/admin/subscriptions", params: { f: { transaction_reference_eq: "TX-FIND-ME" } },
-                                         headers: auth_headers(admin)
 
       expect(ids).to eq([ wanted.id ])
     end

@@ -3,7 +3,7 @@ require "rails_helper"
 # Structured hours, open-now and the Discover filters on /api/v1/firms.
 RSpec.describe "Firm hours and Discover filters", type: :request do
   let(:category) { create(:category) }
-  let(:owner) { create(:user, :subscribed) }
+  let(:owner) { create(:user, :firm_admin) }
 
   # Saturday 2026-12-05, 13:00 in Cairo.
   before { travel_to(Time.find_zone("Africa/Cairo").local(2026, 12, 5, 13)) }
@@ -88,9 +88,8 @@ RSpec.describe "Firm hours and Discover filters", type: :request do
       expect(firm.reload.hours).to be_empty
     end
 
-    it "keeps an approved firm published when an owner who cannot publish changes only its hours" do
+    it "keeps an approved firm published when its owner changes only its hours" do
       firm = create(:firm, owner:, category:)
-      owner.subscriptions.update_all(ends_at: 1.minute.ago)
 
       patch "/api/v1/firms/#{firm.id}", params: { firm: { same_hours: { opens_at: "09:00", closes_at: "17:00" } } },
                                         headers: auth_headers(owner), as: :json

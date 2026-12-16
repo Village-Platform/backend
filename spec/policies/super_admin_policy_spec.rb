@@ -14,8 +14,6 @@ RSpec.describe "Super admin policies" do
       Category => create(:category, active: false),
       Firm => create(:firm, :pending, owner: create(:user, :firm_admin)),
       Listing => create(:listing, owner: someone),
-      SubscriptionPlan => create(:subscription_plan, active: false),
-      Subscription => create(:subscription, user: someone),
       User => someone
     }
   end

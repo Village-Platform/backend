@@ -43,7 +43,7 @@ module Api
       end
 
       # Goes live or waits for review depending on the author (Firms::Create): 403
-      # subscription_required past the plan's quota, 403 too_many_pending past the review cap.
+      # too_many_pending past the review cap.
       def create
         authorize Firm
         firm = Firms::Create.call(author: current_user, attributes: permitted_attributes(Firm))

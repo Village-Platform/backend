@@ -19,7 +19,7 @@ RSpec.describe "Admins managing their own firms and articles", type: :request do
     end
 
     it "updates the content but ignores owner, status and featured" do
-      other = create(:user, :subscribed)
+      other = create(:user, :firm_admin)
 
       patch "/admin/firms/#{firm.id}",
             params: { firm: { name: "اسم جديد", owner_id: other.id, status: "suspended", featured: "1" } }
@@ -107,7 +107,7 @@ RSpec.describe "Admins managing their own firms and articles", type: :request do
   it "keeps the super admin's full control, including the locked fields" do
     sign_in_admin
     firm = create(:firm)
-    other = create(:user, :subscribed)
+    other = create(:user, :firm_admin)
 
     patch "/admin/firms/#{firm.id}", params: { firm: { owner_id: other.id, featured: "1" } }
 

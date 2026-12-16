@@ -28,13 +28,18 @@ merge to main
 |-----|----------------------|-----------|
 | `village` | `deploy/k8s` | `village` |
 
+| App | Path on **`main`** | Namespace |
+|-----|----------------------|-----------|
+| `aghour-observability` | `deploy/k8s/observability` | `village` |
+
 - Automated sync with **self-heal**: a `kubectl edit` is reverted within minutes. Change git instead.
 - **No pruning.** A resource removed from git shows as *OutOfSync* rather than being deleted, so
   a bad commit cannot delete Postgres or a chart with its volume. Delete such resources by hand
   (or with the UI's Sync → Prune) after checking.
 - Secrets (`village-env`, `postgres-exporter`, …) are not in git and Argo CD never touches them.
-- Dashboards and alert rules (`deploy/k8s/observability/`) deploy with the app; the shared Grafana
-  reloads both by itself, no restart.
+- Dashboards, alert rules and the postgres-exporter (`deploy/k8s/observability/`) are
+  `aghour-observability`, which follows **main**, not `production`: a merge is live within Argo CD's
+  poll (about 3 minutes), no release. The shared Grafana reloads dashboards and rules by itself.
 
 ## Install
 
