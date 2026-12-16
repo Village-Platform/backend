@@ -123,64 +123,7 @@ RSpec.describe "Admin Full CRUD and Soft Deletion", type: :request do
     end
   end
 
-  describe "Subscriptions full CRUD" do
-    let!(:user) { create(:user) }
-    let!(:plan) { create(:subscription_plan, price_cents: 20_000, duration_days: 30) }
-
-    it "creates a manual subscription, edits it, and deletes it" do
-      # New form
-      get "/admin/subscriptions/new", params: { user_id: user.id }
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("إضافة اشتراك جديد")
-
-      # Create manual active subscription
-      post "/admin/subscriptions", params: {
-        subscription: {
-          user_id: user.id,
-          subscription_plan_id: plan.id,
-          payment_method: "instapay",
-          amount_cents: 20_000,
-          status: "active",
-          notes: "تم الدفع يدوياً نقداً"
-        }
-      }
-      expect(response).to redirect_to(%r{/admin/subscriptions/\d+})
-      subscription = Subscription.last
-      expect(subscription.user).to eq(user)
-      expect(subscription.active?).to be(true)
-      expect(user.reload.firm_admin?).to be(true)
-
-      # Edit form
-      get "/admin/edit_subscription/#{subscription.id}" rescue nil
-      get "/admin/subscriptions/#{subscription.id}/edit"
-      expect(response).to have_http_status(:ok)
-
-      # Update
-      patch "/admin/subscriptions/#{subscription.id}", params: {
-        subscription: { notes: "ملاحظة معدلة", amount_cents: 25_000 }
-      }
-      expect(response).to redirect_to("/admin/subscriptions/#{subscription.id}")
-      expect(subscription.reload.notes).to eq("ملاحظة معدلة")
-      expect(subscription.amount_cents).to eq(25_000)
-
-      # Delete
-      delete "/admin/subscriptions/#{subscription.id}"
-      expect(response).to redirect_to("/admin/subscriptions")
-      expect(Subscription.exists?(subscription.id)).to be(false)
-    end
-
-    it "filters subscriptions by plan and expiring status" do
-      sub1 = create(:subscription, :current, user:, subscription_plan: plan)
-      other_plan = create(:subscription_plan)
-      sub2 = create(:subscription, :current, subscription_plan: other_plan)
-
-      get "/admin/subscriptions", params: { subscription_plan_id: plan.id }
-      expect(response.body).to include("##{sub1.id}")
-      expect(response.body).not_to include("##{sub2.id}")
-    end
-  end
-
-  describe "Categories and Plans details and toggles" do
+  describe "Category details and toggles" do
     it "toggles category activation and shows category details" do
       category = create(:category, active: true)
       firm = create(:firm, category:)
@@ -192,19 +135,6 @@ RSpec.describe "Admin Full CRUD and Soft Deletion", type: :request do
 
       patch "/admin/categories/#{category.id}/toggle"
       expect(category.reload.active?).to be(false)
-    end
-
-    it "toggles plan activation and shows plan details" do
-      plan = create(:subscription_plan, active: true)
-      sub = create(:subscription, :current, subscription_plan: plan)
-
-      get "/admin/subscription_plans/#{plan.id}"
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(plan.name)
-      expect(response.body).to include(sub.user.name)
-
-      patch "/admin/subscription_plans/#{plan.id}/toggle"
-      expect(plan.reload.active?).to be(false)
     end
   end
 

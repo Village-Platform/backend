@@ -22,9 +22,12 @@ RSpec.describe Notifications::Destination do
     expect(destination("firm", create(:firm, :pending).id)).not_to be_valid
   end
 
-  it "accepts a category and a subscription" do
+  it "accepts a category" do
     expect(destination("category", create(:category).id)).to be_valid
-    expect(destination("subscription", create(:subscription).id)).to be_valid
+  end
+
+  it "rejects the removed subscription screen" do
+    expect(destination("subscription", 1)).not_to be_valid
   end
 
   it "rejects an unknown screen and a missing id" do
@@ -41,7 +44,7 @@ RSpec.describe Notifications::Destination do
     expect(destination("article", 7).to_data).to eq("screen" => "article", "id" => "7")
   end
 
-  it "offers admins every screen except subscription" do
+  it "offers admins every screen except my_listing" do
     expect(described_class::ADMIN_SCREENS).to eq(%w[ none article firm category ])
   end
 end

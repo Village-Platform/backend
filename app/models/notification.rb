@@ -42,11 +42,8 @@ class Notification < ApplicationRecord
                 admin: %w[ user_id updated_at ],
                 admin_associations: %w[ user ]
 
+  # 0-3 were the subscription kinds (removed with subscriptions); don't reuse them.
   enum :kind, {
-    subscription_approved: 0,
-    subscription_rejected: 1,
-    subscription_expiring: 2,
-    subscription_expired: 3,
     system_announcement: 4,
     firm_submitted: 5,
     article_submitted: 6,

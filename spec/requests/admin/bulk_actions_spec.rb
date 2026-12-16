@@ -40,18 +40,15 @@ RSpec.describe "Admin bulk actions and row menus", type: :request do
       expect(flash[:notice]).to eq("تم حذف 2 من 3.")
     end
 
-    it "deletes the selected articles, devices and subscriptions" do
+    it "deletes the selected articles and devices" do
       article = create(:article)
       device = create(:device)
-      subscription = create(:subscription)
 
       delete "/admin/articles/bulk_destroy", params: { ids: [ article.id ] }
       delete "/admin/devices/bulk_destroy", params: { ids: [ device.id ] }
-      delete "/admin/subscriptions/bulk_destroy", params: { ids: [ subscription.id ] }
 
       expect(Article.exists?(article.id)).to be(false)
       expect(Device.exists?(device.id)).to be(false)
-      expect(Subscription.exists?(subscription.id)).to be(false)
     end
 
     it "never deletes the signed-in admin with the others" do

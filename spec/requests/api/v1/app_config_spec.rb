@@ -2,20 +2,49 @@ require "rails_helper"
 
 RSpec.describe "App config API", type: :request do
   describe "GET /api/v1/app_config" do
-    it "reports plans as off when no flag row exists (features fail closed)" do
+    it "reports no features when no flag row exists (features fail closed)" do
       get "/api/v1/app_config"
 
       expect(response).to have_http_status(:ok)
-      expect(json["data"]["features"]).to eq("plans" => false)
+      expect(json["data"]["features"]).to eq({})
     end
 
     it "reflects the flags managed from the dashboard, without authentication" do
-      create(:feature_flag, key: "plans", enabled: true)
+      create(:feature_flag, key: "beta_feature", enabled: true)
       create(:feature_flag, key: "reviews", enabled: false)
 
       get "/api/v1/app_config"
 
-      expect(json["data"]["features"]).to eq("plans" => true, "reviews" => false)
+      expect(json["data"]["features"]).to eq("beta_feature" => true, "reviews" => false)
+    end
+
+    it "sends unset settings as null and the default support message" do
+      get "/api/v1/app_config"
+
+      expect(json["data"]["support"]).to eq(
+        "instapay" => nil, "instapay_link" => nil, "vodafone_cash" => nil,
+        "message" => AppSetting::DEFAULT_SUPPORT_MESSAGE
+      )
+      expect(json["data"]["contact"]).to eq("facebook_url" => nil, "whatsapp" => nil)
+      expect(json["data"]["android"]).to eq("min_version_code" => nil)
+    end
+
+    it "sends the support accounts, contact links and minimum Android version from the dashboard" do
+      AppSetting.update_all_from(
+        "support_instapay" => "aghour@instapay", "support_instapay_link" => "https://ipn.eg/S/aghour/instapay/abc",
+        "support_vodafone_cash" => "010 1234 5678", "support_message" => "شكرًا ليك",
+        "contact_facebook_url" => "https://facebook.com/aghour", "contact_whatsapp" => "+20 1012345678",
+        "android_min_version_code" => "57"
+      )
+
+      get "/api/v1/app_config"
+
+      expect(json["data"]["support"]).to eq(
+        "instapay" => "aghour@instapay", "instapay_link" => "https://ipn.eg/S/aghour/instapay/abc",
+        "vodafone_cash" => "01012345678", "message" => "شكرًا ليك"
+      )
+      expect(json["data"]["contact"]).to eq("facebook_url" => "https://facebook.com/aghour", "whatsapp" => "01012345678")
+      expect(json["data"]["android"]).to eq("min_version_code" => 57)
     end
 
     it "is publicly cacheable for five minutes" do

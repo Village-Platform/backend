@@ -62,21 +62,6 @@ Article.find_or_create_by!(title: "مرحباً بكم في تطبيق أجهو�
   a.published_at = Time.current
 end
 
-# Example plans — adjust prices from the admin endpoints.
-[
-  { name: "شهري",   price_cents: 10_000,  duration_days: 30,  max_firms: 1, position: 1 },
-  { name: "ربع سنوي", price_cents: 27_000, duration_days: 90,  max_firms: 2, position: 2 },
-  { name: "سنوي",   price_cents: 100_000, duration_days: 365, max_firms: 3, position: 3 }
-].each do |attrs|
-  SubscriptionPlan.find_or_create_by!(name: attrs[:name]) { |p| p.assign_attributes(attrs) }
-end
-
-# Feature flags the apps read. Created off; only the description is set here, so a flag switched
-# on from the dashboard stays on when the seeds run again.
-FeatureFlag.find_or_create_by!(key: "plans") do |flag|
-  flag.description = "إظهار الباقات والاشتراك في التطبيق"
-end
-
 # The home screen's emergency strip; admins add more from the dashboard.
 [ [ "الإسعاف", "123" ], [ "الشرطة", "122" ], [ "المطافي", "180" ] ].each.with_index(1) do |(name, number), position|
   EmergencyNumber.find_or_create_by!(number:) { |n| n.assign_attributes(name:, position:) }
@@ -94,4 +79,4 @@ if Rails.env.development? || ENV["SEED_DEMO"] == "1"
   load Rails.root.join("db/seeds/demo.rb")
 end
 
-puts "Seeded: #{User.count} users, #{Category.count} categories, #{ListingCategory.count} listing categories, #{Article.count} articles, #{SubscriptionPlan.count} plans, #{FeatureFlag.count} feature flags, #{Topic.count} topics, #{Firm.count} firms, #{Subscription.count} subscriptions"
+puts "Seeded: #{User.count} users, #{Category.count} categories, #{ListingCategory.count} listing categories, #{Article.count} articles, #{FeatureFlag.count} feature flags, #{Topic.count} topics, #{Firm.count} firms"

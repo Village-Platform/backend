@@ -14,8 +14,8 @@ module Admin
     # Super admins land on the edit form where one exists; admins cannot edit, so they get the page.
     def record_path(record)
       case record
-      when Firm, User, Subscription then polymorphic_path([ :admin, record ])
-      when Article, Category, SubscriptionPlan
+      when Firm, User then polymorphic_path([ :admin, record ])
+      when Article, Category
         current_admin.super_admin? ? edit_polymorphic_path([ :admin, record ]) : polymorphic_path([ :admin, record ])
       end
     end

@@ -17,9 +17,6 @@ module Observability
 
     class << self
       def register(meter)
-        gauge(meter, "aghour.subscriptions.pending", "{subscription}", "Subscriptions waiting for review") { business[:pending] }
-        gauge(meter, "aghour.subscriptions.pending.oldest_age", "s", "Age of the oldest pending subscription (0 when none)") { business[:oldest_pending_age] }
-        gauge(meter, "aghour.subscriptions.current", "{subscription}", "Subscriptions in their paid period") { business[:current] }
         gauge(meter, "aghour.firms.visible", "{firm}", "Firms listed to the public (Firm.visible)") { business[:visible_firms] }
 
         gauge(meter, "aghour.puma.threads.max", "{thread}", "Puma max threads") { puma[:max_threads] }
@@ -60,7 +57,7 @@ module Observability
         end
       end
 
-      # Untraced: otherwise every export (30s) would add four root spans of COUNT queries to Tempo.
+      # Untraced: otherwise every export (30s) would add a root span of COUNT queries to Tempo.
       def read_business
         OpenTelemetry::Common::Utilities.untraced { read_business_untraced }
       end
@@ -70,13 +67,7 @@ module Observability
           ActiveRecord::Base.connection_pool.with_connection do |connection|
             ActiveRecord::Base.transaction do
               connection.execute("SET LOCAL statement_timeout = '2s'")
-              oldest = Subscription.pending.minimum(:created_at)
-              {
-                pending: Subscription.pending.count,
-                oldest_pending_age: oldest ? (Time.current - oldest).to_f : 0,
-                current: Subscription.current.count,
-                visible_firms: Firm.visible.count
-              }
+              { visible_firms: Firm.visible.count }
             end
           end
         end

@@ -6,8 +6,8 @@ RSpec.describe PushNotificationJob do
   let(:user) { create(:user) }
   let(:device) { create(:device, user:, token: "t") }
   let(:notification) do
-    user.notifications.create!(kind: :subscription_rejected, title: "T", body: "B",
-                               data: { "subscription_id" => 5, "screen" => "subscription", "id" => "5" })
+    user.notifications.create!(kind: :firm_rejected, title: "T", body: "B",
+                               data: { "firm_id" => 5, "screen" => "firm", "id" => "5" })
   end
   let(:fcm) { Fcm.client }
 
@@ -17,8 +17,8 @@ RSpec.describe PushNotificationJob do
     message = fcm.deliveries.sole
     expect(message[:token]).to eq("t")
     expect(message[:notification]).to eq(title: "T", body: "B")
-    expect(message[:data]).to include("screen" => "subscription", "id" => "5", "notification_id" => notification.id.to_s,
-                                      "kind" => "subscription_rejected")
+    expect(message[:data]).to include("screen" => "firm", "id" => "5", "notification_id" => notification.id.to_s,
+                                      "kind" => "firm_rejected")
   end
 
   it "does not push to a detached device" do
