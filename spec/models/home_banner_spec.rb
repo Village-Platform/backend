@@ -92,6 +92,43 @@ RSpec.describe HomeBanner do
     end
   end
 
+  describe "video" do
+    def attach_video(record, io: file_fixture("banner.mp4").open, filename: "banner.mp4", content_type: "video/mp4")
+      record.video.attach(io:, filename:, content_type:)
+    end
+
+    it "is optional: the image alone is a complete banner" do
+      expect(build(:home_banner)).to be_valid
+    end
+
+    it "accepts an MP4 next to the image, which stays required as its poster" do
+      banner = build(:home_banner)
+      attach_video(banner)
+      expect(banner).to be_valid
+
+      without_image = described_class.new(title: "فيديو بس")
+      attach_video(without_image)
+      expect(without_image).not_to be_valid
+      expect(without_image.errors.attribute_names).to include(:image)
+    end
+
+    it "rejects anything that is not an MP4" do
+      banner = build(:home_banner)
+      attach_video(banner, io: file_fixture("receipt.png").open, filename: "fake.mp4", content_type: "image/png")
+
+      expect(banner).not_to be_valid
+      expect(banner.errors[:video]).to include(I18n.t("errors.api.invalid_video_type"))
+    end
+
+    it "rejects a video over the size cap" do
+      banner = build(:home_banner)
+      attach_video(banner, io: StringIO.new("x" * (HomeBanner::VIDEO_MAX_SIZE + 1)), filename: "big.mp4")
+
+      expect(banner).not_to be_valid
+      expect(banner.errors[:video]).to include(I18n.t("errors.api.file_too_large", size: "10MB"))
+    end
+  end
+
   it "treats a blank destination as none" do
     expect(build(:home_banner, destination: "  ").tap(&:validate).destination).to be_nil
   end

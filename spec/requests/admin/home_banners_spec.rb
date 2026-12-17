@@ -72,6 +72,32 @@ RSpec.describe "Admin home banners", type: :request do
     expect(banner.image.blob.id).to eq(old_blob_id)
   end
 
+  it "adds a video to a banner, shows it, and removes it again" do
+    banner = create(:home_banner)
+
+    patch "/admin/home_banners/#{banner.id}", params: { home_banner: { video: fixture_file_upload("banner.mp4", "video/mp4") } }
+    expect(response).to redirect_to("/admin/home_banners")
+    expect(banner.reload.video).to be_attached
+
+    get "/admin/home_banners/#{banner.id}/edit"
+    expect(response.body).to include("<video")
+
+    patch "/admin/home_banners/#{banner.id}", params: { home_banner: { remove_video: "1" } }
+    expect(response).to redirect_to("/admin/home_banners")
+    expect(banner.reload.video).not_to be_attached
+    expect(banner.image).to be_attached
+  end
+
+  it "refuses a video that is not an MP4" do
+    banner = create(:home_banner)
+
+    patch "/admin/home_banners/#{banner.id}", params: { home_banner: { video: fixture_file_upload("receipt.png", "image/png") } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include(I18n.t("errors.api.invalid_video_type"))
+    expect(banner.reload.video).not_to be_attached
+  end
+
   it "deletes a banner" do
     banner = create(:home_banner)
 

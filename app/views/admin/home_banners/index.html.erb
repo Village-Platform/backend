@@ -18,6 +18,7 @@
             <td>
               <span class="cell-main"><%= banner.title %></span>
               <% if banner.description.present? %><span class="cell-sub"><%= truncate(banner.description, length: 70) %></span><% end %>
+              <% if banner.video.attached? %><span class="cell-sub">فيديو</span><% end %>
             </td>
             <td><%= yes_no_badge(banner.active) %></td>
             <td class="actions">
