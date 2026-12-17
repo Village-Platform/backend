@@ -54,7 +54,8 @@ class Notification < ApplicationRecord
     listing_approved: 11,
     listing_rejected: 12,
     listing_expiring: 13,
-    listing_expired: 14
+    listing_expired: 14,
+    food_order_status: 15
   }, validate: true
 
   belongs_to :user, optional: true

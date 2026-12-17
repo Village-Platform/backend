@@ -204,7 +204,7 @@ These are easy to break from a single file and are covered by request specs:
   never relays a menu, cart or order. It only signs a 15-minute ES256 token for signed-in users
   (`POST /api/v1/dorfsys/token`, `DorfsysToken`), which DorfSys verifies with our public key, and sends
   `dorfsys_api_url` in `app_config`. The token carries the user's id, name and phone: never add more
-  without changing the contract with DorfSys. The tab is behind the `food_ordering` flag.
+  without changing the contract with DorfSys. The tab is behind the `food_ordering` flag. DorfSys posts each status change of an order back to `POST /api/v1/dorfsys/events` (no API token: `DorfsysWebhook` checks the HMAC signature with `DORFSYS_WEBHOOK_SECRET`), and `FoodOrders::StatusEvent` turns it into a `food_order_status` notification deduped by the event id; `preparing`/`ready` use `Notifier.notify(push: false)`.
 - **All Google calls go through `Fcm.client`** (`Fcm::Client`, a thin layer over the `fcm` gem that
   turns its status hashes into `Fcm::*` errors): `send_to_token(s)`, `send_to_topic(s)`,
   `send_to_condition`, and topic membership through the gem's `batch_topic_subscription`.

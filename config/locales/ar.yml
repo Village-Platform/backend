@@ -64,6 +64,39 @@ ar:
     listing_expired:
       title: "إعلانك خلص"
       body: "إعلانك «%{name}» خلص. جدّده لو لسه عايز تبيع."
+    # Status updates of a DorfSys food order (FoodOrders::StatusEvent); the text is per status.
+    food_order_status:
+      title: "%{title}"
+      body: "%{body}"
+  food_orders:
+    statuses:
+      received:
+        title: "طلبك اتقبل"
+        body: "«%{restaurant}» قبل طلبك وبيبدأ يجهّزه."
+      preparing:
+        title: "طلبك بيتجهّز"
+        body: "«%{restaurant}» بيجهّز طلبك دلوقتي."
+      ready:
+        title: "طلبك جاهز"
+        body: "طلبك من «%{restaurant}» جاهز وهيخرج قريب."
+      out_for_delivery:
+        title: "طلبك في الطريق"
+        body: "طلبك من «%{restaurant}» خرج مع الطيار وجايلك."
+      delivered:
+        title: "طلبك وصل"
+        body: "طلبك من «%{restaurant}» وصل. بالهنا والشفا!"
+      rejected:
+        title: "طلبك اترفض"
+        body: "«%{restaurant}» مقدرش ياخد طلبك المرة دي."
+      expired:
+        title: "طلبك اتلغى"
+        body: "«%{restaurant}» مردّش على طلبك في الوقت، فاتلغى."
+      customer_cancelled:
+        title: "طلبك اتلغى"
+        body: "لغيت طلبك من «%{restaurant}»."
+      staff_cancelled:
+        title: "طلبك اتلغى"
+        body: "«%{restaurant}» لغى طلبك."
   activerecord:
     errors:
       models:
@@ -192,6 +225,7 @@ ar:
         listing_rejected: "رفض إعلان"
         listing_expiring: "تنبيه قرب انتهاء إعلان"
         listing_expired: "انتهاء إعلان"
+        food_order_status: "حالة طلب أكل"
     notification_campaign:
       status:
         scheduled: "مجدولة"

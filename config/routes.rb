@@ -117,6 +117,7 @@ Rails.application.routes.draw do
       post "auth/login",    to: "auth#login"
       post "auth/guest",    to: "auth#guest"
       post "dorfsys/token", to: "dorfsys_tokens#create"
+      post "dorfsys/events", to: "dorfsys_events#create"
 
       get "home", to: "home#show"
 
