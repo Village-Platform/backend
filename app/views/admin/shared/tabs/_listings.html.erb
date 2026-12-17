@@ -1,0 +1,25 @@
+<%# Marketplace listings inside a show-page tab. Locals: listings, pagy, tab. %>
+<% if listings.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:listings, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="w-8"><%= bulk_check_all(form_id) %></th><th>الإعلان</th><th>القسم</th><th>السعر</th><th>الحالة</th><th>تاريخ الإضافة</th></tr></thead>
+      <tbody>
+        <% listings.each do |listing| %>
+          <tr class="<%= "opacity-75 bg-bad/5" if listing.deleted? %>">
+            <td><%= bulk_check(listing, form_id, label: listing.display_title) %></td>
+            <td><%= link_to listing.display_title, admin_listing_path(listing), class: "cell-main" %></td>
+            <td><%= listing.category.name %></td>
+            <td class="tabular-nums"><%= listing_price(listing) %></td>
+            <td><%= listing.deleted? ? badge("محذوف", "red") : enum_badge(Listing, :status, listing.status) %></td>
+            <td class="tabular-nums"><%= fmt_date(listing.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد إعلانات في السوق") %>
+<% end %>

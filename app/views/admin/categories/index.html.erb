@@ -6,7 +6,7 @@
 
 <div class="flex flex-wrap gap-2 items-center justify-between mb-4">
   <%= form_with url: admin_categories_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
-    <%= f.search_field :q, value: params[:q], placeholder: "ابحث في التصنيفات...", class: "w-56 input", "aria-label": "بحث" %>
+    <%= f.search_field :q, value: params[:q], placeholder: "بحث", class: "w-56 input", "aria-label": "بحث" %>
     <%= f.select :active, [["الكل", ""], ["المفعّلة", "true"], ["المعطلة", "false"]], { selected: params[:active] }, { class: "w-36 select", "aria-label": "الحالة" } %>
     <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "تصفية" do %><%= icon(:search, size: 16) %><% end %>
     <% if params[:q].present? || params[:active].present? %>
@@ -20,11 +20,15 @@
   <%= filter_text f, :description_cont, "الوصف" %>
 <% end %>
 
+<% if @categories.any? %>
+  <%= model_bulk_bar(:categories, "categories-bulk") %>
+<% end %>
+
 <div class="tbl">
   <% if @categories.any? %>
     <table>
       <thead>
-        <tr>
+        <tr><th class="w-8"><%= bulk_check_all("categories-bulk") %></th>
           <%= sortable_th "الترتيب", :position %>
           <th>الأيقونة</th>
           <%= sortable_th "التصنيف", :name %>
@@ -36,6 +40,7 @@
       <tbody>
         <% @categories.each do |category| %>
           <tr>
+            <td><%= bulk_check(category, "categories-bulk", label: category.name) %></td>
             <td><%= category.position %></td>
             <td>
               <% if category.icon_image.attached? %>
@@ -73,6 +78,6 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد تصنيفات بعد.") %>
+    <%= empty_state("لا توجد تصنيفات بعد") %>
   <% end %>
 </div>

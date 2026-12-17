@@ -120,8 +120,9 @@ RSpec.describe "Admin bulk actions and row menus", type: :request do
       expect(response.body).to include("/admin/firms/bulk_approve")
       expect(response.body).not_to include("bulk_destroy")
 
+      # Rows are selectable everywhere; a reviewer's users bar just has no delete in it.
       get "/admin/users"
-      expect(response.body).not_to include('name="ids[]"')
+      expect(response.body).not_to include("/admin/users/bulk_destroy")
     end
   end
 end

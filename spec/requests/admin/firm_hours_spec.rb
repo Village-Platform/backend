@@ -31,7 +31,7 @@ RSpec.describe "Admin firm hours", type: :request do
     expect(response.body).to include(%(name="firm[week][2][opens_at_1]"), %(value="10:00"), %(value="22:00"))
 
     get "/admin/firms/#{firm.id}"
-    expect(response.body).to include("الاثنين:", "10:00–22:00", "النص القديم: حسب الموسم")
+    expect(response.body).to include("<dt>الاثنين</dt>", "10:00–22:00", "النص القديم: حسب الموسم")
   end
 
   it "keeps the old hours and shows the error on a half-filled range" do

@@ -1,0 +1,26 @@
+<%# Comments inside a show-page tab. Locals: comments, pagy, tab; side: :user or :target. %>
+<% if comments.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:comments, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="w-8"><%= bulk_check_all(form_id) %></th><th><%= side == :user ? "الكاتب" : "على" %></th><th>التعليق</th><th>التاريخ</th></tr></thead>
+      <tbody>
+        <% comments.each do |comment| %>
+          <tr class="<%= "opacity-75 bg-bad/5" if comment.deleted? %>">
+            <td><%= bulk_check(comment, form_id, label: comment.body.truncate(30)) %></td>
+            <td><%= side == :user ? record_link(comment.user) : record_link(comment.commentable) %></td>
+            <td class="whitespace-normal min-w-64">
+              <%= comment.body.truncate(160) %>
+              <% if comment.deleted? %><span class="cell-sub text-bad">محذوف</span><% end %>
+            </td>
+            <td class="tabular-nums"><%= fmt_time(comment.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد تعليقات") %>
+<% end %>

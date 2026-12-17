@@ -1,0 +1,43 @@
+<%# Firms inside a show-page tab. Locals: firms, pagy, tab, visible_ids; optional owner/category columns,
+    `bar_extra` (controls this page adds to the firms bulk bar) and `extra_column` ([header, ->(firm) { cell }]).
+    The bar is the same one the firms index shows (model_bulk_bar). %>
+<% bulk_form = "tab-#{tab}-bulk" %>
+<% show_owner = local_assigns.fetch(:show_owner, true) %>
+<% show_category = local_assigns.fetch(:show_category, true) %>
+<% extra = local_assigns[:extra_column] %>
+<% if firms.any? %>
+  <%= model_bulk_bar(:firms, bulk_form, extra: local_assigns[:bar_extra]) %>
+  <div class="tbl">
+    <table>
+      <thead>
+        <tr>
+          <th class="w-8"><%= bulk_check_all(bulk_form) %></th>
+          <th>النشاط</th>
+          <% if show_category %><th>التصنيف</th><% end %>
+          <% if show_owner %><th>المالك</th><% end %>
+          <th>الحالة</th>
+          <th>ظاهر</th>
+          <th>تاريخ الإضافة</th>
+          <% if extra %><th><%= extra.first %></th><% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% firms.each do |firm| %>
+          <tr class="<%= "opacity-75 bg-bad/5" if firm.deleted? %>">
+            <td><%= firm.deleted? ? tag.span("—", class: "text-muted", title: "محذوف: استعده من قائمة الأنشطة أولاً") : bulk_check(firm, bulk_form, label: firm.name) %></td>
+            <td><%= link_to firm.name, admin_firm_path(firm), class: "cell-main" %></td>
+            <% if show_category %><td><%= firm.category.name %></td><% end %>
+            <% if show_owner %><td><%= link_to firm.owner.name, admin_user_path(firm.owner) %></td><% end %>
+            <td><%= firm.deleted? ? badge("محذوف", "red") : enum_badge(Firm, :status, firm.status) %></td>
+            <td><% visible = !firm.deleted? && visible_ids.include?(firm.id) %><%= check_mark(visible, label: visible ? "ظاهر" : "غير ظاهر") %></td>
+            <td class="tabular-nums"><%= fmt_date(firm.created_at) %></td>
+            <% if extra %><td><%= extra.last.call(firm) %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد أنشطة") %>
+<% end %>

@@ -35,6 +35,10 @@ module Admin
       destroy_and_redirect(@home_banner, admin_home_banners_path)
     end
 
+    def bulk_destroy
+      bulk_destroy_in(HomeBanner.all, fallback: admin_home_banners_path)
+    end
+
     private
 
     def set_home_banner

@@ -9,13 +9,18 @@
   <% end %>
 <% end %>
 
+<% if @users.any? %>
+  <%= model_bulk_bar(:users, "owner-roles-users-bulk") %>
+<% end %>
+
 <div class="tbl">
   <% if @users.any? %>
     <table>
-      <thead><tr><th>المستخدم</th><th>النشاط</th></tr></thead>
+      <thead><tr><th class="w-8"><%= bulk_check_all("owner-roles-users-bulk") %></th><th>المستخدم</th><th>النشاط</th></tr></thead>
       <tbody>
         <% @users.each do |user| %>
           <tr>
+            <td><%= bulk_check(user, "owner-roles-users-bulk", label: user.name) unless user == current_admin %></td>
             <td class="cell-main"><%= link_to user.name, admin_user_path(user) %></td>
             <td><%= link_to user.firms.first.name, admin_firm_path(user.firms.first) %></td>
           </tr>
@@ -23,6 +28,6 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("مفيش مستخدمين محتاجين ترقية.") %>
+    <%= empty_state("مفيش مستخدمين محتاجين ترقية") %>
   <% end %>
 </div>

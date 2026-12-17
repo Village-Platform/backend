@@ -53,7 +53,7 @@ RSpec.describe "Admin firm phone normalization", type: :request do
       get "/admin/firm_phones"
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("صيدلية النور")
-      expect(response.body).not_to include(%(action="/admin/firm_phones"))
+      expect(Nokogiri::HTML(response.body).css("form.button_to[action='/admin/firm_phones']")).to be_empty
 
       post "/admin/firm_phones"
 

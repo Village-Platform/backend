@@ -34,41 +34,11 @@
   </section>
 <% end %>
 
-<% if @reports.any? %>
-  <section class="card mb-4">
-    <div class="card-header"><h2>البلاغات (<%= @reports.size %>)</h2></div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>السبب</th><th>ملاحظة</th><th>المُبلِّغ</th><th>التاريخ</th></tr></thead>
-        <tbody>
-          <% @reports.each do |report| %>
-            <tr>
-              <td><%= enum_label(ListingReport, :reason, report.reason) %></td>
-              <td><%= report.note.presence || "—" %></td>
-              <td><%= report.reporter.name %></td>
-              <td><%= fmt_time(report.created_at) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  </section>
-<% end %>
-
+<%= record_tabs do |t| %>
+  <% t.tab :details, "التفاصيل" do %>
 <section class="card">
   <dl class="details">
     <dt>رقم الإعلان</dt><dd class="ltr">#<%= @listing.id %></dd>
-    <dt>الصور</dt>
-    <dd>
-      <div class="flex flex-wrap gap-2">
-        <% @listing.images.each do |image| %>
-          <%= link_to rails_storage_proxy_path(image.file), target: "_blank", rel: "noopener" do %>
-            <%= image_tag rails_storage_proxy_path(image.file), alt: "", loading: "lazy",
-                          class: "w-24 h-24 object-cover rounded-lg border border-line" %>
-          <% end %>
-        <% end %>
-      </div>
-    </dd>
     <dt>السعر</dt><dd><%= listing_price(@listing) %></dd>
     <dt>الحالة</dt><dd><%= enum_label(Listing, :condition, @listing.condition) %></dd>
     <dt>المكان التقريبي</dt><dd><%= @listing.location_note.presence || "—" %></dd>
@@ -94,3 +64,34 @@
     <dt>آخر تعديل</dt><dd><%= fmt_time(@listing.updated_at) %></dd>
   </dl>
 </section>
+  <% end %>
+
+  <% t.record :owner, "البائع", @listing.owner %>
+  <% t.record :category, "القسم", @listing.category %>
+  <% t.record :reviewer, "المراجِع", @listing.reviewed_by, empty: "لم يراجعه أحد بعد" %>
+
+  <% t.tab :images, "الصور", count: @listing.images.size do %>
+    <section class="card">
+      <% if @listing.images.any? %>
+        <div class="flex flex-wrap gap-2">
+          <% @listing.images.each do |image| %>
+            <%= link_to rails_storage_proxy_path(image.file), target: "_blank", rel: "noopener" do %>
+              <%= image_tag rails_storage_proxy_path(image.file), alt: "", loading: "lazy",
+                            class: "w-32 h-32 object-cover rounded-lg border border-line" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <%= empty_state("لا توجد صور") %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% t.tab :reports, "البلاغات", count: @reports_pagy.count, waiting: true do %>
+    <%= render "admin/shared/tabs/reports", reports: @reports, pagy: @reports_pagy, tab: :reports, side: :user %>
+  <% end %>
+
+  <% t.tab :favorites, "المفضلة", count: @favorites_pagy.count do %>
+    <%= render "admin/shared/tabs/favorites", favorites: @favorites, pagy: @favorites_pagy, tab: :favorites, side: :user %>
+  <% end %>
+<% end %>

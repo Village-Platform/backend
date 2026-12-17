@@ -6,7 +6,7 @@
         <%= icon(:restore, size: 16) %> استعادة المقال
       <% end %>
       <%= button_to destroy_fully_admin_article_path(@article), method: :delete, class: "btn btn-danger",
-            form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمقال؟ لا يمكن التراجع عن هذا الإجراء!" } } do %>
+            form: { data: { confirm: "حذف المقال نهائيًا؟", confirm_detail: "لا يمكن التراجع عن هذا الإجراء" } } do %>
         <%= icon(:trash, size: 16) %> حذف نهائي
       <% end %>
     <% end %>
@@ -20,7 +20,7 @@
             form: { data: { confirm: "نقل هذا المقال إلى سلة المحذوفات؟" } } do %><%= icon(:trash, size: 16) %> حذف<% end %>
     <% end %>
   <% end %>
-  <%= link_to admin_articles_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> العودة للقائمة<% end %>
+  <%= link_to admin_articles_path, class: "btn btn-ghost" do %><%= icon(:arrow_back, size: 16) %> العودة للقائمة<% end %>
 <% end %>
 
 <% if @article.pending? && !@article.deleted? %>
@@ -37,34 +37,16 @@
   </section>
 <% end %>
 
-<% if (campaign = @article.push_campaign) %>
-  <div class="card mb-4 flex items-center gap-3">
-    <span class="text-xs">إشعار المقال:</span>
-    <%= enum_badge(NotificationCampaign, :status, campaign.status) %>
-    <%= link_to "عرض الحملة", admin_notification_campaign_path(campaign), class: "btn btn-ghost btn-sm" %>
+<% if @article.deleted? %>
+  <div class="deleted-note" role="status">
+    <%= badge("مقال محذوف", "red") %>
+    <span>حُذف في <span class="tabular-nums"><%= fmt_time(@article.deleted_at) %></span> (منذ <%= time_ago_in_words(@article.deleted_at) %>)</span>
   </div>
 <% end %>
 
-<% if @article.deleted? && current_admin.super_admin? %>
-  <div class="card mb-4 border-r-4 border-bad bg-bad/10 p-4 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <span class="badge badge-red text-xs">مقال محذوف</span>
-      <span class="text-xs">تم حذف هذا المقال بتاريخ <%= fmt_time(@article.deleted_at) %> (<%= time_ago_in_words(@article.deleted_at) %>).</span>
-    </div>
-    <div class="flex items-center gap-2">
-      <%= button_to restore_admin_article_path(@article), method: :patch, class: "btn btn-sm" do %>
-        <%= icon(:restore, size: 14) %> استعادة
-      <% end %>
-      <%= button_to destroy_fully_admin_article_path(@article), method: :delete, class: "btn btn-sm btn-danger",
-            form: { data: { confirm: "هل أنت متأكد من الحذف النهائي؟" } } do %>
-        <%= icon(:trash, size: 14) %> حذف نهائي
-      <% end %>
-    </div>
-  </div>
-<% end %>
-
-<section class="card mb-4">
-  <div class="card-header"><h2>تفاصيل المقال</h2></div>
+<%= record_tabs do |t| %>
+  <% t.tab :details, "التفاصيل" do %>
+<section class="card">
   <dl class="details">
     <dt>النوع</dt><dd><%= enum_badge(Article, :kind, @article.kind) %></dd>
     <dt>حالة النشر</dt>
@@ -85,6 +67,7 @@
       <dt>سبب الرفض</dt><dd class="text-bad"><%= @article.rejection_reason %></dd>
     <% end %>
     <dt>الكاتب</dt><dd><%= link_to(@article.author.name, admin_user_path(@article.author)) %></dd>
+    <dt>إشعار عند النشر</dt><dd><%= @article.notify_topic ? link_to(@article.notify_topic.name, admin_topic_path(@article.notify_topic)) : "—" %></dd>
     <dt>تاريخ الإنشاء</dt><dd><%= fmt_time(@article.created_at) %></dd>
     <% if @article.deleted? %>
       <dt>تاريخ الحذف</dt><dd class="text-bad"><%= fmt_time(@article.deleted_at) %> (<%= time_ago_in_words(@article.deleted_at) %>)</dd>
@@ -92,12 +75,52 @@
   </dl>
 </section>
 
-<section class="card">
-  <div class="card-header"><h2>المحتوى</h2></div>
-  <div class="prose max-w-none text-sm leading-relaxed p-2 whitespace-pre-wrap">
-    <%= @article.body %>
-  </div>
-  <% if @article.attachments.attached? %>
-    <div class="p-2"><%= render "admin/shared/attachments", record: @article %></div>
   <% end %>
-</section>
+
+  <% t.record :author, "الكاتب", @article.author %>
+  <% t.record :reviewer, "المراجِع", @article.reviewed_by, empty: "لم يراجعه أحد بعد" %>
+  <% t.record :notify_topic, "موضوع الإشعار", @article.notify_topic, empty: "لا يُرسل إشعار عند النشر" %>
+
+  <% t.tab :content, "المحتوى" do %>
+    <section class="card">
+      <div class="text-sm leading-7 whitespace-pre-wrap"><%= @article.body %></div>
+    </section>
+  <% end %>
+
+  <% t.tab :images, "الصور", count: @article.attachments.size do %>
+    <section class="card">
+      <% if @article.attachments.attached? %>
+        <%= render "admin/shared/attachments", record: @article %>
+      <% else %>
+        <%= empty_state("لا توجد صور") %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% t.tab :comments, "التعليقات", count: @comments_pagy.count do %>
+    <%= render "admin/shared/tabs/comments", comments: @comments, pagy: @comments_pagy, tab: :comments, side: :user %>
+  <% end %>
+
+  <% t.tab :reactions, "التفاعلات", count: @reactions_pagy.count do %>
+    <%= render "admin/shared/tabs/reactions", reactions: @reactions, pagy: @reactions_pagy, tab: :reactions, side: :user %>
+  <% end %>
+
+  <% t.tab :favorites, "المفضلة", count: @favorites_pagy.count do %>
+    <%= render "admin/shared/tabs/favorites", favorites: @favorites, pagy: @favorites_pagy, tab: :favorites, side: :user %>
+  <% end %>
+
+  <% t.tab :campaign, "حملة الإشعار", count: (@article.push_campaign ? 1 : 0) do %>
+    <% if (campaign = @article.push_campaign) %>
+      <section class="card">
+        <dl class="details">
+          <dt>العنوان</dt><dd><%= link_to campaign.title, admin_notification_campaign_path(campaign), class: "cell-main" %></dd>
+          <dt>الحالة</dt><dd><%= enum_badge(NotificationCampaign, :status, campaign.status) %></dd>
+          <dt>وقت الإرسال</dt><dd class="tabular-nums"><%= fmt_time(campaign.scheduled_at) %></dd>
+          <dt>المستلمون</dt><dd class="tabular-nums"><%= campaign.recipients_count || "—" %></dd>
+        </dl>
+      </section>
+    <% else %>
+      <%= empty_state("لم يُرسل إشعار لهذا المقال") %>
+    <% end %>
+  <% end %>
+<% end %>

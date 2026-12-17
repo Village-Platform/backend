@@ -9,9 +9,12 @@ module Admin
     end
 
     def show
-      @members, @meta = paginate(User.where(id: @topic.topic_subscriptions.select(:user_id)).order(:name))
+      @members_pagy, @members = tab_pagy(User.where(id: @topic.topic_subscriptions.select(:user_id)).order(:name), :members)
       @device_counts = Device.where(user_id: @members.map(&:id)).group(:user_id).count
-      @guest_devices = @topic.topic_subscriptions.where.not(device_id: nil).count
+      @guests_pagy, @guest_devices = tab_pagy(Device.where(id: @topic.topic_subscriptions.select(:device_id))
+                                                    .order(last_seen_at: :desc, id: :desc), :guests)
+      @campaigns_pagy, @campaigns = tab_pagy(NotificationCampaign.where(id: @topic.campaign_topics.select(:notification_campaign_id))
+                                                                 .order(scheduled_at: :desc, id: :desc), :campaigns)
       return if params[:q].blank?
 
       @candidates = User.not_deleted.where.not(id: @topic.topic_subscriptions.select(:user_id).where.not(user_id: nil))
@@ -45,6 +48,11 @@ module Admin
     # that no longer exists here.
     def destroy
       destroy_and_redirect(@topic, admin_topics_path)
+    end
+
+    # The system topic is never in scope, as its row has no delete either.
+    def bulk_destroy
+      bulk_destroy_in(Topic.where(system: false), fallback: admin_topics_path)
     end
 
     private

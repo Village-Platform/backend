@@ -94,6 +94,17 @@ module Admin
       Pagy::I18n.locale = nil
     end
 
+    # One association list on a tabbed show page (Admin::TabsHelper). Its own page keys keep
+    # paging one tab from moving the others, and the links carry ?tab= so they come back to it.
+    # Returns [pagy, records].
+    def tab_pagy(scope, tab)
+      query = pagination_request
+      query = query.merge(params: query[:params].merge(Admin::TabsHelper::TAB_PARAM => tab.to_s))
+      pagy(:offset, scope, request: query, limit: Pagination::DEFAULT_PER_PAGE,
+                           client_limit: Pagination::MAX_PER_PAGE,
+                           limit_key: "#{tab}_per_page", page_key: "#{tab}_page")
+    end
+
     # Escaped ILIKE pattern for simple search boxes.
     def like(term)
       "%#{ActiveRecord::Base.sanitize_sql_like(term.to_s.strip)}%"

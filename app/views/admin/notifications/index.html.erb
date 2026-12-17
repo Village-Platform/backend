@@ -20,7 +20,7 @@
 
   <%= form_with url: admin_notifications_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
     <%= f.hidden_field :kind, value: params[:kind] if params[:kind].present? %>
-    <%= f.search_field :q, value: params[:q], placeholder: "ابحث في العنوان، المحتوى، أو اسم المستخدم...", class: "w-72 input", "aria-label": "بحث" %>
+    <%= f.search_field :q, value: params[:q], placeholder: "العنوان أو النص أو المستخدم", class: "w-72 input", "aria-label": "بحث" %>
     <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "تصفية" do %><%= icon(:search, size: 16) %><% end %>
   <% end %>
 </div>
@@ -31,11 +31,8 @@
   <%= filter_range f, :created_at, "التاريخ", as: :date %>
 <% end %>
 
-<% if @notifications.any? && current_admin.super_admin? %>
-  <%= bulk_bar("notifications-bulk") do %>
-    <%= bulk_button "حذف المحدد", bulk_destroy_admin_notifications_path, :trash, method: :delete, danger: true,
-          confirm: "حذف الإشعارات المحددة؟" %>
-  <% end %>
+<% if @notifications.any? %>
+  <%= model_bulk_bar(:notifications, "notifications-bulk", deleted: params[:deleted] == "only") %>
 <% end %>
 
 <div class="tbl">
@@ -43,9 +40,7 @@
     <table>
       <thead>
         <tr>
-          <% if current_admin.super_admin? %>
-            <th><%= bulk_check_all("notifications-bulk") %></th>
-          <% end %>
+          <th><%= bulk_check_all("notifications-bulk") %></th>
           <%= sortable_th "#", :id %>
           <%= sortable_th "المستلم", :user_name %>
           <%= sortable_th "النوع", :kind %>
@@ -58,9 +53,7 @@
       <tbody>
         <% @notifications.each do |n| %>
           <tr>
-            <% if current_admin.super_admin? %>
-              <td><%= bulk_check(n, "notifications-bulk", label: n.title) %></td>
-            <% end %>
+            <td><%= bulk_check(n, "notifications-bulk", label: n.title) %></td>
             <td><%= n.id %></td>
             <% if n.user %>
               <td><%= link_to n.user.name, admin_user_path(n.user), class: "cell-main" %><span class="cell-sub ltr"><%= n.user.phone %></span></td>
@@ -94,7 +87,7 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد إشعارات.") %>
+    <%= empty_state("لا توجد إشعارات") %>
   <% end %>
 </div>
 <%= render "admin/shared/pagination", pagy: @pagy %>

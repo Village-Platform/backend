@@ -35,6 +35,10 @@ module Admin
       destroy_and_redirect(@firm_advertisement, admin_firm_advertisements_path)
     end
 
+    def bulk_destroy
+      bulk_destroy_in(FirmAdvertisement.all, fallback: admin_firm_advertisements_path)
+    end
+
     private
 
     def load_firms

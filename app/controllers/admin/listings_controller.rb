@@ -1,7 +1,7 @@
 module Admin
   class ListingsController < BaseController
     before_action :set_listing, only: %i[show destroy approve reject]
-    allow_reviewers :index, :show, :destroy, :approve, :reject
+    allow_reviewers :index, :show, :destroy, :approve, :reject, :bulk_approve, :bulk_destroy
 
     def index
       scope = Listing.includes(:category, :owner, images: { file_attachment: :blob }).order(created_at: :desc, id: :desc)
@@ -14,7 +14,8 @@ module Admin
     end
 
     def show
-      @reports = @listing.reports.includes(:reporter).order(:created_at)
+      @reports_pagy, @reports = tab_pagy(@listing.reports.includes(:reporter).order(created_at: :desc), :reports)
+      @favorites_pagy, @favorites = tab_pagy(@listing.favorites.includes(:user).order(created_at: :desc), :favorites)
     end
 
     def destroy
@@ -37,6 +38,23 @@ module Admin
       redirect_to admin_listing_path(@listing), notice: "تم رفض الإعلان وإشعار صاحبه."
     rescue Submissions::ReviewError
       redirect_to admin_listing_path(@listing), alert: "لا يمكن رفض الإعلان في حالته الحالية."
+    end
+
+    # The same review service as the row's "نشر" button; a listing not waiting is skipped.
+    def bulk_approve
+      bulk_apply(Listing.all, label: "نشر", fallback: admin_listings_path) do |listing|
+        Listings::Review.approve(listing:, reviewer: current_admin)
+        true
+      rescue Submissions::ReviewError
+        false
+      end
+    end
+
+    def bulk_destroy
+      bulk_apply(Listing.all, label: "حذف", fallback: admin_listings_path) do |listing|
+        Listings::Review.remove(listing:, reviewer: current_admin)
+        true
+      end
     end
 
     private

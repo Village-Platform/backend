@@ -33,6 +33,10 @@ module Admin
       destroy_and_redirect(@number, admin_emergency_numbers_path)
     end
 
+    def bulk_destroy
+      bulk_destroy_in(EmergencyNumber.all, fallback: admin_emergency_numbers_path)
+    end
+
     private
 
     def set_number

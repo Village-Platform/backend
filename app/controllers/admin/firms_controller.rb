@@ -29,6 +29,8 @@ module Admin
 
     def show
       @visible = Firm.visible.exists?(@firm.id)
+      @advertisements_pagy, @advertisements = tab_pagy(FirmAdvertisement.where(firm: @firm).order(:position, :id), :advertisements)
+      @favorites_pagy, @favorites = tab_pagy(@firm.favorites.includes(:user).order(created_at: :desc), :favorites)
     end
 
     def new
@@ -114,6 +116,10 @@ module Admin
     # DELETE /admin/firms/bulk_destroy: moves the selected firms to the deleted list.
     def bulk_destroy
       bulk_destroy_in(Firm.all, fallback: admin_firms_path)
+    end
+
+    def bulk_restore
+      bulk_restore_in(Firm.all, fallback: admin_firms_path(deleted: "only"))
     end
 
     private

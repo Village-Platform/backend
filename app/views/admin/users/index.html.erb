@@ -25,7 +25,7 @@
     <%= f.hidden_field :role, value: params[:role] if params[:role].present? %>
     <%= f.hidden_field :deleted, value: params[:deleted] if params[:deleted].present? %>
     <%= search_combobox("users") do |attrs| %>
-      <%= f.search_field :q, value: params[:q], placeholder: "الاسم أو الهاتف أو البريد...", class: "w-64", "aria-label": "بحث", **attrs %>
+      <%= f.search_field :q, value: params[:q], placeholder: "الاسم أو الهاتف أو البريد", class: "w-64", "aria-label": "بحث", **attrs %>
     <% end %>
     <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "تصفية" do %><%= icon(:search, size: 16) %><% end %>
   <% end %>
@@ -39,11 +39,8 @@
   <%= filter_range f, :created_at, "تاريخ التسجيل", as: :date %>
 <% end %>
 
-<% if @users.any? && current_admin.super_admin? && params[:deleted] != "only" %>
-  <%= bulk_bar("users-bulk") do %>
-    <%= bulk_button "حذف المحدد", bulk_destroy_admin_users_path, :trash, method: :delete, danger: true,
-          confirm: "نقل المستخدمين المحددين إلى المحذوفات؟" %>
-  <% end %>
+<% if @users.any? %>
+  <%= model_bulk_bar(:users, "users-bulk", deleted: params[:deleted] == "only") %>
 <% end %>
 
 <div class="tbl">
@@ -51,9 +48,7 @@
     <table>
       <thead>
         <tr>
-          <% if current_admin.super_admin? && params[:deleted] != "only" %>
-            <th><%= bulk_check_all("users-bulk") %></th>
-          <% end %>
+          <th><%= bulk_check_all("users-bulk") %></th>
           <%= sortable_th "الاسم", :name %>
           <%= sortable_th "الهاتف", :phone %>
           <%= sortable_th "البريد", :email %>
@@ -65,9 +60,7 @@
       <tbody>
         <% @users.each do |user| %>
           <tr class="<%= "opacity-75 bg-bad/5" if user.deleted? %>">
-            <% if current_admin.super_admin? && params[:deleted] != "only" %>
-              <td><%= bulk_check(user, "users-bulk", label: user.name) unless user == current_admin %></td>
-            <% end %>
+            <td><%= bulk_check(user, "users-bulk", label: user.name) unless user == current_admin %></td>
             <td>
               <span class="avatar" style="width:30px;height:30px;font-size:.8rem;display:inline-grid;margin-inline-end:8px"><%= initials(user.name) %></span>
               <%= link_to user.name, admin_user_path(user), class: "cell-main" %>
@@ -93,7 +86,7 @@
                   <%= row_button "استعادة", restore_admin_user_path(user), :restore, method: :patch %>
                   <% unless user == current_admin %>
                     <%= row_button "حذف نهائي", destroy_fully_admin_user_path(user), :trash, method: :delete, danger: true,
-                          confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع!" %>
+                          confirm: "حذف المستخدم نهائيًا؟", confirm_detail: "لا يمكن التراجع عن هذا الإجراء" %>
                   <% end %>
                 <% elsif current_admin.super_admin? %>
                   <%= row_link "تعديل", edit_admin_user_path(user), :edit %>

@@ -4,16 +4,21 @@
   <% end %>
 <% end %>
 
+<% if @firm_advertisements.any? %>
+  <%= model_bulk_bar(:firm_advertisements, "firm_advertisements-bulk") %>
+<% end %>
+
 <div class="tbl">
   <% if @firm_advertisements.any? %>
     <table>
       <thead>
-        <tr><th>الترتيب</th><th>المحل</th><th>حالة الإعلان</th><th>حالة المحل</th><th>ظاهر للناس</th><th>إجراءات</th></tr>
+        <tr><th class="w-8"><%= bulk_check_all("firm_advertisements-bulk") %></th><th>الترتيب</th><th>المحل</th><th>حالة الإعلان</th><th>حالة المحل</th><th>ظاهر للناس</th><th>إجراءات</th></tr>
       </thead>
       <tbody>
         <% @firm_advertisements.each do |advertisement| %>
           <% firm = advertisement.firm %>
           <tr>
+            <td><%= bulk_check(advertisement, "firm_advertisements-bulk", label: "إعلان #{advertisement.id}") %></td>
             <td><%= advertisement.position %></td>
             <td>
               <% if firm %>
@@ -45,7 +50,7 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("مفيش إعلانات محلات لسه.") %>
+    <%= empty_state("مفيش إعلانات محلات لسه") %>
   <% end %>
 </div>
 <%= render "admin/shared/pagination", pagy: @pagy %>

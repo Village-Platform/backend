@@ -1,0 +1,24 @@
+<%# Devices inside a show-page tab. Locals: devices, pagy, tab. %>
+<% if devices.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:devices, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="w-8"><%= bulk_check_all(form_id) %></th><th>المنصة</th><th>الإصدار</th><th>اللغة</th><th>آخر ظهور</th></tr></thead>
+      <tbody>
+        <% devices.each do |device| %>
+          <tr>
+            <td><%= bulk_check(device, form_id, label: device.platform) %></td>
+            <td><%= link_to device.platform, admin_device_path(device), class: "cell-main" %></td>
+            <td class="ltr"><%= device.app_version.presence || "—" %></td>
+            <td><%= device.locale.presence || "—" %></td>
+            <td class="tabular-nums"><%= fmt_time(device.last_seen_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد أجهزة") %>
+<% end %>

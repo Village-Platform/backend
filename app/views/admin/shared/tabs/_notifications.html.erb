@@ -1,0 +1,34 @@
+<%# Inbox notifications inside a show-page tab. Locals: notifications, pagy, tab; show_recipient. %>
+<% show_recipient = local_assigns.fetch(:show_recipient, false) %>
+<% if notifications.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:notifications, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead>
+        <tr><th class="w-8"><%= bulk_check_all(form_id) %></th>
+          <th>العنوان</th>
+          <% if show_recipient %><th>المستلم</th><% end %>
+          <th>النوع</th><th>القراءة</th><th>تاريخ الإرسال</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% notifications.each do |notification| %>
+          <tr>
+            <td><%= bulk_check(notification, form_id, label: notification.title) %></td>
+            <td><%= link_to notification.title.truncate(60), admin_notification_path(notification), class: "cell-main" %></td>
+            <% if show_recipient %>
+              <td><%= notification.user ? link_to(notification.user.name, admin_user_path(notification.user)) : "زائر" %></td>
+            <% end %>
+            <td><%= enum_label(Notification, :kind, notification.kind) %></td>
+            <td><%= notification.read_at ? badge("مقروء", "green") : badge("غير مقروء", "gray") %></td>
+            <td class="tabular-nums"><%= fmt_time(notification.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد إشعارات") %>
+<% end %>

@@ -1,0 +1,22 @@
+<%# Favorites inside a show-page tab. Locals: favorites, pagy, tab; side: :user (who saved it) or :target (what was saved). %>
+<% if favorites.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:favorites, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="w-8"><%= bulk_check_all(form_id) %></th><th><%= side == :user ? "المستخدم" : "العنصر" %></th><th>تاريخ الإضافة</th></tr></thead>
+      <tbody>
+        <% favorites.each do |favorite| %>
+          <tr>
+            <td><%= bulk_check(favorite, form_id, label: "#{favorite.id}") %></td>
+            <td><%= side == :user ? record_link(favorite.user) : record_link(favorite.favoritable) %></td>
+            <td class="tabular-nums"><%= fmt_time(favorite.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد إضافات إلى المفضلة") %>
+<% end %>

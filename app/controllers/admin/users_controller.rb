@@ -20,17 +20,17 @@ module Admin
     end
 
     def show
-      @firms_pagy, @firms = pagy(:offset, @user.firms.with_deleted.includes(:category).order(:name),
-                                 request: pagination_request, limit: Pagination::DEFAULT_PER_PAGE,
-                                 client_limit: Pagination::MAX_PER_PAGE, limit_key: "firms_per_page",
-                                 page_key: "firms_page")
-      @devices_pagy, @devices = pagy(:offset, @user.devices.includes(:topic_subscriptions).order(last_seen_at: :desc, id: :desc),
-                                     request: pagination_request, limit: Pagination::DEFAULT_PER_PAGE,
-                                     client_limit: Pagination::MAX_PER_PAGE, limit_key: "devices_per_page",
-                                     page_key: "devices_page")
+      @firms_pagy, @firms = tab_pagy(@user.firms.with_deleted.includes(:category).order(:name), :firms)
       @visible_ids = Firm.visible.where(id: @firms.map(&:id)).pluck(:id).to_set
-      @firm_count = @firms_pagy.count
-      @device_count = @devices_pagy.count
+      @articles_pagy, @articles = tab_pagy(@user.articles.with_deleted.order(created_at: :desc), :articles)
+      @listings_pagy, @listings = tab_pagy(@user.listings.with_deleted.includes(:category).order(created_at: :desc), :listings)
+      @devices_pagy, @devices = tab_pagy(@user.devices.order(last_seen_at: :desc, id: :desc), :devices)
+      @notifications_pagy, @notifications = tab_pagy(@user.notifications.order(created_at: :desc, id: :desc), :notifications)
+      @subscriptions_pagy, @subscriptions = tab_pagy(@user.topic_subscriptions.includes(:topic).order(created_at: :desc), :topics)
+      @favorites_pagy, @favorites = tab_pagy(@user.favorites.includes(:favoritable).order(created_at: :desc), :favorites)
+      @reactions_pagy, @reactions = tab_pagy(@user.reactions.includes(:reactable).order(created_at: :desc), :reactions)
+      @comments_pagy, @comments = tab_pagy(Comment.with_deleted.where(user: @user).includes(:commentable).order(created_at: :desc), :comments)
+      @reports_pagy, @reports = tab_pagy(@user.listing_reports.includes(:listing).order(created_at: :desc), :reports)
       @owners = User.where.not(id: @user.id).order(:name)
       @attachable_firms = Firm.includes(:owner).where.not(owner_id: @user.id).order(:name)
     end
@@ -100,6 +100,10 @@ module Admin
     # single delete, so selecting yourself counts as one that could not be deleted.
     def bulk_destroy
       bulk_destroy_in(User.where.not(id: current_admin.id), fallback: admin_users_path)
+    end
+
+    def bulk_restore
+      bulk_restore_in(User.all, fallback: admin_users_path(deleted: "only"))
     end
 
     private

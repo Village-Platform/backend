@@ -46,6 +46,6 @@ RSpec.describe "Admin duplicate firm phones", type: :request do
 
     get "/admin/firm_phones"
 
-    expect(response.body).to include("مفيش أرقام مكررة.")
+    expect(response.body).to include("مفيش أرقام مكررة")
   end
 end

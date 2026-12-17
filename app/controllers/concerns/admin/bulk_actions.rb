@@ -32,5 +32,10 @@ module Admin
       scope = scope.where(deleted_at: nil) if model.respond_to?(:paranoid?) && model.paranoid?
       bulk_apply(scope, label: "حذف", fallback:) { |record| record.destroy.present? }
     end
+
+    # Brings soft-deleted rows back, each through `recover` like the row's own restore button.
+    def bulk_restore_in(scope, fallback:)
+      bulk_apply(scope.only_deleted, label: "استعادة", fallback:) { |record| record.recover.present? }
+    end
   end
 end

@@ -3,13 +3,18 @@
     <%= link_to new_admin_feature_flag_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة ميزة<% end %>
   <% end %>
 <% end %>
+<% if @flags.any? %>
+  <%= model_bulk_bar(:feature_flags, "feature_flags-bulk") %>
+<% end %>
+
 <div class="tbl">
   <% if @flags.any? %>
     <table>
-      <thead><tr><th>المفتاح</th><th>الوصف</th><th>مفعّلة</th><th></th></tr></thead>
+      <thead><tr><th class="w-8"><%= bulk_check_all("feature_flags-bulk") %></th><th>المفتاح</th><th>الوصف</th><th>مفعّلة</th><th></th></tr></thead>
       <tbody>
         <% @flags.each do |flag| %>
           <tr>
+            <td><%= bulk_check(flag, "feature_flags-bulk", label: flag.key) %></td>
             <td class="cell-main"><code dir="ltr"><%= flag.key %></code></td>
             <td>
               <%= flag.description.presence || tag.span("—", class: "cell-sub") %>
@@ -39,6 +44,6 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد ميزات بعد.") %>
+    <%= empty_state("لا توجد ميزات بعد") %>
   <% end %>
 </div>
