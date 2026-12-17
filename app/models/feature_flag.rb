@@ -21,7 +21,11 @@ class FeatureFlag < ApplicationRecord
   # Flags the apps already read. A flag missing from the table is reported with this value, and a
   # client that cannot reach the API treats every flag as off: features fail closed.
   DEFAULTS = {
-    "food_ordering" => false # the Food Delivery tab (docs/food-ordering.md)
+    # Food Delivery (docs/food-ordering.md). Browsing shows the tab, restaurants and menus; ordering
+    # adds the cart, checkout and the user's orders. Versions before food_browsing read
+    # food_ordering alone as "show the tab and allow ordering", so it must keep that meaning.
+    "food_browsing" => false,
+    "food_ordering" => false
   }.freeze
 
   # Also the shape of the keys in config/feature_flags.yml (FeatureFlags::Rollout).
