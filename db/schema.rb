@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -180,11 +180,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.string "hours_note"
     t.boolean "featured", default: false, null: false
     t.string "facebook_url"
+    t.string "dorfsys_slug"
     t.index "lower((address)::text) gin_trgm_ops", name: "index_firms_on_address_trigram", using: :gin
     t.index "lower((name)::text) gin_trgm_ops", name: "index_firms_on_name_trigram", using: :gin
     t.index "lower((phone)::text) gin_trgm_ops", name: "index_firms_on_phone_trigram", using: :gin
     t.index "translate(lower((name)::text), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_firms_on_search_name_trigram", using: :gin
     t.index ["category_id", "status"], name: "index_firms_on_category_id_and_status"
+    t.index ["dorfsys_slug"], name: "index_firms_on_dorfsys_slug", unique: true, where: "((dorfsys_slug IS NOT NULL) AND (deleted_at IS NULL))"
     t.index ["featured"], name: "index_firms_on_featured", where: "featured"
     t.index ["owner_id"], name: "index_firms_on_owner_id"
     t.index ["status"], name: "index_firms_on_status"

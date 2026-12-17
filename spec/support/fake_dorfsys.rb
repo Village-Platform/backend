@@ -4,6 +4,7 @@
 #   Dorfsys.client.add_restaurant(slug: "abu-ali", accepting_orders: false)
 #   Dorfsys.client.go_down!                         # every call raises Dorfsys::Unavailable
 #   Dorfsys.client.fail_next_with(Dorfsys::AuthError.new("revoked"))
+#   Dorfsys.client.fail_next_with(Dorfsys::Unavailable.new("slow"), on: :menu)   # only the next menu call
 #   Dorfsys.client.requests                         # => [ [ :restaurants ], [ :menu, "abu-ali" ] ]
 class FakeDorfsys
   attr_reader :requests
@@ -77,8 +78,9 @@ class FakeDorfsys
     @down = false
   end
 
-  def fail_next_with(error)
-    @failures << error
+  # The next call (or the next call to `on`, e.g. :menu) raises error.
+  def fail_next_with(error, on: nil)
+    @failures << [ error, on ]
   end
 
   def restaurants
@@ -99,10 +101,12 @@ class FakeDorfsys
 
   private
 
-  def call(*request)
-    @requests << request
+  def call(name, *arguments)
+    @requests << [ name, *arguments ]
     raise Dorfsys::Unavailable, "DorfSys is down (FakeDorfsys)" if @down
-    raise @failures.shift if @failures.any?
+
+    index = @failures.index { |_, on| on.nil? || on == name }
+    raise @failures.delete_at(index).first if index
   end
 end
 

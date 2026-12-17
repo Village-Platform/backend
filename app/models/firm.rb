@@ -6,6 +6,7 @@
 #  address          :string
 #  deleted_at       :datetime
 #  description      :text
+#  dorfsys_slug     :string
 #  facebook_url     :string
 #  featured         :boolean          default(FALSE), not null
 #  hours_note       :string
@@ -29,6 +30,7 @@
 #
 #  index_firms_on_address_trigram         (lower((address)::text) gin_trgm_ops) USING gin
 #  index_firms_on_category_id_and_status  (category_id,status)
+#  index_firms_on_dorfsys_slug            (dorfsys_slug) UNIQUE WHERE ((dorfsys_slug IS NOT NULL) AND (deleted_at IS NULL))
 #  index_firms_on_featured                (featured) WHERE featured
 #  index_firms_on_name_trigram            (lower((name)::text) gin_trgm_ops) USING gin
 #  index_firms_on_owner_id                (owner_id)
@@ -94,14 +96,23 @@ class Firm < ApplicationRecord
   # rule stays in one place.
   scope :visible, -> { active }
 
+  # The same rule as `visible`, for one loaded firm.
+  def visible? = active? && !deleted?
+
   # One spelling per number (PhoneNumber): +2010…, 0020 10… and 010… are all stored as 010…, so
   # duplicates can be found and searches typed as 010… match. Rows saved before this are rewritten
   # by Firms::NormalizePhones (/admin/firm_phones, or `bin/rails firms:normalize_phones`).
   normalizes :phone, :whatsapp, with: ->(phone) { PhoneNumber.normalize(phone) }
+  # The DorfSys restaurant this firm takes food orders through (Dorfsys::Availability). Set by super
+  # admins from DorfSys's own list; blank means not linked.
+  normalizes :dorfsys_slug, with: ->(slug) { slug.strip.presence }
 
   validates :name, presence: true, length: { maximum: 150 }
   validate :facebook_url_must_use_facebook_https_host, if: :facebook_url?
   validates :hours_note, length: { maximum: 100 }
+  # Unique among live firms, like index_firms_on_dorfsys_slug: a deleted firm frees its restaurant.
+  validates :dorfsys_slug, length: { maximum: 100 }, allow_nil: true,
+                           uniqueness: { conditions: -> { where(deleted_at: nil) } }
   validates :latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }, allow_nil: true
   validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }, allow_nil: true
 

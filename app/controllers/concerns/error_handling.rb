@@ -40,6 +40,17 @@ module ErrorHandling
       render_error(:forbidden, "forbidden")
     end
 
+    # DorfSys (food ordering) unreachable, refusing our key, or over its limits: nothing the app can
+    # fix, so one answer. Declared before NotFound, which rescue_from then checks first.
+    rescue_from Dorfsys::Error do |e|
+      Rails.logger.warn("[Dorfsys] #{e.class}: #{e.message}")
+      render_error(:service_unavailable, "ordering_unavailable")
+    end
+
+    rescue_from Dorfsys::NotFound do
+      render_error(:not_found, "not_found")
+    end
+
     rescue_from Pundit::NotAuthorizedError do
       current_user ? render_error(:forbidden, "forbidden") : render_error(:unauthorized, "unauthorized")
     end

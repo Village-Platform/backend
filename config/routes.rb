@@ -56,7 +56,10 @@ Rails.application.routes.draw do
         patch :restore
         delete :destroy_fully
       end
+      # Link the firm to its DorfSys restaurant, or clear the link (super admins).
+      resource :dorfsys_link, only: %i[ update destroy ], controller: "firm_dorfsys_links"
     end
+    resources :dorfsys_restaurants, only: :index # DorfSys restaurants opted in to Aghour, and their links
     resources :firm_owner_roles, only: %i[ index create ] # single-firm owners become firm admins (Users::PromoteSingleFirmOwners)
     resources :firm_phones, only: %i[ index create ] # rewrite old firm phones (Firms::NormalizePhones)
     resources :categories do
@@ -150,6 +153,8 @@ Rails.application.routes.draw do
           patch :reject
         end
         resources :attachments, only: %i[create destroy], controller: "firm_attachments"
+        # The DorfSys menu of a firm that takes food orders (docs/partner-api.md).
+        resource :menu, only: :show, controller: "firm_menus"
       end
       resources :articles do
         member do

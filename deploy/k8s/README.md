@@ -24,7 +24,9 @@ kubectl -n village create secret generic village-env --from-env-file=/root/villa
 
 Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWORD`, `FCM_SERVICE_ACCOUNT_JSON`,
 `SLACK_ACTIVITY_WEBHOOK_URL`, `SLACK_DORFSYS_ACTIVITIES_WEBHOOK_URL` and `SLACK_ALERTS_WEBHOOK_URL` (Slack #activity /
-#dorfsys-activities / #alerts, `SlackActivity`; optional, nothing is posted to a channel without its URL)
+#dorfsys-activities / #alerts, `SlackActivity`; optional, nothing is posted to a channel without its URL),
+`DORFSYS_PARTNER_KEY` and `DORFSYS_WEBHOOK_SECRET` (food ordering through DorfSys, `docs/partner-api.md`; optional,
+nothing can be ordered without the key; `DORFSYS_API_URL` is in `config.yaml`)
 (the **production** Firebase project's service-account key, as one line of JSON; without it pushes are skipped).
 `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `BACKUP_PASSPHRASE` and the optional
 `BACKUP_HEALTHCHECK_URL` drive the database backup (see **Backups**).

@@ -1,0 +1,56 @@
+<%= page_header "مطاعم DorfSys",
+      subtitle: "المطاعم اللي فعّلت الطلب من أجهور على DorfSys. اربط كل مطعم بنشاطه من صفحة النشاط عشان زرار الطلب يظهر في التطبيق" %>
+
+<% unless FeatureFlag.enabled?(:food_ordering) %>
+  <p class="cell-sub mb-3">
+    ميزة <span class="ltr">food_ordering</span> متوقفة، فالطلب مش ظاهر في التطبيق لأي نشاط.
+    <%= link_to "صفحة الميزات", admin_feature_flags_path %>
+  </p>
+<% end %>
+
+<% case @directory.error %>
+<% when :not_configured %>
+  <%= empty_state("DorfSys مش متظبط: لازم DORFSYS_API_URL و DORFSYS_PARTNER_KEY.") %>
+<% when :unreachable %>
+  <%= empty_state("تعذر الوصول إلى DorfSys دلوقتي. جرّب تاني بعد شوية.") %>
+<% else %>
+  <div class="tbl">
+    <% if @restaurants.any? %>
+      <table>
+        <thead><tr><th>المطعم</th><th>الرابط</th><th>يستقبل طلبات الآن</th><th>مفتوح الآن</th><th>النشاط</th></tr></thead>
+        <tbody>
+          <% @restaurants.each do |restaurant| %>
+            <% firm = @firms_by_slug[restaurant["slug"]] %>
+            <tr>
+              <td class="cell-main"><%= restaurant["name_ar"].presence || restaurant["name"] %></td>
+              <td class="ltr"><%= restaurant["slug"] %></td>
+              <td><%= check_mark(restaurant["accepting_orders"]) %></td>
+              <td><%= check_mark(restaurant["open_now"]) %></td>
+              <td><%= firm ? link_to(firm.name, admin_firm_path(firm)) : badge("غير مربوط", "gold") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <%= empty_state("مفيش مطعم على DorfSys فعّل الطلب من أجهور لسه.") %>
+    <% end %>
+  </div>
+
+  <% if @orphans.any? %>
+    <h2 class="mt-8 mb-1">أنشطة مربوطة بمطعم مش موجود</h2>
+    <p class="cell-sub mb-3">DorfSys مبقاش بيعرض مطاعم الأنشطة دي (المطعم قفل الطلب من أجهور أو اتغير رابطه)، فمش بتستقبل طلبات. غيّر الربط أو الغيه من صفحة النشاط.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>النشاط</th><th>الرابط المحفوظ</th></tr></thead>
+        <tbody>
+          <% @orphans.each do |firm| %>
+            <tr>
+              <td class="cell-main"><%= link_to firm.name, admin_firm_path(firm) %></td>
+              <td class="ltr"><%= firm.dorfsys_slug %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+<% end %>

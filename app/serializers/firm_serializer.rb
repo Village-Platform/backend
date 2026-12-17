@@ -3,6 +3,8 @@ class FirmSerializer
   # `latitude` / `longitude` are the map location (null without one). `is_open_now` is null when the
   # firm has no structured hours; `working_hours` stays the old free text.
   # `can` tells the apps which controls to show for `user` (nil = guest); the policy still decides.
+  # `ordering` is food ordering through DorfSys (Dorfsys::Availability): `available` shows the order
+  # button, `open_now` is DorfSys's, and null when the firm doesn't order through DorfSys.
   def self.render(firm, user: nil, at: Time.current)
     policy = FirmPolicy.new(user, firm)
     opening = Firms::OpeningHours.status(firm, at:)
@@ -31,6 +33,7 @@ class FirmSerializer
       category: { id: firm.category.id, name: firm.category.name, icon: firm.category.icon, icon_url: firm.category.icon_url },
       attachments: firm.attachments.map { AttachmentSerializer.render(_1) },
       created_at: firm.created_at,
+      ordering: Dorfsys::Availability.for(firm).to_h,
       can: { update: policy.update?, destroy: policy.destroy?, moderate: policy.moderate?, review: policy.review? }
     }
   end

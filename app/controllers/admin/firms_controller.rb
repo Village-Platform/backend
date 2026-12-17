@@ -29,6 +29,11 @@ module Admin
 
     def show
       @visible = Firm.visible.exists?(@firm.id)
+      # Live from DorfSys, for the link card; only super admins see it, and only on a live firm.
+      return unless current_admin.super_admin? && !@firm.deleted?
+
+      @dorfsys = Dorfsys::Directory.load
+      @dorfsys_taken = Firm.where(dorfsys_slug: @dorfsys.slugs).where.not(id: @firm.id).pluck(:dorfsys_slug)
     end
 
     def new

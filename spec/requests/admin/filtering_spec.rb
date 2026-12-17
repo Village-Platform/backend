@@ -71,12 +71,12 @@ RSpec.describe "Admin filtering", type: :request do
   describe "categories and notifications" do
     it "filters categories by name" do
       create(:category, name: "صيدليات")
-      create(:category, name: "مطاعم")
+      create(:category, name: "مخابز")
 
       get "/admin/categories", params: { f: { name_cont: "صيد" } }
 
       expect(body).to include("صيدليات")
-      expect(body).not_to include("مطاعم")
+      expect(body).not_to include("مخابز")
     end
 
     it "filters notifications by recipient phone" do

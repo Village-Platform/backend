@@ -1,0 +1,58 @@
+<%# Food ordering: the DorfSys restaurant this firm takes orders through (super admins, FirmsController#show). %>
+<% linked = @firm.dorfsys_slug.present? ? @dorfsys.find(@firm.dorfsys_slug) : nil %>
+<section class="card mb-4">
+  <div class="card-header">
+    <h2>الطلب من DorfSys</h2>
+    <%= link_to "كل مطاعم DorfSys", admin_dorfsys_restaurants_path, class: "btn btn-ghost btn-sm" %>
+  </div>
+
+  <% unless FeatureFlag.enabled?(:food_ordering) %>
+    <p><small>
+      ميزة <span class="ltr">food_ordering</span> متوقفة، فزرار الطلب مش هيظهر في التطبيق حتى لو النشاط مربوط.
+      فعّلها من <%= link_to "صفحة الميزات", admin_feature_flags_path %>.
+    </small></p>
+  <% end %>
+
+  <% case @dorfsys.error %>
+  <% when :not_configured %>
+    <p class="text-bad"><small>DorfSys مش متظبط: لازم <span class="ltr">DORFSYS_API_URL</span> و <span class="ltr">DORFSYS_PARTNER_KEY</span>.</small></p>
+  <% when :unreachable %>
+    <p class="text-bad"><small>تعذر الوصول إلى DorfSys دلوقتي، فالقائمة مش ظاهرة. جرّب تاني بعد شوية.</small></p>
+  <% end %>
+
+  <% if @firm.dorfsys_slug.present? %>
+    <dl class="details">
+      <dt>المطعم</dt>
+      <dd>
+        <% if linked %>
+          <%= Dorfsys::Directory.label(linked) %>
+        <% else %>
+          <span class="ltr"><%= @firm.dorfsys_slug %></span>
+          <%= badge("مش موجود في قائمة DorfSys", "gold") unless @dorfsys.error %>
+        <% end %>
+      </dd>
+      <% if linked %>
+        <dt>يستقبل طلبات الآن</dt><dd><%= yes_no_badge(linked["accepting_orders"]) %></dd>
+        <dt>مفتوح الآن</dt><dd><%= yes_no_badge(linked["open_now"]) %></dd>
+      <% end %>
+    </dl>
+    <%= button_to admin_firm_dorfsys_link_path(@firm), method: :delete, class: "btn btn-ghost",
+          form: { data: { confirm: "إلغاء ربط النشاط بـ DorfSys؟", confirm_detail: "زرار الطلب هيختفي من صفحة النشاط في التطبيق." } } do %>
+      <%= icon(:close, size: 16) %> إلغاء الربط
+    <% end %>
+  <% end %>
+
+  <% choices = @dorfsys.restaurants.reject { @dorfsys_taken.include?(_1["slug"]) } %>
+  <% if choices.any? %>
+    <%= form_with url: admin_firm_dorfsys_link_path(@firm), method: :patch, class: "mt-3" do |f| %>
+      <div class="field">
+        <%= f.label :dorfsys_slug, @firm.dorfsys_slug.present? ? "تغيير المطعم" : "ربط بمطعم على DorfSys" %>
+        <%= f.select :dorfsys_slug, choices.map { [ Dorfsys::Directory.label(_1), _1["slug"] ] },
+              { selected: @firm.dorfsys_slug, include_blank: "اختر المطعم" }, required: true %>
+      </div>
+      <%= button_tag type: "submit", class: "btn" do %><%= icon(:check, size: 16) %> ربط<% end %>
+    <% end %>
+  <% elsif @dorfsys.error.nil? %>
+    <p><small>مفيش مطاعم على DorfSys متاحة للربط: كلها مربوطة بأنشطة تانية، أو مفيش مطعم فعّل الطلب من أجهور.</small></p>
+  <% end %>
+</section>

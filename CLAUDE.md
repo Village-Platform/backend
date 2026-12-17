@@ -207,6 +207,13 @@ These are easy to break from a single file and are covered by request specs:
   `subscribe`/`unsubscribe` to the topicSubscriptions REST API before then. Specs get `FakeFcm`
   automatically (`spec/support/fake_fcm.rb`); nothing in the suite reaches the network. No
   `FCM_SERVICE_ACCOUNT_JSON` = logged no-op.
+- **All DorfSys calls go through `Dorfsys.client`** (`Dorfsys::Client`, `Net::HTTP` with 2s/3s timeouts,
+  turning failures into `Dorfsys::*` errors), following the partner contract in `docs/partner-api.md`.
+  Specs get `FakeDorfsys` automatically (`spec/support/fake_dorfsys.rb`). Food ordering fails closed:
+  a firm takes orders only with the `food_ordering` flag on, the firm visible and linked
+  (`firms.dorfsys_slug`, set by super admins from DorfSys's live list) and DorfSys listing it
+  (`Dorfsys::Availability`, which caches DorfSys's list for 60s, a failure as "none", and reads the
+  flag once per request through `Current`). No `DORFSYS_API_URL` / `DORFSYS_PARTNER_KEY` = nothing orderable.
 - **Instant Slack messages go through `SlackActivity`**: `#activity` (`SLACK_ACTIVITY_WEBHOOK_URL`) for
   sign-ups, completed sign-ins, submissions, review decisions, campaigns, the
   marketplace run and account deletions; every one of those is also posted to `#dorfsys-activities`

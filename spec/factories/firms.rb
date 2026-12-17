@@ -6,6 +6,8 @@
 #  address          :string
 #  deleted_at       :datetime
 #  description      :text
+#  dorfsys_slug     :string
+#  facebook_url     :string
 #  featured         :boolean          default(FALSE), not null
 #  hours_note       :string
 #  latitude         :decimal(10, 6)
@@ -28,6 +30,7 @@
 #
 #  index_firms_on_address_trigram         (lower((address)::text) gin_trgm_ops) USING gin
 #  index_firms_on_category_id_and_status  (category_id,status)
+#  index_firms_on_dorfsys_slug            (dorfsys_slug) UNIQUE WHERE ((dorfsys_slug IS NOT NULL) AND (deleted_at IS NULL))
 #  index_firms_on_featured                (featured) WHERE featured
 #  index_firms_on_name_trigram            (lower((name)::text) gin_trgm_ops) USING gin
 #  index_firms_on_owner_id                (owner_id)

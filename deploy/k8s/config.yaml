@@ -28,6 +28,9 @@ data:
   ASSUME_SSL: "1"
   # Base of the dashboard links in Slack messages (SlackActivity).
   APP_URL: https://aghour.dorfsys.com
+  # Food ordering (docs/partner-api.md): the DorfSys API. Nothing is called until the Secret also has
+  # DORFSYS_PARTNER_KEY, and nothing shows in the app until the food_ordering flag is on.
+  DORFSYS_API_URL: https://api.dorfsys.com
   FORCE_SSL: "1"
   # Telemetry to the shared collector (github.com/dorfsys/observability; the namespace's
   # observability.dorfsys.com/telemetry label lets it in). Comment the endpoint out to stop

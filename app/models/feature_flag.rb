@@ -20,7 +20,8 @@
 class FeatureFlag < ApplicationRecord
   # Flags the apps already read. A flag missing from the table is reported with this value, and a
   # client that cannot reach the API treats every flag as off: features fail closed.
-  DEFAULTS = {}.freeze
+  #   food_ordering: ordering from DorfSys restaurants (#262; Dorfsys::Availability).
+  DEFAULTS = { "food_ordering" => false }.freeze
 
   # The apps look flags up by key, so renaming one would silently turn a feature off for them.
   attr_readonly :key
