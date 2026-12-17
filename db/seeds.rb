@@ -62,9 +62,10 @@ Article.find_or_create_by!(title: "مرحباً بكم في تطبيق أجهو�
   a.published_at = Time.current
 end
 
-# The home screen's emergency strip; admins add more from the dashboard.
-[ [ "الإسعاف", "123" ], [ "الشرطة", "122" ], [ "المطافي", "180" ] ].each.with_index(1) do |(name, number), position|
-  EmergencyNumber.find_or_create_by!(number:) { |n| n.assign_attributes(name:, position:) }
+# The emergency directory (and the Home shortcuts among it); admins edit it from the dashboard.
+# The same list ships with the migration that added the directory fields, for production.
+YAML.load_file(Rails.root.join("db/seeds/emergency_numbers.yml")).each.with_index(1) do |row, position|
+  EmergencyNumber.find_or_create_by!(number: row["number"]) { |n| n.assign_attributes(row.except("number").merge(position:)) }
 end
 
 # Push topics. "all" is every device (membership implicit); "news" is listed in the app for opt-in.

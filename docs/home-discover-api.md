@@ -183,9 +183,9 @@ One call for the whole home screen. Public: a guest token gets `user: null`.
         "latitude": 30.298964, "longitude": 31.143155, "is_featured": true, "…": "the full firm JSON above" }
     ],
     "emergency_numbers": [
-      { "id": 1, "name": "الإسعاف", "number": "123" },
-      { "id": 2, "name": "الشرطة", "number": "122" },
-      { "id": 3, "name": "المطافي", "number": "180" }
+      { "id": 1, "name": "الإسعاف", "number": "123", "icon": "ambulance", "home_label": "الإسعاف" },
+      { "id": 2, "name": "شرطة النجدة", "number": "122", "icon": "police", "home_label": "النجدة" },
+      { "id": 3, "name": "المطافئ والحماية المدنية", "number": "180", "icon": "fire", "home_label": "المطافئ" }
     ]
   }
 }
@@ -198,7 +198,7 @@ One call for the whole home screen. Public: a guest token gets `user: null`.
 | `latest_news` | `featured`: the newest published article in full (the `/articles/:id` JSON plus `type_label`); `items`: the next 2, short. `type_label` is خبر / إعلان / مقال / وفاة. `featured` is `null` and `items` empty when nothing is published. |
 | `new_in_market` | the 6 newest active listings. `price_text` is ready to show: `٤٬٥٠٠ ج`, `٤٬٥٠٠ ج · قابل للتفاوض`, or `ببلاش`. |
 | `featured_businesses` | up to 5 active firms with `is_featured: true`, picked at random, in the full firm JSON with `is_open_now` / `status_text` |
-| `emergency_numbers` | in display order. The three defaults ship with the migration; admins add, edit or remove numbers at `/admin/emergency_numbers`. |
+| `emergency_numbers` | the Home shortcuts: numbers marked "show on Home" at `/admin/emergency_numbers`, in display order. `id`, `name`, `number` as before; `icon` and `home_label` (the short label, or the name) are additive. The whole directory is `GET /emergency_numbers` below. |
 
 **Caching:** every section except `user` is the same for everyone and is cached on the server for
 60 seconds. So a new article, listing or number can take up to a minute to appear, the random pick
@@ -209,6 +209,59 @@ permissions. `user` is never cached.
 **Cost:** a fixed number of queries whatever the data size (a spec checks this). Uncached, it took
 a median of 47 ms (max 64 ms) locally, with 79 firms (10 featured, with hours), 41 articles and
 84 listings. The body was about 14 KB.
+
+## `GET /emergency_numbers`
+
+The emergency directory in one answer, for the app's emergency screen and its Home shortcuts.
+Admins manage it at `/admin/emergency_numbers`. Needs a guest or user token, like the rest of the API.
+
+```json
+{
+  "data": {
+    "categories": [
+      {
+        "key": "critical",
+        "name": "الحالات الحرجة والطوارئ",
+        "numbers": [
+          { "id": 1, "name": "الإسعاف", "number": "123", "alternative_number": null, "icon": "ambulance",
+            "tags": ["immediate", "health"], "show_on_home": true, "home_label": "الإسعاف" }
+        ]
+      },
+      {
+        "key": "local_services",
+        "name": "جهات قريبة منك – طوخ والقليوبية",
+        "numbers": [
+          { "id": 9, "name": "غرفة عمليات محافظة القليوبية", "number": "114", "alternative_number": "0133222979",
+            "icon": "government", "tags": ["immediate", "local_services"], "show_on_home": false,
+            "home_label": "غرفة عمليات محافظة القليوبية" }
+        ]
+      }
+    ],
+    "filters": [
+      { "key": "immediate", "name": "طوارئ فورية" },
+      { "key": "local_services", "name": "طوخ والقليوبية" },
+      { "key": "health", "name": "الصحة" }
+    ]
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `categories` | the sections in a fixed order (`critical`, `local_services`, `utilities`, `other`); a section without numbers is left out. Numbers inside are in dashboard position order. |
+| `filters` | the filter chips (`immediate`, `local_services`, `utilities`, `roads`, `health`) that match at least one number, in that order. "All" is the app's own chip. |
+| `number`, `alternative_number` | digits only (a leading `+` kept); `alternative_number` is `null` without one. |
+| `icon` | one of `phone ambulance police fire hospital station electricity government water gas sewage traffic highway child health support complaints telecom`. An icon the app does not know should show as `phone`, so new keys can be added later. |
+| `home_label` | the short label for the Home shortcut, or the name when there is none. |
+
+Section, filter and icon keys are fixed in `EmergencyNumber`; their Arabic names come from
+`config/locales/ar.yml` (`emergency_numbers.*`). The numbers the Android app shipped with (#71) come
+with the migration that added these fields (`db/seeds/emergency_numbers.yml`), since production does
+not run the seeds.
+
+**Caching:** `Cache-Control: public, max-age=300` and an ETag that changes when any number does (or a
+section or filter name in a deploy), so a conditional request answers `304` until then. The app keeps
+the last answer on the device: emergency numbers must work offline.
 
 ## `GET /me/summary`
 

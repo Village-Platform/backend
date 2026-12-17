@@ -22,8 +22,10 @@ RSpec.describe "Home API", type: :request do
       FirmHour::DAYS.each { featured.hours.create!(day_of_week: _1, opens_minute: 600, closes_minute: 1440 - 60) }
       create(:firm, name: "عادي")
       create(:firm, :pending, name: "مميز مستني", featured: true)
-      EmergencyNumber.create!(name: "الإسعاف", number: "123", position: 1)
-      EmergencyNumber.create!(name: "الشرطة", number: "122", position: 2)
+      EmergencyNumber.create!(name: "الإسعاف", number: "123", position: 1, show_on_home: true, icon: "ambulance")
+      EmergencyNumber.create!(name: "شرطة النجدة", number: "122", position: 2, show_on_home: true, icon: "police", home_label: "النجدة")
+      # In the directory (GET /emergency_numbers) only, not a Home shortcut.
+      EmergencyNumber.create!(name: "طوارئ الغاز", number: "129", position: 3)
       user.notifications.create!(kind: :system_announcement, title: "T", body: "B")
       user.notifications.create!(kind: :system_announcement, title: "T", body: "B", read_at: Time.current)
 
@@ -53,8 +55,8 @@ RSpec.describe "Home API", type: :request do
       expect(data["featured_businesses"].first).to include("is_open_now" => true, "status_text" => "مفتوح · يقفل ١١ بالليل")
 
       expect(data["emergency_numbers"]).to eq([
-        { "id" => EmergencyNumber.first.id, "name" => "الإسعاف", "number" => "123" },
-        { "id" => EmergencyNumber.second.id, "name" => "الشرطة", "number" => "122" }
+        { "id" => EmergencyNumber.first.id, "name" => "الإسعاف", "number" => "123", "icon" => "ambulance", "home_label" => "الإسعاف" },
+        { "id" => EmergencyNumber.second.id, "name" => "شرطة النجدة", "number" => "122", "icon" => "police", "home_label" => "النجدة" }
       ])
     end
 
@@ -77,10 +79,10 @@ RSpec.describe "Home API", type: :request do
 
     it "caches the shared sections for a minute and keeps the user part fresh" do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-      EmergencyNumber.create!(name: "الإسعاف", number: "123")
+      EmergencyNumber.create!(name: "الإسعاف", number: "123", show_on_home: true)
 
       get "/api/v1/home", headers: auth_headers(user)
-      EmergencyNumber.create!(name: "المطافي", number: "180")
+      EmergencyNumber.create!(name: "المطافي", number: "180", show_on_home: true)
       user.notifications.create!(kind: :system_announcement, title: "T", body: "B")
       get "/api/v1/home", headers: auth_headers(user)
 

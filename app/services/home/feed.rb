@@ -94,8 +94,10 @@ module Home
           .map { FirmSerializer.render(_1) }
     end
 
+    # The Home shortcuts: id, name and number as the shipped apps read them, plus icon and the short
+    # label for newer ones. The whole directory is GET /api/v1/emergency_numbers.
     def emergency_numbers
-      EmergencyNumber.ordered.map { { id: _1.id, name: _1.name, number: _1.number } }
+      EmergencyNumber.on_home.ordered.map { { id: _1.id, name: _1.name, number: _1.number, icon: _1.icon, home_label: _1.home_title } }
     end
   end
 end
