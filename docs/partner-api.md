@@ -4,10 +4,12 @@ How village-platform (the **partner**, "Aghour") orders from DorfSys restaurants
 Epic: #262. DorfSys side: dorfsys/dorfsys#202 (partners, keys, opt-in), #204 (menu, orders),
 #205 (webhooks). Our side: #263 (client, menu), #264 (orders), #265 (webhooks, push).
 
-**Status: proposal.** DorfSys has not built these routes yet. `FakeDorfsys` (`spec/support/fake_dorfsys.rb`)
-follows this document, so both sides build against it. A change here is a change to both apps:
-agree it with DorfSys first. Additions this document makes to the DorfSys issues are listed in
-[Additions to the DorfSys issues](#additions-to-the-dorfsys-issues).
+**Status: agreed with DorfSys (2026-12-17).** DorfSys has not built the `/partner/v1` routes yet
+(dorfsys/dorfsys#202, #204, #205), but its public ordering routes (dorfsys/dorfsys#223) already use
+this document's error codes, menu and order shapes, so the partner routes reuse them.
+`FakeDorfsys` (`spec/support/fake_dorfsys.rb`) follows this document, so both sides build against
+it. A change here is a change to both apps: agree it with DorfSys first. The additions this document
+made to the DorfSys issues are confirmed in [Additions to the DorfSys issues](#additions-to-the-dorfsys-issues).
 
 ## Basics
 
@@ -29,7 +31,7 @@ agree it with DorfSys first. Additions this document makes to the DorfSys issues
 { "error": { "code": "restaurant_closed", "message": "المطعم مغلق الآن", "details": { … } } }
 ```
 
-`message` is plain Arabic, fit to show a customer. `code` is stable and is what the partner maps;
+`message` is plain (Egyptian) Arabic, fit to show a customer. `code` is stable and is what the partner maps;
 `details` is optional.
 
 | HTTP | `code` | When |
@@ -41,7 +43,7 @@ agree it with DorfSys first. Additions this document makes to the DorfSys issues
 | 422 | `restaurant_closed` | Closed by its opening hours. |
 | 422 | `not_accepting` | Ordering switched off for this partner, the restaurant suspended, **or the customer's number blocked**: one generic answer, so nobody learns they were blocked. |
 | 422 | `item_unavailable` | An item, size or extra that is unavailable or not on this menu. `details.items` lists the `menu_item_id`s. |
-| 422 | `invalid_options` | A required extras group left empty, or more choices than `max_choices`. |
+| 422 | `invalid_options` | A size missing for an item with sizes, or not this item's; a required extras group left empty; or more choices than `max_choices`. `details.items` lists the `menu_item_id`s. |
 | 422 | `cart_too_large` | Over 30 items or over 5,000 EGP. |
 | 429 | `rate_limited` | Over a limit (see [Limits](#limits)). Carries `Retry-After` (seconds). |
 | 5xx | — | Retry later. |
@@ -61,7 +63,7 @@ listings to them by `slug`, and reads `accepting_orders` to show or hide its ord
       "name": "Abu Ali",
       "name_ar": "أبو علي",
       "logo_url": "https://…",            // null without a logo
-      "contact_phone": "01012345678",
+      "contact_phone": "+201012345678",   // E.164, as DorfSys stores every phone
       "opening_hours": { "sat": [ { "open": "12:00", "close": "02:00" } ], "sun": [] },
       "open_now": true,
       "accepting_orders": true,           // opted in, not suspended, set up, and open now
@@ -158,6 +160,36 @@ Only while `pending` (the customer changed their mind before the restaurant acce
 not_cancellable`: the customer calls the restaurant. Cancelling a cancelled order answers `200`
 again.
 
+### `GET /partner/v1/orders/{id}/tracking`
+
+Where the driver is, so the customer can watch their order arrive. Only while the order is
+`out_for_delivery`; at any other status it answers `404 not_found`, so the partner stops asking once
+the order is delivered.
+
+```jsonc
+{
+  "data": {
+    "order_id": 9876,
+    "status": "out_for_delivery",
+    "driver": { "first_name": "محمود" },
+    "position": {                          // null when the driver has sent no fix in the last 5 minutes
+      "lat": 30.29912,
+      "lng": 31.14703,
+      "recorded_at": "2026-12-17T19:31:05+02:00"
+    },
+    "distance_m": 420                      // straight line to the delivery pin; null without a pin or position
+  }
+}
+```
+
+- The customer sees the driver's **first name and latest position only**: no last name, phone,
+  photo, vehicle or route history, and nothing before the order goes out. The customer calls the
+  restaurant, never the driver.
+- Positions arrive from the driver app every few seconds. Ask at most every 15 seconds per order;
+  DorfSys may cache the answer for 10 seconds and counts these calls in the partner's request rate.
+- A driver can carry several orders of one restaurant at once; every one of them shows the same
+  driver.
+
 ### Order object
 
 ```jsonc
@@ -196,7 +228,8 @@ again.
 }
 ```
 
-Never includes driver details, staff names, or other customers' data.
+Never includes driver details (the [tracking route](#get-partnerv1ordersidtracking) is the only place
+a driver appears), staff names, or other customers' data.
 
 **Statuses:** `pending` (waiting for the restaurant) → `received` (accepted) → `preparing` → `ready` →
 `out_for_delivery` → `delivered`; `cancelled` from `pending`, or by staff until `out_for_delivery`.
@@ -245,7 +278,8 @@ DorfSys POSTs every status change of a partner's order to the partner's webhook 
 
 ## Additions to the DorfSys issues
 
-Things this document specifies that dorfsys/dorfsys#202, #204 and #205 leave open. DorfSys to confirm:
+Things this document specifies that dorfsys/dorfsys#202, #204 and #205 leave open. DorfSys confirmed all seven on 2026-12-17, and dorfsys/dorfsys#223 implements 1, 2, 4, 5 (as the
+public order status), 6 and 7 on the public routes:
 
 1. **`code` in the error body.** DorfSys errors today carry only `message`. The codes and their
    HTTP statuses are the table above; `not_accepting` deliberately covers the block list.
@@ -257,3 +291,15 @@ Things this document specifies that dorfsys/dorfsys#202, #204 and #205 leave ope
 5. **`steps`** in the order object for "the time of each step".
 6. **`409 not_cancellable`** for a late cancel, and an idempotent cancel of a cancelled order.
 7. **The menu omits unavailable items, sizes and extras,** and drops `is_available`.
+8. **Driver tracking** (`GET /partner/v1/orders/{id}/tracking`), added 2026-12-17 with DorfSys's
+   agreement: the driver's first name and position while the order is out for delivery. Tracked in
+   dorfsys/dorfsys#224, #274 and Village-Platform/android#77. The epic's "out of scope" no longer lists it.
+
+### Notes from the DorfSys review
+
+- **Phone numbers** come back in E.164 (`+2010…`). Send them in any spelling; DorfSys normalizes.
+- **Switched off for this partner** answers `422 not_accepting` on the partner routes, as above. The
+  public routes (the DorfSys order page) answer a switched-off or suspended restaurant with the same
+  `404` as an unknown one instead, so a hidden restaurant can't be found by its link.
+- **A size** that is missing, or not the item's, is `invalid_options`; one that is switched off is
+  `item_unavailable`.
