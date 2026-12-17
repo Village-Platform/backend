@@ -10,6 +10,15 @@ RSpec.describe "Admin feature flags", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("beta_feature", "إظهار الباقات", "/admin/feature_flags/#{flag.id}/toggle")
+    expect(response.body).not_to include("config/feature_flags.yml")
+  end
+
+  it "says when a flag's audience is set by the rollout rules, not by the switch alone" do
+    create(:feature_flag, key: "food_ordering", enabled: true)
+
+    get "/admin/feature_flags"
+
+    expect(response.body).to include("food_ordering", "config/feature_flags.yml")
   end
 
   it "toggles a flag on and off, and the API follows" do

@@ -24,15 +24,19 @@ class FeatureFlag < ApplicationRecord
     "food_ordering" => false # the Food Delivery tab (docs/food-ordering.md)
   }.freeze
 
+  # Also the shape of the keys in config/feature_flags.yml (FeatureFlags::Rollout).
+  KEY_FORMAT = /\A[a-z][a-z0-9_]*\z/
+
   # The apps look flags up by key, so renaming one would silently turn a feature off for them.
   attr_readonly :key
 
   scope :ordered, -> { order(:key) }
 
   validates :key, presence: true, uniqueness: true, length: { maximum: 50 },
-                  format: { with: /\A[a-z][a-z0-9_]*\z/ }
+                  format: { with: KEY_FORMAT }
 
-  # { "some_flag" => false, ... } for GET /api/v1/app_config.
+  # The dashboard switches: { "some_flag" => false, ... }. The apps get FeatureFlags.resolve, which
+  # also applies the rollout rules of config/feature_flags.yml.
   def self.to_h
     DEFAULTS.merge(pluck(:key, :enabled).to_h)
   end

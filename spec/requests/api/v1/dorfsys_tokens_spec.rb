@@ -8,10 +8,12 @@ RSpec.describe "DorfSys token API", type: :request do
     previous = ENV.to_h.slice("DORFSYS_TOKEN_PRIVATE_KEY", "DORFSYS_TOKEN_KEY_ID")
     ENV["DORFSYS_TOKEN_PRIVATE_KEY"] = key.to_pem
     ENV["DORFSYS_TOKEN_KEY_ID"] = "aghour-test"
-    example.run
+    with_feature_rules("food_ordering" => { "rules" => [ { "user_ids" => [ user.id ] } ] }) { example.run }
   ensure
     %w[ DORFSYS_TOKEN_PRIVATE_KEY DORFSYS_TOKEN_KEY_ID ].each { |name| ENV[name] = previous[name] }
   end
+
+  before { create(:feature_flag, key: "food_ordering", enabled: true) }
 
   # What DorfSys does with the token: verify it with our public key alone.
   def verify(token)
@@ -68,6 +70,21 @@ RSpec.describe "DorfSys token API", type: :request do
       post "/api/v1/dorfsys/token", headers: headers
 
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "refuses a user outside the food_ordering rollout, so a patched app can't order either" do
+      post "/api/v1/dorfsys/token", headers: auth_headers(create(:user))
+
+      expect(response).to have_http_status(:forbidden)
+      expect(json.dig("error", "code")).to eq("feature_unavailable")
+    end
+
+    it "refuses everyone while the dashboard switch is off" do
+      FeatureFlag.find_by!(key: "food_ordering").update!(enabled: false)
+
+      post "/api/v1/dorfsys/token", headers: auth_headers(user)
+
+      expect(response).to have_http_status(:forbidden)
     end
 
     it "answers 503 ordering_unavailable without a signing key" do
