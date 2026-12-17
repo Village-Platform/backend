@@ -44,6 +44,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "app_settings", force: :cascade do |t|
+    t.string "key", null: false
+    t.text "value"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_app_settings_on_key", unique: true
+    t.check_constraint "key::text ~ '^[a-z][a-z0-9_]*$'::text", name: "app_settings_key_format"
+  end
+
   create_table "article_reactions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "article_id", null: false
@@ -52,15 +61,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.datetime "updated_at", null: false
     t.index ["article_id", "kind"], name: "index_article_reactions_on_article_id_and_kind"
     t.index ["user_id", "article_id"], name: "index_article_reactions_on_user_id_and_article_id", unique: true
-  end
-
-  create_table "app_settings", force: :cascade do |t|
-    t.string "key", null: false
-    t.text "value"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["key"], name: "index_app_settings_on_key", unique: true
-    t.check_constraint "key::text ~ '^[a-z][a-z0-9_]*$'::text", name: "app_settings_key_format"
   end
 
   create_table "articles", force: :cascade do |t|
