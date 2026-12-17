@@ -293,8 +293,7 @@ public order status), 6 and 7 on the public routes:
 7. **The menu omits unavailable items, sizes and extras,** and drops `is_available`.
 8. **Driver tracking** (`GET /partner/v1/orders/{id}/tracking`), added 2026-12-17 with DorfSys's
    agreement: the driver's first name and position while the order is out for delivery. Tracked in
-   dorfsys/dorfsys (partner tracking), Village-Platform/backend and Village-Platform/android issues
-   linked from epic #262. The epic's "out of scope" no longer lists it.
+   dorfsys/dorfsys#224, #274 and Village-Platform/android#77. The epic's "out of scope" no longer lists it.
 
 ### Notes from the DorfSys review
 
