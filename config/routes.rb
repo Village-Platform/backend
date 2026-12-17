@@ -121,6 +121,10 @@ Rails.application.routes.draw do
       concern :favoritable do
         resource :favorite, only: %i[create destroy]
       end
+      # React (like / love / pray), for any Reactable model (ReactionsController::PARENTS).
+      concern :reactable do
+        resource :reaction, only: %i[update destroy]
+      end
 
       post "auth/register", to: "auth#register"
       post "auth/login",    to: "auth#login"
@@ -163,13 +167,12 @@ Rails.application.routes.draw do
         end
         resources :attachments, only: %i[create destroy], controller: "firm_attachments"
       end
-      resources :articles, concerns: %i[ commentable favoritable ] do
+      resources :articles, concerns: %i[ commentable favoritable reactable ] do
         member do
           patch :approve
           patch :reject
         end
         resources :attachments, only: %i[create destroy], controller: "article_attachments"
-        resource :reaction, only: %i[update destroy], controller: "article_reactions"
       end
 
       resources :home_banners, only: :index

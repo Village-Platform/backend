@@ -41,6 +41,7 @@ class Article < ApplicationRecord
   include ImageAttachments
   include Commentable
   include Favoritable
+  include Reactable
   # `author` is admin-only: it leads to a User, and through it to a phone number. `author_id` is
   # public: every public response already shows author.id, and a profile lists its posts with it.
   ransack_tiers public: %w[ id title kind published_at author_id ],
@@ -59,7 +60,6 @@ class Article < ApplicationRecord
   # Pushed to this topic when the article goes live (Articles::SyncPushCampaign).
   belongs_to :notify_topic, class_name: "Topic", optional: true
   has_one :push_campaign, class_name: "NotificationCampaign", dependent: :nullify
-  has_many :reactions, class_name: "ArticleReaction", inverse_of: :article, dependent: nil
 
   scope :published, -> { approved.where(published_at: ..Time.current) }
   scope :latest_first, -> { order(published_at: :desc, id: :desc) }

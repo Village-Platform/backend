@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -51,16 +51,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_app_settings_on_key", unique: true
     t.check_constraint "key::text ~ '^[a-z][a-z0-9_]*$'::text", name: "app_settings_key_format"
-  end
-
-  create_table "article_reactions", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.bigint "article_id", null: false
-    t.integer "kind", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["article_id", "kind"], name: "index_article_reactions_on_article_id_and_kind"
-    t.index ["user_id", "article_id"], name: "index_article_reactions_on_user_id_and_article_id", unique: true
   end
 
   create_table "articles", force: :cascade do |t|
@@ -331,6 +321,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.check_constraint "num_nonnulls(user_id, device_id) = 1", name: "notifications_one_recipient"
   end
 
+  create_table "reactions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "reactable_id", null: false
+    t.integer "kind", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "reactable_type", default: "Article", null: false
+    t.index ["reactable_type", "reactable_id", "kind"], name: "index_reactions_on_reactable_and_kind"
+    t.index ["user_id", "reactable_type", "reactable_id"], name: "index_reactions_uniqueness", unique: true
+  end
+
   create_table "recovery_codes", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "code_digest", null: false
@@ -555,8 +556,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "article_reactions", "articles", on_delete: :cascade
-  add_foreign_key "article_reactions", "users", on_delete: :cascade
   add_foreign_key "articles", "topics", column: "notify_topic_id", on_delete: :nullify
   add_foreign_key "articles", "users", column: "author_id"
   add_foreign_key "articles", "users", column: "reviewed_by_id"
@@ -581,6 +580,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
   add_foreign_key "notifications", "devices", on_delete: :cascade
   add_foreign_key "notifications", "notification_campaigns", column: "campaign_id"
   add_foreign_key "notifications", "users"
+  add_foreign_key "reactions", "users", on_delete: :cascade
   add_foreign_key "recovery_codes", "users", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

@@ -51,7 +51,7 @@ RSpec.describe "Article engagement: favorites, reactions, comments" do
 
       put "/api/v1/articles/#{article.id}/reaction", params: { kind: "pray" }, headers: auth_headers(user), as: :json
       put "/api/v1/articles/#{article.id}/reaction", params: { kind: "pray" }, headers: auth_headers(other), as: :json
-      expect(ArticleReaction.count).to eq(2)
+      expect(Reaction.where(reactable: article).count).to eq(2)
 
       get "/api/v1/articles", headers: auth_headers(user)
       item = json["data"].find { _1["id"] == article.id }
