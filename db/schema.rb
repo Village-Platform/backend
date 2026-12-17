@@ -134,6 +134,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "category", default: "other", null: false
+    t.string "tags", default: [], null: false, array: true
+    t.string "icon", default: "phone", null: false
+    t.string "alternative_number"
+    t.boolean "show_on_home", default: false, null: false
+    t.string "home_label"
     t.index ["number"], name: "index_emergency_numbers_on_number", unique: true
   end
 
