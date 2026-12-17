@@ -110,6 +110,10 @@ name. Each item has the fields of `GET /public/restaurants/{slug}` (`slug`, `nam
 `logo_url`, `address`, `open_now`, `accepting_orders`, fees, `opening_hours`). Cached 60 s.
 Not paginated: a village has tens of restaurants.
 
+```jsonc
+{ "restaurants": [ { "slug": "pizza-hawa", "name": "Pizza Hawa", "name_ar": "بيتزا هوا", "open_now": true, … } ] }
+```
+
 The switch is separate from online ordering because a restaurant may share its own order link
 without wanting to sit next to its competitors in a directory (DorfSys customer-ordering open
 question 6).
@@ -135,6 +139,17 @@ The response is the public route's (`tracking_token`, `status_url`), and the ord
 The token user's orders across restaurants, newest first, 20 per page (`?before=<created_at>` for
 more). Each item: `tracking_token`, `restaurant_slug`, `restaurant_name`, `status`, `cancel_reason`,
 `total_cents`, `created_at`. Orders show here for 90 days.
+
+```jsonc
+{
+  "orders": [ { "tracking_token": "…", "restaurant_slug": "pizza-hawa", "status": "delivered", … } ],
+  "next_before": "2026-12-18T16:00:00Z"   // send as ?before= (URL-encoded) for the next page; null on the last
+}
+```
+
+A token whose phone isn't an Egyptian mobile can't order: `POST /aghour/restaurants/{slug}/orders`
+answers `422 invalid_request` with `details.fields: ["phone"]`, and the app sends the user to fix
+the phone in their Aghour profile.
 
 ### `GET /aghour/orders/{tracking_token}`
 
