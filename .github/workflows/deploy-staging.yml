@@ -1,0 +1,69 @@
+# Deploys every merge to main to staging (deploy/k8s-staging, https://aghour-staging.dorfsys.com) from
+# the self-hosted runner on the k3s node. No release needed: production stays on deploy.yml.
+#
+# Same runner and the same rules as deploy.yml (deploy/runner/README.md): the repo is public and this
+# runner is root-equivalent, so never add a pull_request (or pull_request_target) trigger here. A push to
+# main is a merged, reviewed change; nothing a fork can reach.
+#
+# Not to be confused with the `staging` BRANCH: that is the output of `bin/deploy staging` (the manifests
+# Argo CD applies), so this workflow must never trigger on it.
+name: Deploy staging
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "deploy/k8s/observability/**" # its own Argo CD Application follows main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One staging deploy at a time; a merge during a deploy waits, and only the newest waiting one runs.
+# A separate group from production's, so a staging run can never displace a queued release.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [ self-hosted, village-prod ]
+    environment: staging
+    timeout-minutes: 30
+    permissions:
+      contents: write # bin/deploy pushes the staging branch
+    env:
+      DEPLOY_HOST: local
+    steps:
+      - name: Scratch dirs # build context and manifests copy, wiped with the job
+        run: |
+          echo "APP_DIR=$RUNNER_TEMP/village-platform" >> "$GITHUB_ENV"
+          echo "DEPLOY_DIR=$RUNNER_TEMP/village-deploy" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # bin/deploy's "HEAD is on origin" check needs history
+
+      - name: Deploy
+        run: |
+          echo "Deploying $(git rev-parse --short HEAD) to staging" >> "$GITHUB_STEP_SUMMARY"
+          bin/deploy staging
+
+      # Failures only, in Slack #alerts (staging is deployed on every merge: a success message each time
+      # would be noise). Off without the SLACK_DEPLOY_WEBHOOK_URL repository secret.
+      - name: Tell Slack
+        if: failure()
+        env:
+          WEBHOOK: ${{ secrets.SLACK_DEPLOY_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [[ -n "$WEBHOOK" ]] || exit 0
+          SHA="$(git rev-parse --short HEAD 2>/dev/null || true)" python3 - <<'PY'
+          import json, os, urllib.request
+          e = os.environ
+          text = f"🔥 Staging deploy failed: {e.get('SHA') or '?'} · <{e['RUN_URL']}|run>"
+          req = urllib.request.Request(e["WEBHOOK"], json.dumps({"text": text}).encode(), {"Content-Type": "application/json"})
+          urllib.request.urlopen(req, timeout=10)
+          PY

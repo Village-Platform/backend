@@ -36,7 +36,13 @@ Differences from production (`kustomization.yaml` and its patches): no `db-backu
 
 ## Day to day
 
-- `bin/deploy staging` deploys the checked-out commit; production deploys are unchanged (a release).
+- **Every merge to `main` deploys to staging** (`.github/workflows/deploy-staging.yml`, same runner as
+  production, no release; docs-only merges are skipped). Production is still a release (`deploy.yml`).
+  Actions → Deploy staging → Run workflow redeploys main by hand.
+- `bin/deploy staging` deploys the checked-out (pushed) commit from a laptop, the fallback when the runner
+  is down.
+- The `staging` *branch* is the manifests Argo CD applies, written only by `bin/deploy staging`; never push
+  to it, and never make a workflow trigger on it.
 - Reset the data: `kubectl -n village-staging delete pvc data-postgres-0`, after scaling `web` and
   `postgres` to 0; the next sync re-seeds.
 - Point an Android build at it with the staging host; app and DorfSys flags are separate there too.

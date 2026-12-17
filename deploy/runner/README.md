@@ -37,7 +37,8 @@ anything here. Before registering the runner:
    a maintainer to approve them.
 2. **Never approve a fork run that touches `.github/`**, or that you have not read. When in doubt,
    don't approve; nothing is lost.
-3. **Never add `pull_request` / `pull_request_target` to `deploy.yml`.** Keep `permissions:
+3. **Never add `pull_request` / `pull_request_target` to `deploy.yml` or `deploy-staging.yml`** (the latter
+   deploys every push to `main` to staging, see `deploy/k8s-staging/README.md`). Keep `permissions:
    contents: read`. If CI is added later, run it on GitHub-hosted runners (`ubuntu-latest`), never here.
 4. Optionally, **Settings → Environments → production → Deployment branches: `main` only**.
 
