@@ -20,7 +20,9 @@ relays a menu, a cart or an order.
 
 ## What the user sees
 
-1. A **Food Delivery** tab in the bottom bar, shown to everyone when the `food_ordering` flag is on.
+1. A **Food Delivery** tab in the bottom bar, shown when `food_ordering` is on for that user: the
+   dashboard switch, plus the rollout rules in `config/feature_flags.yml` (testers by user id first,
+   then a percent of users, guests last).
 2. The tab lists the DorfSys restaurants that chose to appear in Aghour, open ones first.
 3. A restaurant shows its menu: categories, items, sizes and extras (unavailable ones are left out).
 4. The cart and checkout show every line, the fees and the total. **Placing an order needs an Aghour
@@ -36,9 +38,9 @@ relays a menu, a cart or an order.
 
 | Decision | Where |
 |---|---|
-| Whether the tab shows | Aghour: the `food_ordering` feature flag (`GET /api/v1/app_config`) |
+| Whether the tab shows | Aghour: the `food_ordering` flag, worked out per caller (`GET /api/v1/app_config`, `config/feature_flags.yml`) |
 | Which DorfSys server the app talks to | Aghour: `dorfsys_api_url` in `app_config`, so it changes without an app release |
-| Who may order | Aghour: only a signed-in user can get a DorfSys token |
+| Who may order | Aghour: only a signed-in user inside the `food_ordering` rollout can get a DorfSys token |
 | Which restaurants are listed | DorfSys: online ordering on, plus the restaurant's "show in Aghour" switch |
 | Menus, prices, opening hours, fees | DorfSys |
 | Accept, reject, expiry, limits, block list | DorfSys |

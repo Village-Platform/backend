@@ -59,10 +59,41 @@ RSpec.describe "App config API", type: :request do
       expect(json["data"]["android"]).to eq("min_version_code" => 57)
     end
 
-    it "is publicly cacheable for five minutes" do
+    it "is cached for five minutes on the phone only, since the flags depend on the caller" do
       get "/api/v1/app_config"
 
-      expect(response.headers["Cache-Control"]).to include("public", "max-age=300")
+      expect(response.headers["Cache-Control"]).to include("private", "max-age=300")
+      expect(response.headers["Cache-Control"]).not_to include("public")
+      expect(response.headers["Vary"]).to include("Authorization", "X-App-Version", "X-Platform", "X-Installation-Id")
+    end
+
+    describe "features worked out for the caller (config/feature_flags.yml)" do
+      let(:tester) { create(:user) }
+
+      around do |example|
+        with_feature_rules("food_ordering" => { "rules" => [ { "user_ids" => [ tester.id ] } ] }) { example.run }
+      end
+
+      before { create(:feature_flag, key: "food_ordering", enabled: true) }
+
+      it "turns food ordering on for a listed user only, from the token the app already sends" do
+        get "/api/v1/app_config", headers: auth_headers(tester)
+        expect(json["data"]["features"]).to include("food_ordering" => true)
+
+        get "/api/v1/app_config", headers: auth_headers(create(:user))
+        expect(json["data"]["features"]).to include("food_ordering" => false)
+
+        get "/api/v1/app_config", headers: { "Authorization" => "Bearer #{JsonWebToken.encode({ typ: 'guest' })}" }
+        expect(json["data"]["features"]).to include("food_ordering" => false)
+      end
+
+      it "keeps it off for everyone when the dashboard switch is off" do
+        FeatureFlag.find_by!(key: "food_ordering").update!(enabled: false)
+
+        get "/api/v1/app_config", headers: auth_headers(tester)
+
+        expect(json["data"]["features"]).to include("food_ordering" => false)
+      end
     end
   end
 end

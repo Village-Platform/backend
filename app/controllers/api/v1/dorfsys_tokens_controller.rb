@@ -9,7 +9,10 @@ module Api
                  with: -> { render_error(:too_many_requests, "rate_limited") }
 
       # POST /api/v1/dorfsys/token -> 201 { data: { token:, expires_at: } }
+      # Outside the food_ordering rollout: no token, so DorfSys takes no order from this user even
+      # from an app that shows the tab anyway.
       def create
+        return render_error(:forbidden, "feature_unavailable") unless FeatureFlags.enabled?(:food_ordering, feature_context)
         return render_error(:service_unavailable, "ordering_unavailable") unless DorfsysToken.configured?
 
         issued = DorfsysToken.issue(current_user)

@@ -11,11 +11,13 @@ module Api
       #             android: { min_version_code: },
       #             dorfsys_api_url: } }
       # Unset values are null; the apps hide what they would show. Phones are digits only.
-      # Public and the same for every caller. Cached for 5 minutes, so a toggle reaches the apps
-      # within that time without a request per screen.
+      # `features` is worked out for the caller (FeatureFlags: the dashboard switch and the rules in
+      # config/feature_flags.yml), from the token the app already sends. So the answer is cached for
+      # 5 minutes on the phone only (private), never by a shared cache, and Vary names what it reads.
       def show
-        expires_in 5.minutes, public: true
-        render json: { data: { features: FeatureFlag.to_h, **AppSetting.app_config,
+        expires_in 5.minutes
+        response.headers["Vary"] = "Authorization, X-App-Version, X-Platform, X-Installation-Id"
+        render json: { data: { features: FeatureFlags.resolve(feature_context), **AppSetting.app_config,
                                      dorfsys_api_url: Rails.configuration.x.dorfsys_api_url } }
       end
     end

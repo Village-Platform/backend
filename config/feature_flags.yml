@@ -1,0 +1,24 @@
+# Who gets each app feature: the rollout rules read by FeatureFlags (app/services/feature_flags.rb).
+#
+# A flag listed here is on for a caller only when BOTH hold:
+#   1. its switch at /admin/feature_flags is on (the master switch: off at once, no deploy), and
+#   2. ANY of its rules matches the caller. Inside one rule, EVERY condition must hold.
+# A flag not listed here is on for everyone as soon as its switch is on, as before.
+#
+# Conditions:
+#   user_ids:        [1, 42]       signed-in users with these ids (ids, never phone numbers: this is git)
+#   percent:         10            0-100 of signed-in users, sticky: raising it only adds people
+#   min_app_version: "10.1.0"      the app's versionName, quoted; dev builds (10.1.0-dev) count as 10.1.0
+#   platforms:       [android]     android, ios, web
+#   everyone:        true          everyone, guests included
+# Version and platform come from headers the app sets (or its device registration), so use them for
+# compatibility, never to keep someone out. user_ids and percent come from the token.
+#
+# A typo fails at boot: an unknown condition or a bad value stops the app from starting, so a bad
+# rule never reaches production as "off for everyone".
+shared:
+  food_ordering:
+    description: Food Delivery tab and ordering from DorfSys restaurants (docs/food-ordering.md)
+    rules:
+      # Testers first. Widen later with e.g. `- percent: 10`, then `- everyone: true`.
+      - user_ids: []

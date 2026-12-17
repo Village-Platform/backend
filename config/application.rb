@@ -51,6 +51,10 @@ module AghourServices
     #   required - every reviewer must enter a code; one without a device enrolls right after the password
     config.x.reviewer_mfa_mode = ENV.fetch("REVIEWER_MFA_MODE", "required")
 
+    # Who gets each app feature: rollout rules by user id, percent, app version and platform
+    # (config/feature_flags.yml, read by FeatureFlags).
+    config.x.feature_flags = config_for(:feature_flags)
+
     # Marketplace durations, limits and blocked words (config/marketplace.yml).
     config.x.marketplace = config_for(:marketplace)
 
