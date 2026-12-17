@@ -14,6 +14,7 @@ ar:
       ordering_unavailable: "الطلب من المطاعم مش متاح دلوقتي. جرّب تاني بعد شوية."
       feature_unavailable: "الميزة دي مش متاحة لحسابك لسه."
       invalid_image_type: "يجب أن تكون صورة بصيغة PNG أو JPEG أو WEBP"
+      invalid_video_type: "يجب أن يكون فيديو بصيغة MP4"
       file_too_large: "يجب أن يكون حجمها أقل من %{size}"
       too_many_images: "لا يمكن أن تزيد عن %{count} صور"
       too_many_pending: "لديك عدد كبير من الطلبات قيد المراجعة. انتظر حتى تتم مراجعتها."

@@ -15,6 +15,15 @@
       <%= f.file_field :image, accept: HomeBanner::IMAGE_CONTENT_TYPES.join(",") %>
       <div class="hint">PNG أو JPEG أو WEBP، بحد أقصى 4MB. الصورة مطلوبة.</div>
     </div>
+    <div class="field">
+      <%= f.label :video, "فيديو الإعلان (اختياري)" %>
+      <% if home_banner.video.attached? && home_banner.video.persisted? %>
+        <div class="banner-preview"><%= video_tag url_for(home_banner.video), muted: true, loop: true, autoplay: true, playsinline: true, controls: true %></div>
+        <label class="checkbox"><%= check_box_tag "home_banner[remove_video]", "1", false %> حذف الفيديو</label>
+      <% end %>
+      <%= f.file_field :video, accept: HomeBanner::VIDEO_CONTENT_TYPES.join(",") %>
+      <div class="hint">مقطع MP4 قصير بحد أقصى 10MB، يُعرض في التطبيق مكان الصورة بدون صوت ومتكررًا. تبقى الصورة مطلوبة: تظهر حتى يتحمّل الفيديو، وفي النسخ القديمة من التطبيق.</div>
+    </div>
     <div class="field"><%= f.label :position, "الترتيب" %><%= f.number_field :position, min: 0 %></div>
     <div class="field checkbox full"><%= f.check_box :active %><%= f.label :active, "مفعّل (ظاهر في التطبيق)" %></div>
   </div>
