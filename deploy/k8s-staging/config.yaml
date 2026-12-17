@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: village-config
+data:
+  APP_URL: https://aghour-staging.dorfsys.com
+  # Demo data (the real places) on a fresh database, so there is something to click.
+  SEED_DEMO: "1"
+  # Staging telemetry stays apart from production's in Grafana.
+  OTEL_SERVICE_NAME: aghour-api-staging
+  # SUPER_ADMIN_PASSWORD in ../k8s/config.yaml is public (this repo is): staging's village-env secret
+  # sets its own, and the secret wins over the ConfigMap (envFrom order in web.yaml).

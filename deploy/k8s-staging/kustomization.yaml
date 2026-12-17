@@ -1,0 +1,24 @@
+# Staging: the production manifests (../k8s) in their own namespace, with their own Postgres, secret and
+# host. Same node, no shared data. Argo CD applies the `staging` branch of this folder (bin/deploy staging).
+# The secret "village-env" is created by hand in village-staging (README in this folder), never committed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: village-staging
+resources:
+  - ../k8s
+patches:
+  # Not staging's business: backups to R2 and their Slack reports.
+  - target: { kind: CronJob, name: db-backup }
+    patch: |
+      $patch: delete
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: db-backup
+  - path: config.yaml
+  - path: ingress.yaml
+  - path: web.yaml
+# newTag here is not what runs: bin/deploy staging sets it on the `staging` branch, which Argo CD applies.
+images:
+  - name: village-platform
+    newTag: "latest"
