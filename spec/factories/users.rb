@@ -10,6 +10,7 @@
 #  phone           :string           not null
 #  role            :integer          default("user"), not null
 #  token_version   :integer          default(0), not null
+#  verified        :boolean          default(FALSE), not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
 #
@@ -32,11 +33,5 @@ FactoryBot.define do
     trait(:firm_admin)  { role { :firm_admin } }
     trait(:admin)       { role { :admin } }
     trait(:super_admin) { role { :super_admin } }
-
-    # Firm admin with a current (approved, not expired) subscription.
-    trait :subscribed do
-      role { :firm_admin }
-      after(:create) { |user| create(:subscription, :current, user:) }
-    end
   end
 end

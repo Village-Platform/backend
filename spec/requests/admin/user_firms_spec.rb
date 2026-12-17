@@ -1,12 +1,12 @@
 require "rails_helper"
 
 RSpec.describe "Admin user firms", type: :request do
-  let(:owner) { create(:user, :subscribed) }
+  let(:owner) { create(:user, :firm_admin) }
   let!(:firm) { create(:firm, owner:) }
 
   describe "without a session" do
     it "will not move a firm" do
-      target = create(:user, :subscribed)
+      target = create(:user, :firm_admin)
 
       post "/admin/users/#{target.id}/firms", params: { firm_id: firm.id }
 
@@ -29,7 +29,7 @@ RSpec.describe "Admin user firms", type: :request do
     end
 
     it "moves a firm away to another owner" do
-      target = create(:user, :subscribed)
+      target = create(:user, :firm_admin)
 
       delete "/admin/users/#{owner.id}/firms/#{firm.id}", params: { new_owner_id: target.id }
 
@@ -97,8 +97,8 @@ RSpec.describe "Admin user firms", type: :request do
     end
 
     it "only moves firms that belong to the user in the URL" do
-      other_owner = create(:user, :subscribed)
-      target = create(:user, :subscribed)
+      other_owner = create(:user, :firm_admin)
+      target = create(:user, :firm_admin)
 
       delete "/admin/users/#{other_owner.id}/firms/#{firm.id}", params: { new_owner_id: target.id }
 
@@ -106,7 +106,7 @@ RSpec.describe "Admin user firms", type: :request do
     end
 
     # Visibility does not depend on the owner, so a reassignment never hides a firm.
-    it "keeps the firm in the public listing when the new owner is not subscribed" do
+    it "keeps the firm in the public listing when its owner changes" do
       unsubscribed = create(:user, :firm_admin)
 
       post "/admin/users/#{unsubscribed.id}/firms", params: { firm_id: firm.id }

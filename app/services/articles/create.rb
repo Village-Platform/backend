@@ -1,7 +1,7 @@
 module Articles
-  # Creates an article for its author. Reviewers and subscribed firm admins publish directly
-  # (approved: live at published_at); everyone else submits it for review (pending), at most
-  # User::MAX_PENDING_SUBMISSIONS at a time, and the reviewers are notified.
+  # Creates an article for its author. Reviewers publish directly (approved: live at published_at);
+  # everyone else submits it for review (pending) and the reviewers are notified. Firm admins may
+  # have any number waiting; other users at most User::MAX_PENDING_SUBMISSIONS.
   class Create
     def self.call(author:, attributes:) = new(author:, attributes:).call
 
@@ -26,7 +26,7 @@ module Articles
       if @author.can_publish_directly?
         article.review_status = :approved
       else
-        raise Submissions::LimitError, "too_many_pending" if @author.articles.pending.count >= User::MAX_PENDING_SUBMISSIONS
+        raise Submissions::LimitError, "too_many_pending" if @author.pending_cap_reached?(@author.articles.pending)
 
         article.review_status = :pending
       end

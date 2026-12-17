@@ -53,8 +53,7 @@ class Firm < ApplicationRecord
   # pending   -> submitted (or edited) by an owner who cannot publish directly, waiting for review
   # active    -> approved, or created by someone who can publish directly
   # suspended -> hidden by a super admin (moderation), or rejected in review (rejection_reason set)
-  # Note: every active firm is public, whoever owns it. A subscription buys publishing without
-  # review and the plan's firm quota, not visibility.
+  # Note: every active firm is public, whoever owns it.
   acts_as_paranoid
   include ImageAttachments
 
@@ -92,9 +91,7 @@ class Firm < ApplicationRecord
   }
 
   # Public listing: every approved firm. Keep reading through this scope rather than `active`, so the
-  # rule stays in one place. To tie visibility to the owner's subscription again:
-  #   active.where(owner_id: Subscription.current.select(:user_id))
-  #         .or(active.where(owner_id: User.reviewers.select(:id)))
+  # rule stays in one place.
   scope :visible, -> { active }
 
   # One spelling per number (PhoneNumber): +2010…, 0020 10… and 010… are all stored as 010…, so

@@ -125,13 +125,11 @@ RSpec.describe "Admin review of firm and article submissions", type: :request do
 
     it "reads every index and show page" do
       user = create(:user)
-      subscription = create(:subscription)
       topic = create(:topic)
       device = create(:device, user: user)
       [
         "/admin/users", "/admin/users/#{user.id}",
-        "/admin/subscriptions", "/admin/subscriptions/#{subscription.id}",
-        "/admin/subscription_plans", "/admin/subscription_plans/#{subscription.subscription_plan_id}",
+        "/admin/app_settings",
         "/admin/categories", "/admin/categories/#{firm.category_id}",
         "/admin/firms/#{firm.id}", "/admin/articles/#{article.id}",
         "/admin/notifications", "/admin/notification_campaigns", "/admin/topics",
@@ -204,7 +202,7 @@ RSpec.describe "Admin review of firm and article submissions", type: :request do
   end
 
   it "refuses a firm admin at the dashboard login" do
-    owner = create(:user, :subscribed, password: "password123")
+    owner = create(:user, :firm_admin, password: "password123")
 
     post "/admin/login", params: { phone: owner.phone, password: "password123" }
 

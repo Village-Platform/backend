@@ -57,7 +57,7 @@ module Admin
 
     # Money is stored in piastres; screens show pounds with the ج.م suffix, grouped with
     # commas like every other figure on the dashboard (the chart prints 2,450).
-    # Marketplace prices are whole pounds, not piastres like egp.
+    # Marketplace prices are whole pounds.
     def listing_price(listing)
       return enum_label(Listing, :price_type, "free") if listing.price_free?
 
@@ -65,18 +65,12 @@ module Admin
       listing.price_negotiable? ? "#{price} (#{enum_label(Listing, :price_type, "negotiable")})" : price
     end
 
-    def egp(cents)
-      return "—" if cents.nil?
-
-      "#{number_with_precision(cents / 100.0, precision: 2, strip_insignificant_zeros: true, delimiter: ",")} ج.م"
-    end
-
     # Timestamps in tables share one sortable format, and nil shows a dash.
     def fmt_time(time)
       time ? l(time, format: "%Y-%m-%d %H:%M") : "—"
     end
 
-    # Date-only cells (subscription ends) share one format, and nil shows a dash.
+    # Date-only cells share one format, and nil shows a dash.
     def fmt_date(time)
       time ? l(time.to_date, format: "%Y-%m-%d") : "—"
     end
@@ -203,7 +197,7 @@ module Admin
     # link on the page to another domain — the operator lands on a genuine page and the first
     # thing they click takes them off-site — and a `?controller=`/`?action=` pair reroutes
     # them or raises UrlGenerationError.
-    FILTER_KEYS = %i[ q status role kind category_id payment_method subscription_plan_id deleted page per_page ].freeze
+    FILTER_KEYS = %i[ q status role kind category_id deleted page per_page ].freeze
 
     # Soft-deleted records stay listable, so they need a visible marker.
     def deleted_badge(record)

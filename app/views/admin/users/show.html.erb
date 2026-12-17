@@ -14,10 +14,8 @@
     <% end %>
   <% else %>
     <%= enum_badge(User, :role, @user.role) %>
+    <% if @user.verified? %><%= badge("موثّق", "green") %><% end %>
     <% if current_admin.super_admin? %>
-      <%= link_to new_admin_subscription_path(user_id: @user.id), class: "btn btn-sm" do %>
-        <%= icon(:plus, size: 14) %> إضافة اشتراك
-      <% end %>
       <%= link_to edit_admin_user_path(@user), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
       <% unless @user == current_admin %>
         <%= button_to admin_user_path(@user), method: :delete, class: "btn btn-danger",
@@ -60,15 +58,6 @@
     <% if @user.deleted? %>
       <dt>تاريخ الحذف</dt><dd class="text-bad"><%= fmt_time(@user.deleted_at) %> (<%= time_ago_in_words(@user.deleted_at) %>)</dd>
     <% end %>
-    <dt>الاشتراك الحالي</dt>
-    <dd>
-      <% if @current_subscription %>
-        <%= link_to @current_subscription.subscription_plan.name, admin_subscription_path(@current_subscription) %> — حتى <%= fmt_date(@current_subscription.ends_at) %>
-        (<%= @current_subscription.days_left %> يوم)
-      <% else %>
-        <%= badge("لا يوجد") %>
-      <% end %>
-    </dd>
   </dl>
 </section>
 
@@ -76,13 +65,9 @@
   <div class="card-header">
     <h2>الأنشطة التابعة</h2>
     <span class="text-[10px] text-muted">
-      <%= @firm_count %> نشاط<% if @firm_quota %> · الباقة تسمح بـ <%= @firm_quota %><% end %>
+      <%= @firm_count %> نشاط
     </span>
   </div>
-
-  <% if @firm_quota && @user.firms.count > @firm_quota %>
-    <p class="text-[11px] text-bad mb-2">تجاوز حد الباقة — لن يستطيع إضافة أنشطة جديدة بنفسه.</p>
-  <% end %>
 
   <% if @firms.any? %>
     <div class="tbl">
@@ -186,37 +171,4 @@
     <%= empty_state("لا توجد أجهزة لهذا المستخدم.") %>
   <% end %>
   <%= render "admin/shared/pagination", pagy: @devices_pagy %>
-</section>
-
-<section class="card mt">
-  <div class="card-header">
-    <h2>سجل الاشتراكات</h2>
-    <% if current_admin.super_admin? %>
-      <%= link_to new_admin_subscription_path(user_id: @user.id), class: "btn btn-ghost btn-sm text-xs" do %>
-        <%= icon(:plus, size: 14) %> إضافة اشتراك جديد
-      <% end %>
-    <% end %>
-  </div>
-  <% if @subscriptions.any? %>
-    <div class="tbl">
-      <table>
-        <thead><tr><th>#</th><th>الباقة</th><th>المبلغ</th><th>الحالة</th><th>الوضع</th><th>من</th><th>إلى</th></tr></thead>
-        <tbody>
-          <% @subscriptions.each do |s| %>
-            <tr>
-              <td><%= link_to s.id, admin_subscription_path(s) %></td>
-              <td><%= s.subscription_plan.name %></td>
-              <td><%= egp(s.amount_cents) %></td>
-              <td><%= enum_badge(Subscription, :status, s.status) %></td>
-              <td><%= enum_badge(Subscription, :state, s.state) %></td>
-              <td><%= fmt_date(s.starts_at) %></td>
-              <td><%= fmt_date(s.ends_at) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <%= empty_state("لا توجد اشتراكات.") %>
-  <% end %>
 </section>

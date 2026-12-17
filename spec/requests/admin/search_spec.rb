@@ -60,7 +60,7 @@ RSpec.describe "Admin global search", type: :request do
 
     it "returns a deeper list when scoped to a single type" do
       category = create(:category)
-      owner = create(:user, :subscribed)
+      owner = create(:user, :firm_admin)
       9.times { |i| create(:firm, category:, owner:, name: "صيدلية رقم #{i}") }
 
       get "/admin/search", params: { q: "صيدلية", scope: "firms" }
@@ -70,7 +70,7 @@ RSpec.describe "Admin global search", type: :request do
 
     it "keeps the global dropdown shallow so every type can show" do
       category = create(:category)
-      owner = create(:user, :subscribed)
+      owner = create(:user, :firm_admin)
       9.times { |i| create(:firm, category:, owner:, name: "صيدلية رقم #{i}") }
 
       get "/admin/search", params: { q: "صيدلية" }

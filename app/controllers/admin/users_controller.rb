@@ -20,8 +20,6 @@ module Admin
     end
 
     def show
-      @current_subscription = @user.current_subscription
-      @subscriptions = @user.subscriptions.includes(:subscription_plan).latest_first.limit(20)
       @firms_pagy, @firms = pagy(:offset, @user.firms.with_deleted.includes(:category).order(:name),
                                  request: pagination_request, limit: Pagination::DEFAULT_PER_PAGE,
                                  client_limit: Pagination::MAX_PER_PAGE, limit_key: "firms_per_page",
@@ -35,8 +33,6 @@ module Admin
       @device_count = @devices_pagy.count
       @owners = User.where.not(id: @user.id).order(:name)
       @attachable_firms = Firm.includes(:owner).where.not(owner_id: @user.id).order(:name)
-      # Super admins are unlimited; for everyone else the plan caps what they may add themselves.
-      @firm_quota = @current_subscription&.subscription_plan&.max_firms unless @user.super_admin?
     end
 
     def new
@@ -107,7 +103,7 @@ module Admin
     end
 
     def user_params
-      params.require(:user).permit(:name, :phone, :email, :role, :password)
+      params.require(:user).permit(:name, :phone, :email, :role, :verified, :password)
     end
   end
 end

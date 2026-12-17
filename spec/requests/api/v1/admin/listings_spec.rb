@@ -118,7 +118,7 @@ RSpec.describe "Marketplace review API", type: :request do
       expect(response).to have_http_status(:ok)
 
       other = create(:listing)
-      [ create(:user), create(:user, :subscribed), other.owner ].each do |user|
+      [ create(:user), create(:user, :firm_admin), other.owner ].each do |user|
         get "/api/v1/admin/listings", headers: auth_headers(user)
         expect(response).to have_http_status(:forbidden)
         patch "/api/v1/admin/listings/#{other.id}/approve", headers: auth_headers(user)

@@ -13,7 +13,7 @@ RSpec.describe "Firm and article attachments API", type: :request do
   end
 
   describe "firms" do
-    let(:owner) { create(:user, :subscribed) }
+    let(:owner) { create(:user, :firm_admin) }
     let(:firm) { create(:firm, owner:) }
     let(:path) { "/api/v1/firms/#{firm.id}" }
 
@@ -71,7 +71,7 @@ RSpec.describe "Firm and article attachments API", type: :request do
     end
 
     it "lets only those who may edit the firm change its images" do
-      add_image(path, create(:user, :subscribed))
+      add_image(path, create(:user, :firm_admin))
       expect(response).to have_http_status(:forbidden)
 
       post "#{path}/attachments", params: { file: png }
@@ -81,17 +81,17 @@ RSpec.describe "Firm and article attachments API", type: :request do
       expect(response).to have_http_status(:created)
     end
 
-    it "sends an approved firm back to review when an owner who cannot publish directly adds an image" do
+    it "keeps an approved firm published when an owner who cannot publish directly adds an image" do
       unsubscribed = create(:user)
       firm = create(:firm, owner: unsubscribed)
       add_image("/api/v1/firms/#{firm.id}", unsubscribed)
 
       expect(response).to have_http_status(:created)
-      expect(json.dig("data", "status")).to eq("pending")
-      expect(firm.reload).to be_pending
+      expect(json.dig("data", "status")).to eq("active")
+      expect(firm.reload).to be_active
     end
 
-    it "keeps the status when a subscribed owner adds an image" do
+    it "keeps the status when a firm admin owner adds an image" do
       add_image(path, owner)
 
       expect(json.dig("data", "status")).to eq("active")
@@ -147,13 +147,13 @@ RSpec.describe "Firm and article attachments API", type: :request do
       expect(json.dig("data", "attachments")).to eq([])
     end
 
-    it "sends an approved article back to review when an author who cannot publish directly adds an image" do
+    it "keeps an approved article approved when its author adds an image" do
       writer = create(:user)
       article = create(:article, author: writer)
       add_image("/api/v1/articles/#{article.id}", writer)
 
       expect(response).to have_http_status(:created)
-      expect(json.dig("data", "review_status")).to eq("pending")
+      expect(json.dig("data", "review_status")).to eq("approved")
     end
 
     it "refuses a sixth image" do

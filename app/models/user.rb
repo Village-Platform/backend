@@ -10,6 +10,7 @@
 #  phone           :string           not null
 #  role            :integer          default("user"), not null
 #  token_version   :integer          default(0), not null
+#  verified        :boolean          default(FALSE), not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
 #
@@ -26,8 +27,8 @@ class User < ApplicationRecord
   include ImageValidation
 
   # No public endpoint lists users, and no public association reaches one: nothing is public.
-  ransack_tiers admin: %w[ id name phone email role created_at updated_at deleted_at ],
-                admin_associations: %w[ firms articles subscriptions ]
+  ransack_tiers admin: %w[ id name phone email role verified created_at updated_at deleted_at ],
+                admin_associations: %w[ firms articles ]
 
   has_secure_password
   # The default scope hides deleted users, and a deleted account stays as a tombstone that payment
@@ -35,21 +36,26 @@ class User < ApplicationRecord
   acts_as_paranoid
 
   # user        -> normal village resident
-  # firm_admin  -> firm owner, can add/manage own firms while subscribed
+  # firm_admin  -> firm owner: manages own firms; new firms and articles still go through review
   # super_admin -> developers / platform admins
-  # admin       -> content reviewer: publishes without a subscription and reviews submissions
+  # admin       -> content reviewer: publishes directly and reviews submissions
   enum :role, { user: 0, firm_admin: 1, super_admin: 2, admin: 3 }, default: :user, validate: true
 
-  # Roles that review submissions and whose own firms show without a subscription.
+  # The verified badge. Granted and removed by super admins only (the dashboard user form and
+  # PATCH /api/v1/admin/users/:id); no signup or profile path permits it. Independent of role,
+  # and public: PublicUserSerializer shows it to everyone.
+  validates :verified, inclusion: { in: [ true, false ] }
+
+  # Roles that review submissions and publish their own without review.
   REVIEWER_ROLES = %w[ admin super_admin ].freeze
   # Pending firms (and, separately, pending articles) one author may have waiting for review.
+  # Firm admins have no cap (pending_cap).
   MAX_PENDING_SUBMISSIONS = 3
 
   scope :reviewers, -> { where(role: REVIEWER_ROLES) }
 
   has_many :firms, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
   has_many :articles, foreign_key: :author_id, inverse_of: :author, dependent: :restrict_with_error
-  has_many :subscriptions, dependent: :restrict_with_error
   has_many :listings, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
   has_many :listing_favorites, dependent: :delete_all
   # Moderation history: kept with the account's tombstone.
@@ -130,23 +136,21 @@ class User < ApplicationRecord
     firms.visible.exists? || articles.published.exists?
   end
 
-  # Whether a new firm or article of this user goes live without review: reviewers always, firm
-  # admins while subscribed. Everyone else submits it for review. The firm quota is a separate
-  # check (can_add_firm?).
+  # Whether a new firm or article of this user goes live without review: reviewers only. Everyone
+  # else, firm admins included, submits it for review.
   def can_publish_directly?
-    reviewer? || (firm_admin? && current_subscription.present?)
+    reviewer?
   end
 
-  def current_subscription
-    subscriptions.current.includes(:subscription_plan).order(:ends_at).first
+  # How many firms (and, separately, articles) this user may have waiting for review at once; nil
+  # is no cap. Firm admins add their businesses freely and wait for review like everyone else.
+  def pending_cap
+    firm_admin? ? nil : MAX_PENDING_SUBMISSIONS
   end
 
-  # Reviewers are unlimited; firm admins need a current subscription with free slots.
-  def can_add_firm?
-    return true if reviewer?
-
-    subscription = current_subscription
-    subscription.present? && firms.count < subscription.subscription_plan.max_firms
+  def pending_cap_reached?(pending_scope)
+    cap = pending_cap
+    cap.present? && pending_scope.count >= cap
   end
 
   def self.ransackable_scopes(auth_object = nil)

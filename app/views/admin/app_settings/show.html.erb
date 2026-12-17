@@ -1,0 +1,43 @@
+<%= page_header "إعدادات التطبيق", subtitle: "حسابات الدعم وروابط التواصل وأقل إصدار مسموح. يصل التغيير للتطبيق خلال ٥ دقائق" %>
+<% editable = current_admin.super_admin? %>
+<%= form_with url: admin_app_settings_path, method: :patch, scope: :settings do |f| %>
+  <% if @errors.any? %>
+    <div class="errors"><strong>تعذّر الحفظ:</strong> راجع الحقول المعلّمة.</div>
+  <% end %>
+  <% AppSetting::GROUPS.each do |group, title| %>
+    <section class="form card mt">
+      <div class="card-header"><h2><%= title %></h2></div>
+      <div class="form-grid">
+        <% AppSetting::DEFINITIONS.each_value.select { |d| d.group == group }.each do |definition| %>
+          <% key = definition.key %>
+          <div class="field full">
+            <%= f.label key, definition.label %>
+            <% options = { value: @values[key], disabled: !editable, "aria-invalid": @errors.key?(key) } %>
+            <% case definition.type %>
+            <% when :text %>
+              <%= f.text_area key, rows: 3, **options,
+                    placeholder: AppSetting::DEFAULT_SUPPORT_MESSAGE %>
+            <% when :integer %>
+              <%= f.number_field key, min: 1, step: 1, dir: "ltr", **options %>
+            <% when :url %>
+              <%= f.url_field key, dir: "ltr", placeholder: "https://", **options %>
+            <% when :phone %>
+              <%= f.telephone_field key, dir: "ltr", placeholder: "01xxxxxxxxx", **options %>
+            <% else %>
+              <%= f.text_field key, dir: "ltr", **options %>
+            <% end %>
+            <% if @errors[key].present? %>
+              <small class="text-bad"><%= @errors[key] %></small>
+            <% end %>
+            <small class="cell-sub"><%= definition.hint %></small>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+  <% if editable %>
+    <div class="form-actions mt">
+      <%= f.submit "حفظ", class: "btn" %>
+    </div>
+  <% end %>
+<% end %>

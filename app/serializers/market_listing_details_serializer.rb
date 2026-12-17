@@ -14,6 +14,7 @@ class MarketListingDetailsSerializer
       seller: {
         id: owner.id,
         first_name: owner.first_name,
+        verified: owner.verified,
         member_since: owner.created_at.to_date,
         active_listings_count: owner.listings.visible.count
       },

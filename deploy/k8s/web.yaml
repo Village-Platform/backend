@@ -14,6 +14,9 @@ spec:
     metadata:
       labels:
         app: web
+      annotations:
+        # The web container's log lines get the traces' service.name (dorfsys/observability).
+        observability.dorfsys.com/service-name: aghour-api
     spec:
       containers:
         - name: web
@@ -67,6 +70,9 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: web
+  annotations:
+    # Limits in traffic-limits.yaml, applied in this order.
+    traefik.ingress.kubernetes.io/router.middlewares: village-in-flight@kubernetescrd,village-site-ceiling@kubernetescrd,village-per-client@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

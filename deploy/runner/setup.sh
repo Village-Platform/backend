@@ -39,7 +39,7 @@ say "User $RUNNER_USER (docker group: it builds images, which makes it root-equi
 id "$RUNNER_USER" &>/dev/null || useradd --system --create-home --home-dir "$RUNNER_HOME" --shell /bin/bash "$RUNNER_USER"
 usermod -aG docker "$RUNNER_USER"
 
-say "kubeconfig (k3s admin; bin/deploy applies deploy/k8s and deploy/observability)"
+say "kubeconfig (k3s admin; bin/deploy applies deploy/k8s)"
 install -d -m 700 -o "$RUNNER_USER" -g "$RUNNER_USER" "$RUNNER_HOME/.kube"
 install -m 600 -o "$RUNNER_USER" -g "$RUNNER_USER" /etc/rancher/k3s/k3s.yaml "$RUNNER_HOME/.kube/config"
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -42,6 +42,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "app_settings", force: :cascade do |t|
+    t.string "key", null: false
+    t.text "value"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_app_settings_on_key", unique: true
+    t.check_constraint "key::text ~ '^[a-z][a-z0-9_]*$'::text", name: "app_settings_key_format"
   end
 
   create_table "articles", force: :cascade do |t|
@@ -465,49 +474,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
     t.index ["key"], name: "index_stored_files_on_key", unique: true
   end
 
-  create_table "subscription_plans", force: :cascade do |t|
-    t.string "name", null: false
-    t.text "description"
-    t.integer "price_cents", null: false
-    t.integer "duration_days", null: false
-    t.integer "max_firms", default: 1, null: false
-    t.integer "position", default: 0, null: false
-    t.boolean "active", default: true, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index "lower((name)::text) gin_trgm_ops", name: "index_subscription_plans_on_name_trigram", using: :gin
-    t.index ["name"], name: "index_subscription_plans_on_name", unique: true
-    t.check_constraint "duration_days > 0", name: "subscription_plans_duration_positive"
-    t.check_constraint "max_firms > 0", name: "subscription_plans_max_firms_positive"
-    t.check_constraint "price_cents >= 0", name: "subscription_plans_price_non_negative"
-  end
-
-  create_table "subscriptions", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.bigint "subscription_plan_id", null: false
-    t.bigint "reviewed_by_id"
-    t.integer "status", default: 0, null: false
-    t.integer "payment_method", null: false
-    t.integer "amount_cents", null: false
-    t.string "transaction_reference", null: false
-    t.string "payer_phone"
-    t.text "notes"
-    t.datetime "starts_at"
-    t.datetime "ends_at"
-    t.datetime "reviewed_at"
-    t.text "rejection_reason"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index "lower((payer_phone)::text) gin_trgm_ops", name: "index_subscriptions_on_payer_phone_trigram", using: :gin
-    t.index "lower((transaction_reference)::text) gin_trgm_ops", name: "index_subscriptions_on_transaction_reference_trigram", using: :gin
-    t.index ["payment_method", "transaction_reference"], name: "index_subscriptions_on_payment_reference", unique: true
-    t.index ["reviewed_by_id"], name: "index_subscriptions_on_reviewed_by_id"
-    t.index ["status", "ends_at"], name: "index_subscriptions_on_status_and_ends_at"
-    t.index ["subscription_plan_id"], name: "index_subscriptions_on_subscription_plan_id"
-    t.index ["user_id", "status", "ends_at"], name: "index_subscriptions_on_user_id_and_status_and_ends_at"
-    t.index ["user_id"], name: "index_subscriptions_one_pending_per_user", unique: true, where: "(status = 0)"
-  end
-
   create_table "topic_subscriptions", force: :cascade do |t|
     t.bigint "topic_id", null: false
     t.bigint "user_id"
@@ -554,6 +520,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
     t.integer "token_version", default: 0, null: false
+    t.boolean "verified", default: false, null: false
     t.index "lower((email)::text) gin_trgm_ops", name: "index_users_on_email_trigram", using: :gin
     t.index "lower((name)::text) gin_trgm_ops", name: "index_users_on_name_trigram", using: :gin
     t.index "lower((phone)::text) gin_trgm_ops", name: "index_users_on_phone_trigram", using: :gin
@@ -597,9 +564,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
-  add_foreign_key "subscriptions", "subscription_plans"
-  add_foreign_key "subscriptions", "users"
-  add_foreign_key "subscriptions", "users", column: "reviewed_by_id"
   add_foreign_key "topic_subscriptions", "devices", on_delete: :cascade
   add_foreign_key "topic_subscriptions", "topics"
   add_foreign_key "topic_subscriptions", "users"

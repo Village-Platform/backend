@@ -1,0 +1,33 @@
+# Aghour's part of the shared observability stack (github.com/dorfsys/observability, namespace
+# observability). That repo runs the collector, Prometheus, Loki, Tempo and Grafana and names no
+# service; Grafana finds these by label (README.md). Deployed by its own Argo CD Application,
+# aghour-observability (deploy/argocd/apps), from main: a merge goes live without a release.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: village
+resources:
+  - postgres-exporter.yaml
+configMapGenerator:
+  # Fixed names: a hashed one would leave a stale copy behind on every change (Argo CD doesn't prune),
+  # and Grafana would load both.
+  - name: aghour-dashboards
+    files:
+      - dashboards/aghour-overview.json
+      - dashboards/aghour-api.json
+      - dashboards/aghour-business.json
+      - dashboards/aghour-infra.json
+      - dashboards/aghour-logs.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: Aghour
+  # Alert rules, reloaded by Grafana's alerts sidecar when this changes (no restart).
+  - name: aghour-alerting
+    files:
+      - aghour-rules.yaml=rules.yaml
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_alert: "1"

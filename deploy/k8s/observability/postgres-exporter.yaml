@@ -1,0 +1,47 @@
+# Postgres metrics (pg_up, connections, database size, transactions, cache hits, locks), scraped by the
+# shared Prometheus through the prometheus.io annotations (dorfsys/observability, "Plugging a service
+# in"); series carry namespace="village".
+# Its own Deployment rather than a sidecar: adding a container to the StatefulSet would restart Postgres.
+# Logs in as a read-only "metrics" role (pg_monitor), not the app's user: the postgres-exporter Secret
+# in this namespace (README.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-exporter
+  template:
+    metadata:
+      labels:
+        app: postgres-exporter
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9187"
+    spec:
+      containers:
+        - name: postgres-exporter
+          image: quay.io/prometheuscommunity/postgres-exporter:v0.20.1
+          env:
+            - name: DATA_SOURCE_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-exporter
+                  key: DATA_SOURCE_NAME
+          ports:
+            - { name: metrics, containerPort: 9187 }
+          readinessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests: { cpu: 10m, memory: 24Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            runAsNonRoot: true
+            # The image's USER is "nobody" (a name); runAsNonRoot can only be verified on a uid.
+            runAsUser: 65534
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false

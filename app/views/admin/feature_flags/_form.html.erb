@@ -5,7 +5,7 @@
     <%= f.label :key, "المفتاح" %>
     <%# The apps look the flag up by this key, so it cannot change once created. %>
     <%= f.text_field :key, required: true, dir: "ltr", pattern: "[a-z][a-z0-9_]*", disabled: flag.persisted?,
-          placeholder: "plans" %>
+          placeholder: "new_feature" %>
     <small class="cell-sub">حروف إنجليزية صغيرة وأرقام و _ فقط. لا يمكن تغييره بعد الحفظ لأن التطبيق يقرأ الميزة به.</small>
   </div>
   <div class="field full"><%= f.label :description, "الوصف" %><%= f.text_area :description, rows: 2 %></div>

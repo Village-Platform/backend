@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Firms API", type: :request do
   let(:category) { create(:category) }
-  let(:owner) { create(:user, :subscribed) }
+  let(:owner) { create(:user, :firm_admin) }
   let(:super_admin) { create(:user, :super_admin) }
 
   describe "GET /api/v1/firms" do
@@ -89,11 +89,11 @@ RSpec.describe "Firms API", type: :request do
   describe "POST /api/v1/firms" do
     let(:params) { { firm: { name: "صيدلية النور", category_id: category.id, status: "active" } } }
 
-    it "lets a subscribed firm admin publish directly (status is not assignable by owners)" do
-      post "/api/v1/firms", params: { firm: params[:firm].merge(status: "suspended") }, headers: auth_headers(owner), as: :json
+    it "submits a firm admin's firm for review (status is not assignable by owners)" do
+      post "/api/v1/firms", params: { firm: params[:firm].merge(status: "active") }, headers: auth_headers(owner), as: :json
 
       expect(response).to have_http_status(:created)
-      expect(json.dig("data", "status")).to eq("active")
+      expect(json.dig("data", "status")).to eq("pending")
       expect(json.dig("data", "owner_id")).to eq(owner.id)
     end
 
@@ -104,24 +104,6 @@ RSpec.describe "Firms API", type: :request do
       expect(response).to have_http_status(:created)
       expect(json.dig("data", "phone")).to eq("01012345678")
       expect(Firm.find(json.dig("data", "id")).phone).to eq("01012345678")
-    end
-
-    it "submits the firm for review when the firm admin's subscription expired" do
-      unsubscribed = create(:user, :firm_admin)
-      create(:subscription, :expired, user: unsubscribed)
-
-      post "/api/v1/firms", params:, headers: auth_headers(unsubscribed), as: :json
-
-      expect(response).to have_http_status(:created)
-      expect(json.dig("data", "status")).to eq("pending")
-    end
-
-    it "enforces the plan's max_firms" do
-      create(:firm, owner:, category:) # plan allows 1
-
-      post "/api/v1/firms", params:, headers: auth_headers(owner), as: :json
-
-      expect(json.dig("error", "code")).to eq("subscription_required")
     end
 
     it "accepts Facebook and WhatsApp contact fields and returns them" do
@@ -144,10 +126,9 @@ RSpec.describe "Firms API", type: :request do
     end
   end
 
-  describe "visibility after subscription expiry" do
-    it "keeps showing active firms whose owner subscription expired" do
-      firm = create(:firm, name: "Expired owner", category:)
-      firm.owner.subscriptions.update_all(ends_at: 1.minute.ago)
+  describe "visibility" do
+    it "shows every active firm, whoever owns it" do
+      firm = create(:firm, name: "Any owner", category:, owner: create(:user))
 
       get "/api/v1/firms"
 
@@ -186,32 +167,20 @@ RSpec.describe "Firms API", type: :request do
       expect(firm.reload.name).not_to eq("Hacked")
     end
 
-    it "sends an unsubscribed owner's edit of an active firm back for review" do
+    it "keeps an owner's edit of an active firm published" do
       firm.update!(status: :active)
-      owner.subscriptions.update_all(ends_at: 1.minute.ago)
 
       patch "/api/v1/firms/#{firm.id}", params: { firm: { phone: "01099999999" } },
                                         headers: auth_headers(owner), as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(json.dig("data", "status")).to eq("pending")
-      expect(firm.reload).to be_pending
-      expect(firm.phone).to eq("01099999999")
-    end
-
-    it "keeps a subscribed owner's edit of an active firm live (they publish directly)" do
-      firm.update!(status: :active)
-
-      patch "/api/v1/firms/#{firm.id}", params: { firm: { phone: "01099999999" } },
-                                        headers: auth_headers(owner), as: :json
-
+      expect(json.dig("data", "status")).to eq("active")
       expect(firm.reload).to be_active
       expect(firm.phone).to eq("01099999999")
     end
 
     it "treats the same number typed another way as no change (no review)" do
       firm.update!(status: :active, phone: "01012345678")
-      owner.subscriptions.update_all(ends_at: 1.minute.ago)
 
       patch "/api/v1/firms/#{firm.id}", params: { firm: { phone: "0020 101 234 5678" } },
                                         headers: auth_headers(owner), as: :json

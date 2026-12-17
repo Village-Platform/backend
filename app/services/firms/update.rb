@@ -1,15 +1,10 @@
 module Firms
   # Edits a firm, and decides whether the edit needs review:
-  # - an edit of an approved (active) firm by an owner who cannot publish directly sends it back:
-  #   it turns pending, drops out of the public lists and returns once a reviewer approves it, so a
-  #   firm cannot change its name or phone after approval unseen;
   # - an owner's edit of a rejected firm resubmits it (pending again, the old reason cleared).
-  # Edits by reviewers, by subscribed firm admins of their active firms, edits of pending or
-  # moderation-suspended firms, and saves that change nothing keep the status. A firm that turns
-  # pending notifies the reviewers.
+  # Every other edit keeps the status: an owner's edit of an active firm stays published. A firm
+  # that turns pending notifies the reviewers; one a super admin's edit turns active notifies its owner.
   #
-  # A new image (`image:`, one uploaded file) is an edit like any other: a reviewer must see it before
-  # it shows on an approved firm. Removing an image is not: it cannot add anything unseen.
+  # A new image (`image:`, one uploaded file) counts as an edit, as does a change of hours.
   class Update
     def self.call(firm:, editor:, attributes: {}, image: nil) = new(firm:, editor:, attributes:, image:).call
 
@@ -42,6 +37,7 @@ module Firms
         @firm.save!
       end
       notify_reviewers if submitted
+      Firms::NotifyActivated.call(firm: @firm, editor: @editor)
       @firm
     end
 
@@ -50,7 +46,7 @@ module Firms
     def needs_review?
       return false if @editor.reviewer? || !(@firm.changed? || @image || @hours_changed)
 
-      @firm.rejected? || (@firm.active? && !@editor.can_publish_directly?)
+      @firm.rejected?
     end
 
     def notify_reviewers

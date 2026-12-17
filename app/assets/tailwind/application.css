@@ -367,7 +367,7 @@
     @apply text-bad;
   }
 
-  /* A ranked list with thin bars: secondary to the revenue chart, so neutral. */
+  /* A ranked list with thin bars, neutral. */
   .bars {
     @apply space-y-3;
   }
@@ -389,47 +389,6 @@
 
   .quick-actions {
     @apply flex flex-wrap gap-2;
-  }
-
-  /* Revenue chart: plain flex columns, no JS. Bar height is a % of the tallest month.
-     Neutral bars, the current month in gold, the amount printed over each bar. */
-  .chart-head {
-    @apply flex items-baseline justify-between gap-2 mb-4;
-  }
-  .chart-head small {
-    @apply text-xs;
-  }
-  /* pt-6 reserves the row the tallest bar's amount hangs into. */
-  .chart {
-    @apply flex items-end gap-2 sm:gap-3 h-48 pt-6 border-b border-line;
-  }
-  .chart-col {
-    @apply flex-1 h-full flex flex-col justify-end items-center min-w-0;
-  }
-  .chart-bar {
-    @apply relative w-full max-w-12 rounded-t-md bg-muted/25;
-  }
-  .chart-bar.chart-now {
-    @apply bg-gold;
-  }
-  /* Centred over its bar; physical left is fine here because centring has no direction. */
-  .chart-amount {
-    @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-xs text-muted
-           tabular-nums whitespace-nowrap hidden sm:block;
-  }
-  .chart-amount.chart-now {
-    @apply block text-goldink font-semibold;
-  }
-  .chart-labels {
-    @apply flex gap-2 sm:gap-3 mt-2;
-  }
-  /* Not truncated: on a phone a month name is ~2px wider than its column and may run into
-     the gap, which reads better than "ديس…". */
-  .chart-label {
-    @apply flex-1 min-w-0 text-center text-xs text-muted whitespace-nowrap;
-  }
-  .chart-label.chart-now {
-    @apply text-ink font-medium;
   }
 
   .feed {

@@ -35,6 +35,7 @@
   <%= filter_text f, :name_cont, "الاسم" %>
   <%= filter_text f, :phone_start, "الهاتف", ltr: true %>
   <%= filter_text f, :email_cont, "البريد", ltr: true %>
+  <%= filter_select f, :verified_eq, [ [ "موثّق", true ], [ "غير موثّق", false ] ], "التوثيق" %>
   <%= filter_range f, :created_at, "تاريخ التسجيل", as: :date %>
 <% end %>
 
@@ -81,6 +82,7 @@
                 <%= badge("محذوف", "red") %>
               <% else %>
                 <%= enum_badge(User, :role, user.role) %>
+                <% if user.verified? %><%= badge("موثّق", "green") %><% end %>
               <% end %>
             </td>
             <td><%= fmt_date(user.created_at) %></td>

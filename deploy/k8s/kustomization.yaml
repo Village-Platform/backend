@@ -9,8 +9,11 @@ resources:
   - postgres.yaml
   - migrate.yaml
   - web.yaml
+  - traffic-limits.yaml
   - cron.yaml
   - backup.yaml
+# observability/ (dashboards, alert rules, postgres-exporter) is not here: it is its own Argo CD
+# Application, aghour-observability, which follows main so a merge goes live without a release.
 # newTag here is not what runs: bin/deploy sets it on the `production` branch, which Argo CD applies.
 images:
   - name: village-platform

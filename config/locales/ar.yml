@@ -8,9 +8,6 @@ ar:
       validation_failed: "البيانات المدخلة غير صحيحة."
       bad_request: "بيانات ناقصة أو غير صحيحة."
       cannot_delete: "لا يمكن حذف هذا العنصر."
-      subscription_required: "تحتاج إلى اشتراك فعّال به أماكن متاحة لإضافة منشأة."
-      pending_subscription_exists: "لديك طلب اشتراك قيد المراجعة بالفعل."
-      invalid_state: "تمت مراجعة هذا الاشتراك بالفعل."
       invalid_password: "كلمة المرور غير صحيحة."
       duplicate: "هذا العنصر موجود بالفعل."
       rate_limited: "طلبات كثيرة، حاول مرة أخرى بعد قليل."
@@ -33,18 +30,6 @@ ar:
     super_admin: "لا يمكن حذف حساب مدير النظام من هنا. تواصل مع مدير آخر."
     too_many_attempts: "محاولات كثيرة. حاول مرة أخرى بعد قليل."
   notifications:
-    subscription_approved:
-      title: "تم تفعيل اشتراكك"
-      body: "اشتراكك في باقة %{plan} فعّال حتى %{ends_at}. يمكنك الآن إضافة منشأتك."
-    subscription_rejected:
-      title: "تم رفض طلب الاشتراك"
-      body: "تم رفض طلب الاشتراك للسبب التالي: %{reason}"
-    subscription_expiring:
-      title: "اشتراكك على وشك الانتهاء"
-      body: "ينتهي اشتراكك في باقة %{plan} خلال %{days} يوم. جدّد الاشتراك ليظل نشاطك ظاهراً."
-    subscription_expired:
-      title: "انتهى اشتراكك"
-      body: "انتهى اشتراكك في باقة %{plan} وتم إخفاء منشأتك. جدّد الاشتراك لإظهارها مرة أخرى."
     system_announcement:
       title: "%{title}"
       body: "%{body}"
@@ -56,7 +41,7 @@ ar:
       body: "أرسل %{author} خبر «%{name}» للمراجعة."
     firm_approved:
       title: "تم اعتماد منشأتك"
-      body: "تم اعتماد منشأة «%{name}». تظهر في التطبيق ما دام لديك اشتراك فعّال."
+      body: "تم اعتماد منشأة «%{name}» وبقت ظاهرة في التطبيق."
     firm_rejected:
       title: "تم رفض منشأتك"
       body: "تم رفض منشأة «%{name}» للسبب التالي: %{reason}"
@@ -78,9 +63,6 @@ ar:
     listing_expired:
       title: "إعلانك خلص"
       body: "إعلانك «%{name}» خلص. جدّده لو لسه عايز تبيع."
-  payment_methods:
-    instapay: "إنستاباي"
-    vodafone_cash: "فودافون كاش"
   activerecord:
     errors:
       models:
@@ -93,8 +75,6 @@ ar:
       category: "قسم"
       firm: "منشأة"
       article: "خبر"
-      subscription_plan: "باقة اشتراك"
-      subscription: "اشتراك"
       feature_flag: "ميزة"
       listing_category: "قسم السوق"
       listing: "إعلان"
@@ -130,18 +110,6 @@ ar:
         key: "المفتاح"
         description: "الوصف"
         enabled: "مفعّلة"
-      subscription_plan:
-        name: "اسم الباقة"
-        price_cents: "السعر"
-        duration_days: "المدة بالأيام"
-        max_firms: "أقصى عدد للمنشآت"
-      subscription:
-        subscription_plan: "الباقة"
-        payment_method: "طريقة الدفع"
-        transaction_reference: "رقم العملية"
-        payer_phone: "رقم المحوِّل"
-        notes: "ملاحظات"
-        payment_screenshot: "صورة التحويل"
       listing_category:
         name: "اسم القسم"
         icon: "الأيقونة"
@@ -210,26 +178,8 @@ ar:
         wrong_info: "معلومات غلط"
         duplicate: "مكرر"
         other: "أخرى"
-    subscription:
-      status:
-        pending: "قيد المراجعة"
-        active: "مقبول"
-        rejected: "مرفوض"
-      payment_method:
-        instapay: "إنستاباي"
-        vodafone_cash: "فودافون كاش"
-      state:
-        pending: "قيد المراجعة"
-        rejected: "مرفوض"
-        scheduled: "مجدول (تجديد)"
-        current: "ساري"
-        expired: "منتهي"
     notification:
       kind:
-        subscription_approved: "تفعيل اشتراك"
-        subscription_rejected: "رفض اشتراك"
-        subscription_expiring: "تنبيه قرب انتهاء"
-        subscription_expired: "انتهاء اشتراك"
         system_announcement: "إعلان إداري"
         firm_submitted: "منشأة للمراجعة"
         article_submitted: "خبر للمراجعة"
@@ -254,4 +204,3 @@ ar:
         article: "خبر أو مقال"
         firm: "نشاط"
         category: "تصنيف"
-        subscription: "الاشتراك"

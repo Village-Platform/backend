@@ -28,7 +28,6 @@ bundle exec rspec spec/requests/api/v1/firms_spec.rb:25     # one example by lin
 bin/rubocop                              # rubocop-rails-omakase; -a to autocorrect
 bundle exec brakeman -q --no-pager       # security scan
 
-bin/rails notifications:subscription_reminders   # the daily job, by hand
 ```
 
 `bin/rubocop` currently reports 2 pre-existing offenses in `config/application.rb` — don't treat a
@@ -79,8 +78,8 @@ source by media query.
 Admin view copy says **نشاط** and **تصنيف**, not منشأة/قسم. `config/locales/*.yml` deliberately
 still says منشأة: those strings reach the Android client, where a rename is a contract change.
 
-Admin actions that change subscription state call the same `Subscriptions::Approve` / `Reject`
-services as the API, so renewal stacking, role promotion and notifications can't drift apart.
+Admin approve / reject actions call the same `Firms::Review` / `Articles::Review` services as the
+API, so role promotion and notifications can't drift apart.
 
 ### API request pipeline
 
@@ -90,7 +89,7 @@ relies on all of them:
 - `Authentication` — `current_user` from the `Authorization: Bearer` header; `authenticate_user!`.
 - `ErrorHandling` — `rescue_from` for the whole app. **Prefer bang methods** (`create!`, `update!`,
   `find`) and let exceptions become responses rather than hand-writing error branches.
-  `Subscriptions::ReviewError` and `Pundit::NotAuthorizedError` are mapped here too.
+  `Submissions::ReviewError` and `Pundit::NotAuthorizedError` are mapped here too.
 - `Pagination` — `paginate(scope)` returns `[records, meta]`; `per_page` clamps to 50.
   `Admin::BaseController` includes it as well, so dashboard index pages paginate the same way.
 
@@ -137,28 +136,29 @@ These are easy to break from a single file and are covered by request specs:
   tokens carry `typ: "guest"` and no `sub`, and `user_from_token` refuses any typed token — keep
   that check, or a guest token reaches `User.find_by(id:)`. New endpoints get the guard for free;
   skip it only for something a client must reach before it holds a token.
-- **Firm visibility** is `Firm.visible`, currently just `active`: the owner's subscription no longer
-  hides a firm (it still gates direct publishing and `max_firms`). Any new public listing must go
+- **Firm visibility** is `Firm.visible`, currently just `active`. Any new public listing must go
   through `Firm.visible` or `policy_scope(Firm)`, so the rule stays in one place.
-- **Subscription `status` vs `state`.** The column is `pending/active/rejected`; `#state` derives the
-  user-facing `scheduled/current/expired` from `starts_at`/`ends_at`. Serializers expose both.
-- **Renewals stack.** `Subscriptions::Approve` starts the new period at `max(now, latest ends_at)`,
-  locks the user row and the subscription, and promotes `user` → `firm_admin`. Notification sending
-  happens *outside* the transaction on purpose: a failed notification must never undo an approval.
-- **An edit can send a firm or article back to review.** `Firms::Update` / `Articles::Update` turn
-  an approved record `pending` when an editor who cannot publish directly changes anything, and an
-  author's edit of a rejected one resubmits it. Reviewer edits, subscribed firm admins' edits, and
-  edits of pending or moderation-suspended records keep the status. Firm JSON carries `can: { update, destroy, moderate }` from `FirmPolicy`
+- **There are no subscriptions or plans** (dropped 2026-12-15, `DropSubscriptions`). Support is
+  optional: the InstaPay / Vodafone Cash accounts, the thank-you message, the contact links
+  (Facebook, WhatsApp) and the minimum Android `versionCode` are `AppSetting` rows edited by super
+  admins at `/admin/app_settings` and served by `GET /api/v1/app_config` (`AppSetting.app_config`,
+  unset = `null`). Only keys in `AppSetting::DEFINITIONS` exist; phones are stored via `PhoneNumber`.
+  Notification kinds 0-3 were the subscription kinds: never reuse those integers.
+- **An approved firm or article stays approved when edited.** `Firms::Update` / `Articles::Update`
+  only change the status when an author edits a *rejected* record: that resubmits it (`pending`,
+  reason cleared, reviewers notified). Every other edit, by anyone, keeps the status. Firm JSON carries `can: { update, destroy, moderate }` from `FirmPolicy`
   for the current user, which the apps use to show controls — the policy still decides.
 - **The author decides where a firm or article starts.** `FirmPolicy#create?` / `ArticlePolicy#create?`
   allow any signed-in user; `Firms::Create` / `Articles::Create` then ask
-  `User#can_publish_directly?` (reviewers always, firm admins while subscribed). Direct publishers
-  go live (firms still within `max_firms` via `can_add_firm?` → `403 subscription_required`);
-  everyone else submits `pending`, capped at `User::MAX_PENDING_SUBMISSIONS` (`403 too_many_pending`),
+  `User#can_publish_directly?` (reviewers only). Direct publishers go live; everyone else, firm
+  admins included, submits `pending`. `User#pending_cap` caps normal users at
+  `User::MAX_PENDING_SUBMISSIONS` waiting (`403 too_many_pending`); firm admins have no cap.
+  A firm's approval (`Firms::Review#approve`) notifies its owner (inbox + push) and promotes them to
+  firm admin,
   and `Submissions::NotifyReviewers` tells the super admins only (admins review from the
-  dashboard counters). Both creates lock the author row, since both limits count rows. The client never sends a status for this.
+  dashboard counters). Both creates lock the author row, since the cap counts rows. The client never sends a status for this.
 - **Roles: `admin` (3) sits beside `super_admin` as a reviewer** (`User#reviewer?`,
-  `User.reviewers`). It publishes without a subscription, its firms count as visible like a super
+  `User.reviewers`). It publishes directly, its firms count as visible like a super
   admin's, and it reviews. On the dashboard it reads every `index` / `show` page (`READ_ACTIONS`) but
   writes only through actions opened with `allow_reviewers` (approve / reject) and, on its own firms
   and articles, `allow_owners` (edit / update / destroy, checked with the API's Pundit policy; owner,
@@ -172,12 +172,11 @@ These are easy to break from a single file and are covered by request specs:
   `#published?` require approved, as do `Notifications::Destination` and `SyncPushCampaign`, so no
   push goes out for an unreviewed article. Approval makes a firm public at once. Approve / reject go through `Firms::Review` /
   `Articles::Review` from both the API and the dashboard.
-- **Guards backed by DB indexes:** one pending subscription per user, and `transaction_reference`
-  unique per `payment_method`. The race is caught by `rescue_from ActiveRecord::RecordNotUnique`.
+- **Races on unique indexes** are caught by `rescue_from ActiveRecord::RecordNotUnique` (`409 duplicate`).
 - **Feature flags fail closed.** `GET /api/v1/app_config` returns `FeatureFlag.to_h`: the `feature_flags`
-  rows (toggled at `/admin/feature_flags`) merged over `FeatureFlag::DEFAULTS`. A missing flag is off.
+  rows (toggled at `/admin/feature_flags`) merged over `FeatureFlag::DEFAULTS` (now empty). A missing flag is off.
   `key` is a contract with the Android app — `attr_readonly`, never renamed; add new keys to `DEFAULTS`.
-- **`Notifier.notify` is idempotent** via `dedupe_key`. The daily reminder job relies on this —
+- **`Notifier.notify` is idempotent** via `dedupe_key`. The daily marketplace job relies on this —
   running it twice must send nothing new.
 - **Push: the inbox is the source of truth, FCM only delivers.** `Notifier.notify` writes the
   `notifications` row and enqueues one `PushNotificationJob` per device *in the same transaction*
@@ -209,8 +208,8 @@ These are easy to break from a single file and are covered by request specs:
   automatically (`spec/support/fake_fcm.rb`); nothing in the suite reaches the network. No
   `FCM_SERVICE_ACCOUNT_JSON` = logged no-op.
 - **Instant Slack messages go through `SlackActivity`**: `#activity` (`SLACK_ACTIVITY_WEBHOOK_URL`) for
-  sign-ups, completed sign-ins, subscription requests, submissions, review decisions, campaigns, the
-  daily reminders and account deletions; every one of those is also posted to `#dorfsys-activities`
+  sign-ups, completed sign-ins, submissions, review decisions, campaigns, the
+  marketplace run and account deletions; every one of those is also posted to `#dorfsys-activities`
   (`SLACK_DORFSYS_ACTIVITIES_WEBHOOK_URL`, `SlackActivity::ACTIVITY_CHANNELS`). `#alerts`
   (`SLACK_ALERTS_WEBHOOK_URL`) gets security events only.
   A channel without its URL is off. Call the message method after the save; `say` never raises and
@@ -266,8 +265,7 @@ image. Preload with `with_attached_icon_image` / `includes(category: { icon_imag
 ## Seeds
 
 - `db/seeds.rb` is the base data every environment needs and must stay idempotent: the super admin
-  (from `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`), the 11 categories, a welcome article and
-  three subscription plans. Each category gets its default image (`Category#attach_default_icon!`,
+  (from `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`), the 11 categories and a welcome article. Each category gets its default image (`Category#attach_default_icon!`,
   `db/seeds/category_icons/<icon>.png`) only if it has none; production backfills existing rows with
   `bin/rails categories:attach_default_icons`.
 - `db/seeds/demo.rb` is loaded only in development or with `SEED_DEMO=1`. It imports the real
@@ -297,20 +295,17 @@ and JSON out — there are no model unit specs, so put new coverage at the reque
 reminders job and the custom storage service have their own specs (`spec/jobs/`, `spec/services/`).
 
 - Helpers: `json` (parsed body), `auth_headers(user)` (API), `sign_in_admin` (dashboard).
-- Factory traits carry the domain setup: `create(:user, :subscribed)` makes a firm admin with a
-  current subscription; subscriptions have `:current` / `:expired`.
+- Factory traits carry the domain setup: `create(:user, :firm_admin)`, `create(:firm, :pending)`.
 - `ActiveSupport::Testing::TimeHelpers` is included for `travel_to`.
-- **The app's time zone is Cairo and Egypt observes DST.** `Subscription#days_left` is
-  `((ends_at - now) / 1.day).ceil`, so `6.days.from_now` spanning the October fallback is 6.04 days
-  → 7. Any spec asserting a day count needs `travel_to` on a fixed date.
+- **The app's time zone is Cairo and Egypt observes DST.** A day count computed as
+  `((ends_at - now) / 1.day).ceil` across the October fallback is off by one, so any spec asserting a
+  day count needs `travel_to` on a fixed date.
 - `spec/seeds_spec.rb` runs the real seeds with `SEED_DEMO=1` and asserts both their content and
   their idempotence, so it has to be updated in the same change as `db/seeds/demo.rb`.
 - `spec/requests/admin/brand_assets_spec.rb` fails if a view references a `/brand/web/*` image that
   isn't in `public/`.
 
-Known failures as of 2026-10-25, before any change of yours: four in `spec/seeds_spec.rb` (it still
-expects the old fictional demo data that the current `db/seeds/demo.rb` no longer creates) and one
-in `spec/jobs/subscription_expiry_reminders_job_spec.rb` (the DST case above).
+As of 2026-12-15 the full suite passes.
 
 ## Style
 
@@ -321,15 +316,17 @@ and range-based scopes (`where(starts_at: ..Time.current)`).
 
 ## Deployment
 
-Production runs on a single-node k3s cluster (`deploy/k8s/`, `deploy/observability/`), built from
+Production runs on a single-node k3s cluster (`deploy/k8s/`), built from
 `Dockerfile` and rolled out with `bin/deploy`. Publishing a GitHub Release (tag on `main`; only the
 latest release) runs it on the node through a self-hosted GitHub Actions runner — a merge to `main`
 does not deploy (`.github/workflows/deploy.yml`, `deploy/runner/README.md`); the
 node takes no inbound connections. The repo is public, so never give that workflow a `pull_request`
 trigger or run CI on that runner. `bin/deploy` builds the image and commits `deploy/k8s` (with the
-tag) and `deploy/observability` to the `production` branch; **Argo CD** (`deploy/argocd/`) applies
+tag) to the `production` branch; **Argo CD** (`deploy/argocd/`) applies
 that branch with self-heal, so `kubectl apply`/`edit` on those resources gets reverted, and the
-`newTag` on main is not what is live.
+`newTag` on main is not what is live. Monitoring (collector, Prometheus, Loki, Tempo, Grafana) is
+a shared stack in another repo, github.com/dorfsys/observability; this repo ships only its own part,
+`deploy/k8s/observability/` (dashboards, alert rules, postgres-exporter), which Grafana finds by label.
 
 - Background jobs: **Solid Queue**, tables in the primary database, run inside Puma when
   `SOLID_QUEUE_IN_PUMA=1` (set in `deploy/k8s/config.yaml` and `.env.example`; otherwise run
@@ -339,7 +336,7 @@ that branch with self-heal, so `kubectl apply`/`edit` on those resources gets re
 - Database backups: the `db-backup` `CronJob` (`deploy/k8s/backup.yaml`) dumps every 12 hours, reports each run to Slack #activity, and uploads
   through an rclone `crypt` remote to Cloudflare R2. Setup and restore are in `deploy/k8s/README.md`.
   `BACKUP_PASSPHRASE` is the only key to the backups.
-- The daily reminders: a k8s `CronJob` curls `GET /internal/cron/subscription_reminders` with
+- The marketplace expiry: a k8s `CronJob` curls `GET /internal/cron/listing_expiry` with
   `CRON_SECRET`, compared with `secure_compare` (`Internal::CronController`).
 
 ## Deployment constraints

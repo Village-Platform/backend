@@ -76,12 +76,12 @@ RSpec.describe SlackActivityJob do
       expect(enqueued_texts.last.first).to include("failed: auth")
     end
 
-    it "posts the daily reminders count to both activity channels" do
-      SlackActivity.reminders_sent(3)
+    it "posts the daily marketplace run to both activity channels" do
+      SlackActivity.listings_expired(expired: 3, reminded: 1)
 
       expect(enqueued_texts).to eq([
-        [ "⏰ Daily subscription reminders: 3 sent", "activity" ],
-        [ "⏰ Daily subscription reminders: 3 sent", "dorfsys_activities" ]
+        [ "🛒 Daily marketplace run: 3 listing(s) expired, 1 expiry reminder(s) sent", "activity" ],
+        [ "🛒 Daily marketplace run: 3 listing(s) expired, 1 expiry reminder(s) sent", "dorfsys_activities" ]
       ])
     end
 
@@ -95,9 +95,9 @@ RSpec.describe SlackActivityJob do
       allow(SlackActivity).to receive(:webhook_url).with("activity").and_return("https://hooks.slack.com/services/T0/B0/a")
       allow(SlackActivity).to receive(:webhook_url).with("dorfsys_activities").and_return(nil)
 
-      SlackActivity.reminders_sent(1)
+      SlackActivity.listings_expired(expired: 1, reminded: 0)
 
-      expect(enqueued_texts).to eq([ [ "⏰ Daily subscription reminders: 1 sent", "activity" ] ])
+      expect(enqueued_texts).to eq([ [ "🛒 Daily marketplace run: 1 listing(s) expired, 0 expiry reminder(s) sent", "activity" ] ])
     end
 
     it "says a burst of rate-limited logins once per window" do
@@ -111,7 +111,7 @@ RSpec.describe SlackActivityJob do
     it "never raises, even when enqueueing fails" do
       allow(SlackActivityJob).to receive(:perform_later).and_raise(ActiveRecord::ConnectionNotEstablished)
 
-      expect { SlackActivity.reminders_sent(1) }.not_to raise_error
+      expect { SlackActivity.account_deleted("user") }.not_to raise_error
     end
   end
 end

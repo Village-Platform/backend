@@ -4,7 +4,7 @@ RSpec.describe "Notifications API", type: :request do
   let(:user) { create(:user) }
 
   def notify(target = user, key: nil)
-    Notifier.notify(user: target, kind: :subscription_rejected, dedupe_key: key, reason: "x")
+    Notifier.notify(user: target, kind: :firm_rejected, dedupe_key: key, name: "x", reason: "x")
   end
 
   it "lists only my notifications with an unread count" do
@@ -177,12 +177,12 @@ RSpec.describe "Notifications API", type: :request do
       expect { notify(key: "same") }.not_to have_enqueued_job(PushNotificationJob)
     end
 
-    it "adds the destination to data and keeps subscription_id" do
-      subscription = create(:subscription, user:)
-      Subscriptions::Reject.call(subscription:, reviewer: create(:user, :super_admin), reason: "صورة غير واضحة")
+    it "adds the destination to data and keeps firm_id" do
+      firm = create(:firm, :pending, owner: user)
+      Firms::Review.reject(firm:, reviewer: create(:user, :super_admin), reason: "صورة غير واضحة")
 
       data = user.notifications.last.data
-      expect(data).to include("subscription_id" => subscription.id, "screen" => "subscription", "id" => subscription.id.to_s)
+      expect(data).to include("firm_id" => firm.id, "screen" => "firm", "id" => firm.id.to_s)
     end
   end
 end

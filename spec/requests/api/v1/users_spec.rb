@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Public profiles API", type: :request do
   let(:category) { create(:category) }
-  let(:owner) { create(:user, :subscribed, name: "Nour") }
+  let(:owner) { create(:user, :firm_admin, name: "Nour") }
 
   describe "GET /api/v1/users/:id" do
     it "shows a user who has a live firm, without private fields" do
@@ -62,7 +62,7 @@ RSpec.describe "Public profiles API", type: :request do
 
       get "/api/v1/firms/#{firm.id}"
 
-      expect(json.dig("data", "owner")).to eq("id" => owner.id, "name" => "Nour", "avatar_url" => nil)
+      expect(json.dig("data", "owner")).to eq("id" => owner.id, "name" => "Nour", "verified" => false, "avatar_url" => nil)
     end
 
     it "leaves out staff owners (directory entries imported by the team)" do
