@@ -48,7 +48,10 @@ RSpec.describe SlackActivityJob do
     it "escapes names and shows only the phone's last four digits" do
       SlackActivity.signed_in(user, surface: "admin")
 
-      expect(enqueued_texts).to eq([ [ "🔑 *Ahmed &lt;!channel&gt;* (super_admin, ****5678) signed in to the dashboard with password", "activity" ] ])
+      expect(enqueued_texts).to eq([
+        [ "🔑 *Ahmed &lt;!channel&gt;* (super_admin, ****5678) signed in to the dashboard with password", "activity" ],
+        [ "🔑 *Ahmed &lt;!channel&gt;* (super_admin, ****5678) signed in to the dashboard with password", "dorfsys_activities" ]
+      ])
     end
 
     it "links to the dashboard when APP_URL is set" do
@@ -68,15 +71,33 @@ RSpec.describe SlackActivityJob do
       SlackActivity.campaign_finished(sent)
       SlackActivity.campaign_finished(failed)
 
-      expect(enqueued_texts.map(&:last)).to eq(%w[ activity alerts ])
+      expect(enqueued_texts.map(&:last)).to eq(%w[ activity dorfsys_activities alerts ])
       expect(enqueued_texts.first.first).to include("sent to 42 inbox(es)")
       expect(enqueued_texts.last.first).to include("failed: auth")
     end
 
-    it "posts the daily reminders count" do
+    it "posts the daily reminders count to both activity channels" do
       SlackActivity.reminders_sent(3)
 
-      expect(enqueued_texts).to eq([ [ "⏰ Daily subscription reminders: 3 sent", "activity" ] ])
+      expect(enqueued_texts).to eq([
+        [ "⏰ Daily subscription reminders: 3 sent", "activity" ],
+        [ "⏰ Daily subscription reminders: 3 sent", "dorfsys_activities" ]
+      ])
+    end
+
+    it "keeps alerts out of #dorfsys-activities" do
+      SlackActivity.say("🚨 test", channel: "alerts")
+
+      expect(enqueued_texts).to eq([ [ "🚨 test", "alerts" ] ])
+    end
+
+    it "posts to #dorfsys-activities only when its own webhook is set" do
+      allow(SlackActivity).to receive(:webhook_url).with("activity").and_return("https://hooks.slack.com/services/T0/B0/a")
+      allow(SlackActivity).to receive(:webhook_url).with("dorfsys_activities").and_return(nil)
+
+      SlackActivity.reminders_sent(1)
+
+      expect(enqueued_texts).to eq([ [ "⏰ Daily subscription reminders: 1 sent", "activity" ] ])
     end
 
     it "says a burst of rate-limited logins once per window" do

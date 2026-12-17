@@ -210,7 +210,9 @@ These are easy to break from a single file and are covered by request specs:
   `FCM_SERVICE_ACCOUNT_JSON` = logged no-op.
 - **Instant Slack messages go through `SlackActivity`**: `#activity` (`SLACK_ACTIVITY_WEBHOOK_URL`) for
   sign-ups, completed sign-ins, subscription requests, submissions, review decisions, campaigns, the
-  daily reminders and account deletions; `#alerts` (`SLACK_ALERTS_WEBHOOK_URL`) for security events.
+  daily reminders and account deletions; every one of those is also posted to `#dorfsys-activities`
+  (`SLACK_DORFSYS_ACTIVITIES_WEBHOOK_URL`, `SlackActivity::ACTIVITY_CHANNELS`). `#alerts`
+  (`SLACK_ALERTS_WEBHOOK_URL`) gets security events only.
   A channel without its URL is off. Call the message method after the save; `say` never raises and
   `SlackActivityJob` does the HTTP, so Slack can never break a request. Bursty events use `say_once`.
   Messages carry name, role and at most the phone's last four digits, and escape `<>&` so user text
