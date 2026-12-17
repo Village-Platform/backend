@@ -160,6 +160,36 @@ Only while `pending` (the customer changed their mind before the restaurant acce
 not_cancellable`: the customer calls the restaurant. Cancelling a cancelled order answers `200`
 again.
 
+### `GET /partner/v1/orders/{id}/tracking`
+
+Where the driver is, so the customer can watch their order arrive. Only while the order is
+`out_for_delivery`; at any other status it answers `404 not_found`, so the partner stops asking once
+the order is delivered.
+
+```jsonc
+{
+  "data": {
+    "order_id": 9876,
+    "status": "out_for_delivery",
+    "driver": { "first_name": "محمود" },
+    "position": {                          // null when the driver has sent no fix in the last 5 minutes
+      "lat": 30.29912,
+      "lng": 31.14703,
+      "recorded_at": "2026-12-17T19:31:05+02:00"
+    },
+    "distance_m": 420                      // straight line to the delivery pin; null without a pin or position
+  }
+}
+```
+
+- The customer sees the driver's **first name and latest position only**: no last name, phone,
+  photo, vehicle or route history, and nothing before the order goes out. The customer calls the
+  restaurant, never the driver.
+- Positions arrive from the driver app every few seconds. Ask at most every 15 seconds per order;
+  DorfSys may cache the answer for 10 seconds and counts these calls in the partner's request rate.
+- A driver can carry several orders of one restaurant at once; every one of them shows the same
+  driver.
+
 ### Order object
 
 ```jsonc
@@ -198,7 +228,8 @@ again.
 }
 ```
 
-Never includes driver details, staff names, or other customers' data.
+Never includes driver details (the [tracking route](#get-partnerv1ordersidtracking) is the only place
+a driver appears), staff names, or other customers' data.
 
 **Statuses:** `pending` (waiting for the restaurant) → `received` (accepted) → `preparing` → `ready` →
 `out_for_delivery` → `delivered`; `cancelled` from `pending`, or by staff until `out_for_delivery`.
@@ -260,6 +291,10 @@ public order status), 6 and 7 on the public routes:
 5. **`steps`** in the order object for "the time of each step".
 6. **`409 not_cancellable`** for a late cancel, and an idempotent cancel of a cancelled order.
 7. **The menu omits unavailable items, sizes and extras,** and drops `is_available`.
+8. **Driver tracking** (`GET /partner/v1/orders/{id}/tracking`), added 2026-12-17 with DorfSys's
+   agreement: the driver's first name and position while the order is out for delivery. Tracked in
+   dorfsys/dorfsys (partner tracking), Village-Platform/backend and Village-Platform/android issues
+   linked from epic #262. The epic's "out of scope" no longer lists it.
 
 ### Notes from the DorfSys review
 
