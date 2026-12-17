@@ -28,6 +28,9 @@ data:
   ASSUME_SSL: "1"
   # Base of the dashboard links in Slack messages (SlackActivity).
   APP_URL: https://aghour.dorfsys.com
+  # Where the Android app finds DorfSys to order food (app_config, docs/food-ordering.md). The tab also
+  # needs the food_ordering flag, which stays off until DorfSys serves the /aghour routes.
+  DORFSYS_API_URL: https://api.dorfsys.com
   FORCE_SSL: "1"
   # Telemetry to the shared collector (github.com/dorfsys/observability; the namespace's
   # observability.dorfsys.com/telemetry label lets it in). Comment the endpoint out to stop

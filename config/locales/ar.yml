@@ -11,6 +11,7 @@ ar:
       invalid_password: "كلمة المرور غير صحيحة."
       duplicate: "هذا العنصر موجود بالفعل."
       rate_limited: "طلبات كثيرة، حاول مرة أخرى بعد قليل."
+      ordering_unavailable: "الطلب من المطاعم مش متاح دلوقتي. جرّب تاني بعد شوية."
       invalid_image_type: "يجب أن تكون صورة بصيغة PNG أو JPEG أو WEBP"
       file_too_large: "يجب أن يكون حجمها أقل من %{size}"
       too_many_images: "لا يمكن أن تزيد عن %{count} صور"

@@ -41,6 +41,10 @@ module AghourServices
     # app versions without guest tokens keep working; flip it once tokenless traffic has died down.
     config.x.api_token_required = ENV["API_TOKEN_REQUIRED"] == "1"
 
+    # Where the Android app finds DorfSys to order food (docs/food-ordering.md), sent in app_config so it
+    # can change without an app release. Unset: the app shows no Food Delivery tab.
+    config.x.dorfsys_api_url = ENV["DORFSYS_API_URL"].presence
+
     # Authenticator-app (TOTP) code at dashboard sign-in for reviewers (ReviewerMfa):
     #   off      - password only (default)
     #   optional - reviewers who enrolled must enter a code; others may enroll from the dashboard

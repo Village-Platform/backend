@@ -200,6 +200,11 @@ These are easy to break from a single file and are covered by request specs:
 - **Devices belong to an install, not a token.** `devices.installation_id` is stable, `token`
   rotates. An anonymous request can never modify a device that has a user (`Devices::OwnershipError`
   → 403); logout calls `detach`, which also pulls the token out of that user's topics.
+- **Food ordering: the Android app talks to DorfSys directly** (`docs/food-ordering.md`); our backend
+  never relays a menu, cart or order. It only signs a 15-minute ES256 token for signed-in users
+  (`POST /api/v1/dorfsys/token`, `DorfsysToken`), which DorfSys verifies with our public key, and sends
+  `dorfsys_api_url` in `app_config`. The token carries the user's id, name and phone: never add more
+  without changing the contract with DorfSys. The tab is behind the `food_ordering` flag.
 - **All Google calls go through `Fcm.client`** (`Fcm::Client`, a thin layer over the `fcm` gem that
   turns its status hashes into `Fcm::*` errors): `send_to_token(s)`, `send_to_topic(s)`,
   `send_to_condition`, and topic membership through the gem's `batch_topic_subscription`.

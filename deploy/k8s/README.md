@@ -28,6 +28,12 @@ Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWO
 (the **production** Firebase project's service-account key, as one line of JSON; without it pushes are skipped).
 `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `BACKUP_PASSPHRASE` and the optional
 `BACKUP_HEALTHCHECK_URL` drive the database backup (see **Backups**).
+`DORFSYS_TOKEN_PRIVATE_KEY` and `DORFSYS_TOKEN_KEY_ID` sign the tokens signed-in users show DorfSys to
+order food (`docs/food-ordering.md`; without them nobody can order). Make a pair with
+`bin/rails dorfsys:token_key`, put the private key on **one line** with `\n` for each line break (an env
+file holds no multi-line values), and give DorfSys the public key under that key id
+(`bin/rails dorfsys:token_public_key` prints it again). To rotate, give DorfSys the new public key beside
+the old one first, then change ours.
 `SUPER_ADMIN_PASSWORD` is only read by the seeds, i.e. on the first boot against an empty database.
 `FIREBASE_WEB_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_WEB_APP_ID`,
 `FIREBASE_VAPID_KEY` turn on dashboard web push (`Admin::PushHelper`; it stays off while any is missing).

@@ -1,7 +1,7 @@
 # Food ordering: the Aghour app and DorfSys
 
-Epic #262. Decided 2026-12-17. This replaces the partner-API design in `docs/partner-api.md` (a
-backend proxy with a partner key), which was dropped before it shipped. What DorfSys agreed in that
+Epic #262. Decided 2026-12-17. This replaces the partner-API design (a backend
+proxy with a partner key, last written up in #271), which was dropped before it shipped. What DorfSys agreed in that
 review still holds where this document reuses it: the error codes, the menu and order shapes, `steps`,
 E.164 phones, and what the customer may see of the driver.
 
@@ -148,7 +148,7 @@ key rather than store the token.
 
 ### `GET /aghour/orders/{tracking_token}/tracking`
 
-The partner contract's tracking route (`docs/partner-api.md`, dorfsys/dorfsys#224), with the user's
+The partner contract's tracking route (#271, dorfsys/dorfsys#224), with the user's
 token in place of the partner key. Only for the token's own order (another user's order answers
 `404`, like a wrong token), and only while it is `out_for_delivery`; at any other status it answers
 `404 not_found`, so the app stops asking once the order is delivered.
@@ -227,7 +227,7 @@ branches on `code`. Phones come back in E.164 (`+2010…`).
 
 | Where | Issue | Work |
 |---|---|---|
-| Aghour backend | replaces #263 | `POST /api/v1/dorfsys/token`, signing key in a secret, `dorfsys_api_url` in `app_config`; remove the partner client (#270) and `docs/partner-api.md` |
+| Aghour backend | replaces #263 | `POST /api/v1/dorfsys/token`, signing key in a secret, `dorfsys_api_url` in `app_config`; remove the partner client (#270) and the partner contract |
 | Aghour backend | replaces #264, #265 | `POST /api/v1/dorfsys/events`: signature, dedupe, `Notifier.notify` with the `food_order` screen |
 | Aghour backend | close #274 | No tracking proxy: the app asks DorfSys |
 | DorfSys | replaces #202, #204 | Aghour token verification; the show-in-Aghour switch; `GET /aghour/restaurants`; `POST /aghour/restaurants/{slug}/orders` with per-user limits; `GET /aghour/me/orders`; `GET /aghour/orders/{token}` |
