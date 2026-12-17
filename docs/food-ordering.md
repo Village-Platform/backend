@@ -98,7 +98,8 @@ section lists only what the app relies on and what is new.
 | `GET /public/restaurants/{slug}/menu` | none | exists | The menu, 60 s cache with `ETag`; unavailable items, sizes and extras left out |
 | `POST /aghour/restaurants/{slug}/orders` | required | **new** | Places a `pending` order for the token's user |
 | `GET /aghour/me/orders` | required | **new** | The user's orders, newest first |
-| `GET /public/orders/{tracking_token}` | none | exists | One order: status, `steps`, items, totals, restaurant phone |
+| `GET /aghour/orders/{tracking_token}` | required | **new** | One of the user's orders, the body of `GET /public/orders/{tracking_token}` |
+| `GET /public/orders/{tracking_token}` | none | exists | One order: status, `steps`, items, totals, restaurant phone (not used by the app) |
 | `POST /public/orders/{tracking_token}/cancel` | none | exists | Cancels while `pending` (`409 not_cancellable` after) |
 | `GET /aghour/orders/{tracking_token}/tracking` | required | **new** | The driver's first name and latest position while the order is out for delivery |
 
@@ -133,10 +134,17 @@ The response is the public route's (`tracking_token`, `status_url`), and the ord
 
 The token user's orders across restaurants, newest first, 20 per page (`?before=<created_at>` for
 more). Each item: `tracking_token`, `restaurant_slug`, `restaurant_name`, `status`, `cancel_reason`,
-`total_cents`, `created_at`. The app opens one with `GET /public/orders/{tracking_token}`.
+`total_cents`, `created_at`. Orders show here for 90 days.
 
-Orders show here for 90 days. The public status link still stops working 48 hours after an order
-ends; that rule is for forwarded links and does not apply to this route.
+### `GET /aghour/orders/{tracking_token}`
+
+The same body as `GET /public/orders/{tracking_token}`, for the token user's own order only (another
+user's order answers `404`), for 90 days. The app opens orders with this route, because the public
+link stops working 48 hours after an order ends; that rule is for forwarded links.
+
+DorfSys stores only a hash of the tracking token today. The token is derived from the order's
+`Idempotency-Key` and a server secret, so `GET /aghour/me/orders` can derive it again from the stored
+key rather than store the token.
 
 ### `GET /aghour/orders/{tracking_token}/tracking`
 
@@ -171,7 +179,7 @@ token in place of the partner key. Only for the token's own order (another user'
 
 ## Status updates
 
-- **While the order screen is open,** the app polls `GET /public/orders/{tracking_token}` every 20
+- **While the order screen is open,** the app polls `GET /aghour/orders/{tracking_token}` every 20
   seconds and stops at `delivered` or `cancelled`.
 - **Otherwise, push.** DorfSys posts every status change of an Aghour order to our backend, which
   writes an inbox row and pushes to the user's devices through `Notifier.notify`. DorfSys never sees
@@ -201,7 +209,7 @@ X-Dorfsys-Signature: t=1734444130,v1=<hex HMAC-SHA256 of "t.body" with DORFSYS_W
   anything else we accept, including an unknown user (deleted account) or an event we already have.
 - DorfSys keeps events in an outbox and retries with backoff for 24 hours, so a deploy on our side
   loses nothing. Events can arrive twice or out of order; the push says the status in the event, and
-  the app shows what `GET /public/orders/{token}` says.
+  the app shows what `GET /aghour/orders/{tracking_token}` says.
 - Pushes go out for `received` (accepted), `out_for_delivery`, `delivered` and `cancelled` (with the
   reason). `preparing` and `ready` update the inbox only. The destination is a new screen,
   `food_order`, with `id` the tracking token (`docs/push-notifications.md`).
@@ -222,7 +230,7 @@ branches on `code`. Phones come back in E.164 (`+2010…`).
 | Aghour backend | replaces #263 | `POST /api/v1/dorfsys/token`, signing key in a secret, `dorfsys_api_url` in `app_config`; remove the partner client (#270) and `docs/partner-api.md` |
 | Aghour backend | replaces #264, #265 | `POST /api/v1/dorfsys/events`: signature, dedupe, `Notifier.notify` with the `food_order` screen |
 | Aghour backend | close #274 | No tracking proxy: the app asks DorfSys |
-| DorfSys | replaces #202, #204 | Aghour token verification; the show-in-Aghour switch; `GET /aghour/restaurants`; `POST /aghour/restaurants/{slug}/orders` with per-user limits; `GET /aghour/me/orders` |
+| DorfSys | replaces #202, #204 | Aghour token verification; the show-in-Aghour switch; `GET /aghour/restaurants`; `POST /aghour/restaurants/{slug}/orders` with per-user limits; `GET /aghour/me/orders`; `GET /aghour/orders/{token}` |
 | DorfSys | #205, reworded | Order events for Aghour orders: outbox, signature, retries |
 | DorfSys | #224, reworded | `GET /aghour/orders/{token}/tracking`, for the token's user |
 | DorfSys | #206 | The Aghour badge on orders and the show-in-Aghour switch, in the restaurant app and the console |
