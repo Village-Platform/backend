@@ -82,4 +82,17 @@ RSpec.describe HomeBanner do
 
     expect(described_class.ordered).to eq([ second_at_position, first_at_position, later_position ])
   end
+
+  it "accepts a web link or an app screen as its destination, and nothing else" do
+    %w[ https://aghour.example/x http://a.b firm:12 article:5 listing:7 category:3 ].each do |destination|
+      expect(build(:home_banner, destination:)).to be_valid, destination
+    end
+    %w[ firm: firm:abc market ftp://x javascript:alert(1) ].each do |destination|
+      expect(build(:home_banner, destination:)).not_to be_valid, destination
+    end
+  end
+
+  it "treats a blank destination as none" do
+    expect(build(:home_banner, destination: "  ").tap(&:validate).destination).to be_nil
+  end
 end

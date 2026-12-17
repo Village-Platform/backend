@@ -7,7 +7,7 @@ RSpec.describe "Home banners API", type: :request do
 
   it "lists active banners in position order with the expected fields and image URL" do
     later = create(:home_banner, title: "Later", position: 2, description: nil, destination: nil)
-    first = create(:home_banner, title: "First", position: 1, description: "Details", destination: "/firms")
+    first = create(:home_banner, title: "First", position: 1, description: "Details", destination: "category:3")
     create(:home_banner, active: false, title: "Hidden", position: 0)
 
     get "/api/v1/home_banners"
@@ -18,7 +18,7 @@ RSpec.describe "Home banners API", type: :request do
       "id" => first.id,
       "title" => "First",
       "description" => "Details",
-      "destination" => "/firms",
+      "destination" => "category:3",
       "position" => 1
     )
     expect(json["data"].first["image_url"]).to start_with("/rails/active_storage/blobs/proxy/")

@@ -109,6 +109,10 @@ ar:
           attributes:
             description:
               required_without_title: "اكتب عنوان أو وصف للإعلان"
+        home_banner:
+          attributes:
+            destination:
+              banner_destination: "يجب أن تكون رابطًا يبدأ بـ https:// أو firm: / article: / listing: / category: متبوعة برقم"
     models:
       user: "مستخدم"
       category: "قسم"
@@ -168,6 +172,9 @@ ar:
       listing_image:
         file: "الصورة"
         position: "الترتيب"
+      home_banner:
+        title: "العنوان"
+        destination: "الوجهة"
       emergency_number:
         name: "الاسم"
         number: "الرقم"

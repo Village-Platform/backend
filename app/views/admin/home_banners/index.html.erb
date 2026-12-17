@@ -1,6 +1,6 @@
-<%= page_header "بانرات الصفحة الرئيسية", subtitle: "ترتيب البانرات وحالة ظهورها في التطبيق" do %>
+<%= page_header "الإعلانات الرئيسية", subtitle: "ترتيب الإعلانات اللي في أول الصفحة الرئيسية للتطبيق وحالة ظهورها" do %>
   <% if current_admin.super_admin? %>
-    <%= link_to new_admin_home_banner_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة بانر<% end %>
+    <%= link_to new_admin_home_banner_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة إعلان<% end %>
   <% end %>
 <% end %>
 
@@ -24,7 +24,7 @@
               <% if current_admin.super_admin? %>
                 <%= link_to edit_admin_home_banner_path(banner), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
                 <%= button_to admin_home_banner_path(banner), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف",
-                      form: { data: { confirm: "حذف هذا البانر؟" } } do %><%= icon(:trash, size: 16) %><% end %>
+                      form: { data: { confirm: "حذف هذا الإعلان؟" } } do %><%= icon(:trash, size: 16) %><% end %>
               <% end %>
             </td>
           </tr>
@@ -32,7 +32,7 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد بانرات بعد.") %>
+    <%= empty_state("لا توجد إعلانات رئيسية بعد.") %>
   <% end %>
 </div>
 <%= render "admin/shared/pagination", pagy: @pagy %>

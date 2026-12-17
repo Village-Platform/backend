@@ -17,6 +17,7 @@
 #  rejection_reason :text
 #  reviewed_at      :datetime
 #  status           :integer          default("pending"), not null
+#  verified         :boolean          default(FALSE), not null
 #  whatsapp         :string
 #  working_hours    :string
 #  created_at       :datetime         not null
@@ -46,7 +47,7 @@ class Firm < ApplicationRecord
   # Public: what FirmSerializer shows. `owner` is admin-only — it leads to the owner's phone.
   ransack_tiers public: %w[ id name description phone whatsapp address working_hours status
                             category_id owner_id created_at ],
-                admin: %w[ updated_at deleted_at ],
+                admin: %w[ updated_at deleted_at verified ],
                 public_associations: %w[ category ],
                 admin_associations: %w[ owner ]
 

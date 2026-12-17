@@ -15,7 +15,7 @@ RSpec.describe "Admin firm advertisements", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body.index(second.firm.name)).to be < response.body.index(first.firm.name)
     expect(response.body.index(first.firm.name)).to be < response.body.index(later.firm.name)
-    expect(response.body).to include("نشاط قيد المراجعة", "ظاهر للجمهور", "لا")
+    expect(response.body).to include("نشاط قيد المراجعة", "ظاهر للناس", "لا")
     expect(FirmAdvertisement.for_visible_firms).not_to include(hidden_ad)
   end
 

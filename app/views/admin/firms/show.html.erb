@@ -13,6 +13,12 @@
   <% else %>
     <%= enum_badge(Firm, :status, @firm.status) %>
     <% if @firm.rejected? %><%= badge("مرفوض", "red") %><% end %>
+    <% if @firm.verified? %><%= badge("موثّق", "green") %><% end %>
+    <% if current_admin.super_admin? %>
+      <%= button_to toggle_verified_admin_firm_path(@firm), method: :patch, class: "btn btn-ghost" do %>
+        <%= icon(:check, size: 16) %> <%= @firm.verified? ? "إلغاء التوثيق" : "توثيق النشاط" %>
+      <% end %>
+    <% end %>
     <% if @firm.pending? || @firm.rejected? || (current_admin.super_admin? && @firm.suspended?) %>
       <%= button_to approve_admin_firm_path(@firm), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> اعتماد<% end %>
     <% end %>

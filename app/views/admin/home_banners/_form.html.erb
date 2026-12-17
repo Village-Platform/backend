@@ -3,11 +3,14 @@
   <div class="form-grid">
     <div class="field full"><%= f.label :title, "العنوان" %><%= f.text_field :title, required: true %></div>
     <div class="field full"><%= f.label :description, "الوصف (اختياري)" %><%= f.text_area :description, rows: 3 %></div>
-    <div class="field full"><%= f.label :destination, "الرابط أو الوجهة (اختياري)" %><%= f.text_field :destination, dir: "ltr" %></div>
+    <div class="field full">
+      <%= f.label :destination, "الرابط أو الوجهة (اختياري)" %><%= f.text_field :destination, dir: "ltr", placeholder: "https://… أو firm:12" %>
+      <div class="hint">رابط يبدأ بـ https:// يفتح في المتصفح، أو شاشة في التطبيق: firm:رقم النشاط، article:رقم الخبر، listing:رقم إعلان السوق، category:رقم التصنيف. بدونه لا يُفتح شيء عند الضغط.</div>
+    </div>
     <div class="field">
-      <%= f.label :image, "صورة البانر" %>
+      <%= f.label :image, "صورة الإعلان" %>
       <% if home_banner.image.attached? && home_banner.image.persisted? %>
-        <div class="banner-preview"><%= image_tag url_for(home_banner.image), alt: "معاينة البانر" %></div>
+        <div class="banner-preview"><%= image_tag url_for(home_banner.image), alt: "معاينة الإعلان" %></div>
       <% end %>
       <%= f.file_field :image, accept: HomeBanner::IMAGE_CONTENT_TYPES.join(",") %>
       <div class="hint">PNG أو JPEG أو WEBP، بحد أقصى 4MB. الصورة مطلوبة.</div>

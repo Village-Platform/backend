@@ -5,7 +5,7 @@ class FirmSerializer
   # `can` tells the apps which controls to show for `user` (nil = guest); the policy still decides.
   # `favorite_ids` is the set of firm ids the user saved, read once per page (Favorite.ids_for);
   # without it, it is looked up for this one firm.
-  def self.render(firm, user: nil, at: Time.current, favorite_ids: nil)
+  def self.render(firm, user: nil, at: Time.current, favorite_ids: nil, advertised_ids: nil)
     policy = FirmPolicy.new(user, firm)
     favorite_ids ||= Favorite.ids_for(user, [ firm ])
     opening = Firms::OpeningHours.status(firm, at:)
@@ -26,6 +26,10 @@ class FirmSerializer
       hours_note: firm.hours_note,
       hours: firm.hours.map { |h| render_hour(h) },
       is_featured: firm.featured,
+      # The green verified badge, granted by super admins.
+      verified: firm.verified,
+      # Shown first in its category as an ad (FirmsController#ads_first): the apps tag it «إعلان».
+      advertised: advertised_ids&.include?(firm.id) || false,
       status: firm.status,
       rejection_reason: firm.rejection_reason,
       owner_id: firm.owner_id,
