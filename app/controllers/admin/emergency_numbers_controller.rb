@@ -40,7 +40,8 @@ module Admin
     end
 
     def number_params
-      params.require(:emergency_number).permit(:name, :number, :position)
+      params.require(:emergency_number).permit(:name, :number, :alternative_number, :position, :category, :icon,
+                                               :show_on_home, :home_label, tags: [])
     end
   end
 end

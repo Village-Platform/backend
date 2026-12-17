@@ -1,0 +1,24 @@
+# The emergency directory as the Android app shipped it (EmergencyContactsRepository, #71). Read by
+# the migration that added the directory fields (production never runs the seeds) and by db/seeds.rb.
+# Rows are matched on `number`: numbers already there keep what admins set in the dashboard.
+# Keys: category, tags and icon come from EmergencyNumber::CATEGORIES / TAGS / ICONS.
+- { name: "الإسعاف", number: "123", category: critical, tags: [immediate, health], icon: ambulance, show_on_home: true, home_label: "الإسعاف" }
+- { name: "شرطة النجدة", number: "122", category: critical, tags: [immediate], icon: police, show_on_home: true, home_label: "النجدة" }
+- { name: "المطافئ والحماية المدنية", number: "180", category: critical, tags: [immediate], icon: fire, show_on_home: true, home_label: "المطافئ" }
+- { name: "الرعاية الحرجة والعاجلة", number: "16474", category: critical, tags: [immediate, health], icon: hospital }
+- { name: "خط نجدة الطفل", number: "16000", category: critical, tags: [immediate], icon: child }
+- { name: "مستشفى طوخ المركزي", number: "0132460004", category: local_services, tags: [local_services, health], icon: hospital }
+- { name: "مركز شرطة طوخ", number: "0132460003", category: local_services, tags: [local_services], icon: station }
+- { name: "إدارة كهرباء طوخ", number: "0132465116", category: local_services, tags: [local_services, utilities], icon: electricity }
+- { name: "غرفة عمليات محافظة القليوبية", number: "114", alternative_number: "0133222979", category: local_services, tags: [immediate, local_services], icon: government }
+- { name: "طوارئ مياه الشرب بالقليوبية", number: "01200288880", category: local_services, tags: [local_services, utilities], icon: water }
+- { name: "طوارئ الكهرباء", number: "121", category: utilities, tags: [utilities], icon: electricity }
+- { name: "طوارئ الغاز الطبيعي", number: "129", category: utilities, tags: [utilities], icon: gas }
+- { name: "مياه الشرب", number: "125", category: utilities, tags: [utilities], icon: water }
+- { name: "طوارئ الصرف الصحي", number: "175", category: utilities, tags: [utilities], icon: sewage }
+- { name: "شرطة المرور", number: "128", category: other, tags: [immediate, roads], icon: traffic }
+- { name: "نجدة الطرق السريعة", number: "01221110000", category: other, tags: [immediate, roads], icon: highway }
+- { name: "طوارئ الصحة", number: "105", category: other, tags: [health], icon: health }
+- { name: "حماية المستهلك", number: "19588", category: other, tags: [], icon: support }
+- { name: "منظومة الشكاوى الحكومية", number: "16528", category: other, tags: [], icon: complaints }
+- { name: "شكاوى الاتصالات", number: "155", category: other, tags: [], icon: telecom }

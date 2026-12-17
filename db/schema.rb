@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -144,6 +144,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "category", default: "other", null: false
+    t.string "tags", default: [], null: false, array: true
+    t.string "icon", default: "phone", null: false
+    t.string "alternative_number"
+    t.boolean "show_on_home", default: false, null: false
+    t.string "home_label"
     t.index ["number"], name: "index_emergency_numbers_on_number", unique: true
   end
 

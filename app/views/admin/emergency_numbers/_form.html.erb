@@ -3,7 +3,31 @@
   <div class="form-grid">
     <div class="field"><%= f.label :name, "الاسم" %><%= f.text_field :name, required: true, maxlength: 40, placeholder: "الإسعاف" %></div>
     <div class="field"><%= f.label :number, "الرقم" %><%= f.telephone_field :number, required: true, maxlength: 20, placeholder: "123" %></div>
+    <div class="field">
+      <%= f.label :alternative_number, "رقم بديل" %><%= f.telephone_field :alternative_number, maxlength: 20 %>
+      <div class="hint">اختياري: يظهر تحت الرقم الأساسي لو الخط الأول مشغول.</div>
+    </div>
     <div class="field"><%= f.label :position, "الترتيب" %><%= f.number_field :position, step: 1 %></div>
+    <div class="field">
+      <%= f.label :category, "القسم" %>
+      <%= f.select :category, EmergencyNumber::CATEGORIES.map { [ EmergencyNumber.category_name(_1), _1 ] } %>
+    </div>
+    <div class="field">
+      <%= f.label :icon, "الأيقونة" %>
+      <%= f.select :icon, EmergencyNumber::ICONS.map { [ EmergencyNumber.icon_name(_1), _1 ] } %>
+      <div class="hint">نسخ التطبيق القديمة اللي متعرفش الأيقونة بتعرض أيقونة تليفون.</div>
+    </div>
+    <div class="field full">
+      <span class="lbl">الفلاتر</span>
+      <%= f.collection_check_boxes :tags, EmergencyNumber::TAGS.map { [ _1, EmergencyNumber.tag_name(_1) ] }, :first, :last do |b| %>
+        <label class="flex items-center gap-1.5 text-xs font-semibold"><%= b.check_box %><span><%= b.text %></span></label>
+      <% end %>
+    </div>
+    <div class="field checkbox full"><%= f.check_box :show_on_home %><%= f.label :show_on_home, "يظهر في الشاشة الرئيسية (اختصار)" %></div>
+    <div class="field">
+      <%= f.label :home_label, "الاسم المختصر في الرئيسية" %><%= f.text_field :home_label, maxlength: 16, placeholder: "النجدة" %>
+      <div class="hint">اختياري: لو فاضي بيظهر الاسم.</div>
+    </div>
   </div>
   <div class="form-actions">
     <%= f.submit "حفظ", class: "btn" %>

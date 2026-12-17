@@ -173,6 +173,7 @@ Rails.application.routes.draw do
       end
 
       resources :home_banners, only: :index
+      resources :emergency_numbers, only: :index
       get "firm_ads", to: "firm_ads#index"
 
       get "app_config", to: "app_config#show"
