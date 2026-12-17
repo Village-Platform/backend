@@ -17,8 +17,13 @@
 # A typo fails at boot: an unknown condition or a bad value stops the app from starting, so a bad
 # rule never reaches production as "off for everyone".
 shared:
+  food_browsing:
+    description: Food Delivery tab, restaurants and menus, without ordering (docs/food-ordering.md)
+    rules:
+      # Menus are public on DorfSys. Who may order is food_ordering below.
+      - everyone: true
   food_ordering:
-    description: Food Delivery tab and ordering from DorfSys restaurants (docs/food-ordering.md)
+    description: Ordering from DorfSys restaurants; on its own (apps before food_browsing) it also shows the tab (docs/food-ordering.md)
     rules:
       # Testers first. Widen later with e.g. `- percent: 10`, then `- everyone: true`.
       - user_ids: [157]

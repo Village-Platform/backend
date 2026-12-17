@@ -6,7 +6,7 @@ RSpec.describe "App config API", type: :request do
       get "/api/v1/app_config"
 
       expect(response).to have_http_status(:ok)
-      expect(json["data"]["features"]).to eq("food_ordering" => false)
+      expect(json["data"]["features"]).to eq("food_browsing" => false, "food_ordering" => false)
     end
 
     it "sends where DorfSys is for food ordering, null when unset" do
@@ -27,7 +27,7 @@ RSpec.describe "App config API", type: :request do
 
       get "/api/v1/app_config"
 
-      expect(json["data"]["features"]).to eq("food_ordering" => false, "beta_feature" => true, "reviews" => false)
+      expect(json["data"]["features"]).to eq("food_browsing" => false, "food_ordering" => false, "beta_feature" => true, "reviews" => false)
     end
 
     it "sends unset settings as null and the default support message" do
@@ -85,6 +85,22 @@ RSpec.describe "App config API", type: :request do
 
         get "/api/v1/app_config", headers: { "Authorization" => "Bearer #{JsonWebToken.encode({ typ: 'guest' })}" }
         expect(json["data"]["features"]).to include("food_ordering" => false)
+      end
+
+      it "shows the restaurants to everyone, guests included, while ordering stays with the testers" do
+        create(:feature_flag, key: "food_browsing", enabled: true)
+
+        with_feature_rules("food_browsing" => { "rules" => [ { "everyone" => true } ] },
+                           "food_ordering" => { "rules" => [ { "user_ids" => [ tester.id ] } ] }) do
+          get "/api/v1/app_config", headers: auth_headers(create(:user))
+          expect(json["data"]["features"]).to include("food_browsing" => true, "food_ordering" => false)
+
+          get "/api/v1/app_config", headers: { "Authorization" => "Bearer #{JsonWebToken.encode({ typ: 'guest' })}" }
+          expect(json["data"]["features"]).to include("food_browsing" => true, "food_ordering" => false)
+
+          get "/api/v1/app_config", headers: auth_headers(tester)
+          expect(json["data"]["features"]).to include("food_browsing" => true, "food_ordering" => true)
+        end
       end
 
       it "keeps it off for everyone when the dashboard switch is off" do
