@@ -1,7 +1,9 @@
 # Instant Slack messages from the app, through incoming webhooks:
-#   #activity  SLACK_ACTIVITY_WEBHOOK_URL  sign-ups, sign-ins, submissions, reviews, campaigns, …
-#   #alerts    SLACK_ALERTS_WEBHOOK_URL    security events (also where Grafana's alerts go)
-# A channel whose variable is unset is off (development, test, older deployments).
+#   #activity            SLACK_ACTIVITY_WEBHOOK_URL            sign-ups, sign-ins, submissions, reviews, campaigns, …
+#   #dorfsys-activities  SLACK_DORFSYS_ACTIVITIES_WEBHOOK_URL  the same activity messages, as #activity
+#   #alerts              SLACK_ALERTS_WEBHOOK_URL              security events (also where Grafana's alerts go)
+# Activity messages (channel "activity") go to every activity channel that is set up; alerts go to
+# #alerts only. A channel whose variable is unset is off (development, test, older deployments).
 #
 # Callers build the text when the event happens and call say after the save; SlackActivityJob does
 # the HTTP, so a slow or failing Slack never delays or breaks a request. Messages name people by name
@@ -10,7 +12,13 @@
 module SlackActivity
   class DeliveryError < StandardError; end
 
-  WEBHOOKS = { "activity" => "SLACK_ACTIVITY_WEBHOOK_URL", "alerts" => "SLACK_ALERTS_WEBHOOK_URL" }.freeze
+  WEBHOOKS = {
+    "activity" => "SLACK_ACTIVITY_WEBHOOK_URL",
+    "dorfsys_activities" => "SLACK_DORFSYS_ACTIVITIES_WEBHOOK_URL",
+    "alerts" => "SLACK_ALERTS_WEBHOOK_URL"
+  }.freeze
+  # The channels an activity message is posted to, one webhook each.
+  ACTIVITY_CHANNELS = %w[ activity dorfsys_activities ].freeze
   SURFACES = { "api" => "the app", "admin" => "the dashboard" }.freeze
   # Admin sign-in results (the logins metric's names) as the message words them.
   METHODS = {
@@ -29,9 +37,14 @@ module SlackActivity
 
   # Never raises: called from controllers, services and jobs whose work must not depend on Slack.
   def say(text, channel: "activity")
+    targets = channel.to_s == "activity" ? ACTIVITY_CHANNELS : [ channel.to_s ]
+    targets.each { |target| enqueue(text, target) }
+  end
+
+  def enqueue(text, channel)
     return unless enabled?(channel)
 
-    SlackActivityJob.perform_later(text, channel.to_s)
+    SlackActivityJob.perform_later(text, channel)
   rescue StandardError => e
     Rails.logger.error("[SlackActivity] not enqueued (#{channel}): #{e.class}: #{e.message}")
   end
