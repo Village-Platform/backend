@@ -119,6 +119,7 @@ ar:
       comment: "تعليق"
       listing_image: "صورة الإعلان"
       favorite: "مفضلة"
+      reaction: "تفاعل"
       listing_report: "بلاغ"
       emergency_number: "رقم طوارئ"
     attributes:
@@ -181,7 +182,7 @@ ar:
         note: "ملاحظة"
       comment:
         body: "التعليق"
-      article_reaction:
+      reaction:
         kind: "التفاعل"
   enums:
     user:
