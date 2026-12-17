@@ -104,6 +104,10 @@ ar:
           attributes:
             phone:
               egyptian_mobile: "يجب أن يتكون من ١١ رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015"
+        listing:
+          attributes:
+            description:
+              required_without_title: "اكتب عنوان أو وصف للإعلان"
     models:
       user: "مستخدم"
       category: "قسم"
@@ -112,8 +116,9 @@ ar:
       feature_flag: "ميزة"
       listing_category: "قسم السوق"
       listing: "إعلان"
+      comment: "تعليق"
       listing_image: "صورة الإعلان"
-      listing_favorite: "مفضلة"
+      favorite: "مفضلة"
       listing_report: "بلاغ"
       emergency_number: "رقم طوارئ"
     attributes:
@@ -168,6 +173,10 @@ ar:
       listing_report:
         reason: "سبب البلاغ"
         note: "ملاحظة"
+      comment:
+        body: "التعليق"
+      article_reaction:
+        kind: "التفاعل"
   enums:
     user:
       role:

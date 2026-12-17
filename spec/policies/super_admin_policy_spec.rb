@@ -10,6 +10,7 @@ RSpec.describe "Super admin policies" do
   let(:records) do
     {
       Article => create(:article, :draft),
+      Comment => create(:comment, user: someone),
       Category => create(:category, active: false),
       Firm => create(:firm, :pending, owner: create(:user, :firm_admin)),
       Listing => create(:listing, owner: someone),

@@ -1,4 +1,4 @@
-<%= page_header @article.title, subtitle: enum_label(Article, :kind, @article.kind) do %>
+<%= page_header @article.display_title, subtitle: enum_label(Article, :kind, @article.kind) do %>
   <% if @article.deleted? %>
     <%= badge("محذوف", "red") %>
     <% if current_admin.super_admin? %>

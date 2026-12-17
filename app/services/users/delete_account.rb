@@ -23,7 +23,7 @@ module Users
         @user.firms.with_deleted.find_each(&:destroy_fully!)
         # Listings too: their details show the seller's phone. Their photos go with them.
         @user.listings.with_deleted.find_each(&:destroy_fully!)
-        @user.listing_favorites.delete_all
+        @user.favorites.delete_all
         @user.notifications.delete_all
         @user.devices.each { |device| Devices::Detach.call(device:) }
         @user.topic_subscriptions.delete_all

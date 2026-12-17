@@ -113,6 +113,15 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
+      # Comments on any Commentable model (CommentsController::PARENTS).
+      concern :commentable do
+        resources :comments, only: %i[index create update destroy]
+      end
+      # Save to favorites, for any Favoritable model (FavoritesController::PARENTS).
+      concern :favoritable do
+        resource :favorite, only: %i[create destroy]
+      end
+
       post "auth/register", to: "auth#register"
       post "auth/login",    to: "auth#login"
       post "auth/guest",    to: "auth#guest"
@@ -130,12 +139,13 @@ Rails.application.routes.draw do
             post :renew
           end
         end
-        resources :favorites, only: :index, controller: "my_favorites"
+        resources :favorites, only: :index, controller: "my_favorites" # listings (the first kind; kept as is)
+        get "favorites/firms", to: "my_favorites#firms"
+        get "favorites/articles", to: "my_favorites#articles"
       end
 
       resources :listing_categories, only: :index
-      resources :listings, only: %i[index show create] do
-        resource :favorite, only: %i[create destroy], controller: "listing_favorites"
+      resources :listings, only: %i[index show create], concerns: :favoritable do
         resource :report, only: :create, controller: "listing_reports"
       end
       # Public profiles (UsersController#show); 404 for users with nothing public.
@@ -146,19 +156,20 @@ Rails.application.routes.draw do
         resources :firms, only: :index
       end
       # approve / reject: admins and super admins review submissions (Firms::Review, Articles::Review).
-      resources :firms do
+      resources :firms, concerns: :favoritable do
         member do
           patch :approve
           patch :reject
         end
         resources :attachments, only: %i[create destroy], controller: "firm_attachments"
       end
-      resources :articles do
+      resources :articles, concerns: %i[ commentable favoritable ] do
         member do
           patch :approve
           patch :reject
         end
         resources :attachments, only: %i[create destroy], controller: "article_attachments"
+        resource :reaction, only: %i[update destroy], controller: "article_reactions"
       end
 
       resources :home_banners, only: :index

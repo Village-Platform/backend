@@ -57,7 +57,10 @@ class User < ApplicationRecord
   has_many :firms, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
   has_many :articles, foreign_key: :author_id, inverse_of: :author, dependent: :restrict_with_error
   has_many :listings, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
-  has_many :listing_favorites, dependent: :delete_all
+  has_many :favorites, dependent: :delete_all
+  has_many :article_reactions, dependent: :delete_all
+  # Kept when the account is deleted, like its articles (the author shows as a tombstone).
+  has_many :comments, dependent: nil
   # Moderation history: kept with the account's tombstone.
   has_many :listing_reports, foreign_key: :reporter_id, inverse_of: :reporter, dependent: nil
   has_many :notifications, dependent: :delete_all

@@ -59,7 +59,7 @@ class ListingExpiryJob < ApplicationJob
       dedupe_key: "listing:#{listing.id}:#{kind}:#{listing.expires_at.to_i}",
       data: { listing_id: listing.id, type: "listing_status" },
       destination: Notifications::Destination.new(screen: "my_listing", id: listing.id),
-      name: listing.title
+      name: listing.display_title
     )
   rescue StandardError => e
     Rails.logger.error("[ListingExpiryJob] #{kind} failed listing_id=#{listing.id} #{e.class}: #{e.message}")

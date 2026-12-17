@@ -178,7 +178,7 @@ RSpec.describe "Marketplace limits and safety", type: :request do
 
     def listing_with_extras(**attributes)
       create(:listing, :active, images_count: 2, **attributes).tap do |listing|
-        create(:listing_favorite, user: owner, listing:)
+        create(:favorite, user: owner, favoritable: listing)
         create(:listing_report, listing:)
       end
     end

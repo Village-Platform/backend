@@ -22,7 +22,7 @@ module Api
         scope = scope.order(*SORTS.fetch(params[:sort].presence || "newest") { raise ActionController::ParameterMissing, :sort })
 
         records, meta = paginate(scope, per_page: PER_PAGE)
-        favorite_ids = current_user ? current_user.listing_favorites.where(listing_id: records.map(&:id)).pluck(:listing_id).to_set : Set.new
+        favorite_ids = Favorite.ids_for(current_user, records)
         render json: { data: records.map { MarketListingSerializer.render(_1, favorite_ids:) }, meta: }
       end
 
@@ -36,7 +36,7 @@ module Api
         authorize Listing
         listing = Listings::Create.call(owner: current_user, attributes: permitted_attributes(Listing),
                                         images: image_upload_list(:images, strip_metadata: true) || [])
-        render_record(listing, ListingSerializer, status: :created)
+        render_record(listing, ListingSerializer, status: :created, user: current_user)
       end
 
       private

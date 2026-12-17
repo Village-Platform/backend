@@ -56,6 +56,7 @@ class Firm < ApplicationRecord
   # Note: every active firm is public, whoever owns it.
   acts_as_paranoid
   include ImageAttachments
+  include Favoritable
 
   enum :status, { pending: 0, active: 1, suspended: 2 }, default: :pending, validate: true
 

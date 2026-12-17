@@ -44,6 +44,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "article_reactions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "article_id", null: false
+    t.integer "kind", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id", "kind"], name: "index_article_reactions_on_article_id_and_kind"
+    t.index ["user_id", "article_id"], name: "index_article_reactions_on_user_id_and_article_id", unique: true
+  end
+
   create_table "app_settings", force: :cascade do |t|
     t.string "key", null: false
     t.text "value"
@@ -55,7 +65,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
 
   create_table "articles", force: :cascade do |t|
     t.bigint "author_id", null: false
-    t.string "title", null: false
+    t.string "title"
     t.text "body", null: false
     t.integer "kind", default: 0, null: false
     t.datetime "published_at"
@@ -69,6 +79,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.datetime "reviewed_at"
     t.string "source_url"
     t.string "external_id"
+    t.integer "comments_count", default: 0, null: false
     t.index "lower((title)::text) gin_trgm_ops", name: "index_articles_on_title_trigram", using: :gin
     t.index ["author_id"], name: "index_articles_on_author_id"
     t.index ["created_at"], name: "index_articles_pending_review", where: "(review_status = 0)"
@@ -100,6 +111,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.index ["name"], name: "index_categories_on_name", unique: true
   end
 
+  create_table "comments", force: :cascade do |t|
+    t.string "commentable_type", null: false
+    t.bigint "commentable_id", null: false
+    t.bigint "user_id", null: false
+    t.text "body", null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["commentable_type", "commentable_id", "created_at"], name: "index_comments_live_by_commentable", where: "(deleted_at IS NULL)"
+    t.index ["user_id"], name: "index_comments_on_user_id"
+  end
+
   create_table "devices", force: :cascade do |t|
     t.string "installation_id", null: false
     t.string "token", null: false
@@ -122,6 +145,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["number"], name: "index_emergency_numbers_on_number", unique: true
+  end
+
+  create_table "favorites", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "favoritable_type", null: false
+    t.bigint "favoritable_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["favoritable_type", "favoritable_id"], name: "index_favorites_on_favoritable_type_and_favoritable_id"
+    t.index ["user_id", "favoritable_type", "favoritable_id"], name: "index_favorites_uniqueness", unique: true
   end
 
   create_table "feature_flags", force: :cascade do |t|
@@ -212,14 +244,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.index ["name"], name: "index_listing_categories_on_name", unique: true
   end
 
-  create_table "listing_favorites", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.bigint "listing_id", null: false
-    t.datetime "created_at", null: false
-    t.index ["listing_id"], name: "index_listing_favorites_on_listing_id"
-    t.index ["user_id", "listing_id"], name: "index_listing_favorites_on_user_id_and_listing_id", unique: true
-  end
-
   create_table "listing_images", force: :cascade do |t|
     t.bigint "listing_id", null: false
     t.integer "position", default: 0, null: false
@@ -241,7 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
   create_table "listings", force: :cascade do |t|
     t.bigint "owner_id", null: false
     t.bigint "category_id", null: false
-    t.string "title", null: false
+    t.string "title"
     t.text "description"
     t.integer "price"
     t.integer "price_type", null: false
@@ -259,7 +283,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
     t.datetime "updated_at", null: false
     t.datetime "flagged_at"
     t.string "flag_reason"
-    t.index "translate(lower((((title)::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_listings_on_search_text_trigram", using: :gin
+    t.index "translate(lower((((COALESCE(title, ''::character varying))::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_listings_on_search_text_trigram", using: :gin
     t.index ["category_id"], name: "index_listings_on_category_id"
     t.index ["expires_at"], name: "index_listings_active_on_expires_at", where: "(status = 1)"
     t.index ["owner_id", "status"], name: "index_listings_on_owner_id_and_status"
@@ -531,19 +555,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120001) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "article_reactions", "articles", on_delete: :cascade
+  add_foreign_key "article_reactions", "users", on_delete: :cascade
   add_foreign_key "articles", "topics", column: "notify_topic_id", on_delete: :nullify
   add_foreign_key "articles", "users", column: "author_id"
   add_foreign_key "articles", "users", column: "reviewed_by_id"
   add_foreign_key "campaign_topics", "notification_campaigns", on_delete: :cascade
   add_foreign_key "campaign_topics", "topics"
+  add_foreign_key "comments", "users", on_delete: :cascade
   add_foreign_key "devices", "users"
+  add_foreign_key "favorites", "users", on_delete: :cascade
   add_foreign_key "firm_advertisements", "firms"
   add_foreign_key "firm_hours", "firms", on_delete: :cascade
   add_foreign_key "firms", "categories"
   add_foreign_key "firms", "users", column: "owner_id"
   add_foreign_key "firms", "users", column: "reviewed_by_id"
-  add_foreign_key "listing_favorites", "listings", on_delete: :cascade
-  add_foreign_key "listing_favorites", "users", on_delete: :cascade
   add_foreign_key "listing_images", "listings", on_delete: :cascade
   add_foreign_key "listing_reports", "listings", on_delete: :cascade
   add_foreign_key "listing_reports", "users", column: "reporter_id"

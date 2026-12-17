@@ -18,7 +18,7 @@ module Listings
         Limits.check_open!(@owner)
         build.tap(&:save!)
       end
-      SlackActivity.submitted(listing, kind: "listing", author: @owner, name: listing.title)
+      SlackActivity.submitted(listing, kind: "listing", author: @owner, name: listing.display_title)
       listing
     end
 

@@ -39,7 +39,7 @@
           <tbody>
             <% @articles.each do |article| %>
               <tr>
-                <td><%= link_to article.title, admin_article_path(article), class: "cell-main" %></td>
+                <td><%= link_to article.display_title, admin_article_path(article), class: "cell-main" %></td>
                 <td><%= article.author.try(:name) %></td>
                 <td><%= time_ago_in_words(article.created_at) %></td>
                 <td><%= button_to "اعتماد", approve_admin_article_path(article), method: :patch, class: "btn btn-sm" %></td>
@@ -67,7 +67,7 @@
           <% @listings.each do |listing| %>
             <tr>
               <td>
-                <%= link_to listing.title, admin_listing_path(listing), class: "cell-main" %>
+                <%= link_to listing.display_title, admin_listing_path(listing), class: "cell-main" %>
                 <% if listing.flagged_at %><%= badge(listing.flag_reason.presence || "مُعلَّم", "red") %><% end %>
               </td>
               <td><%= listing.category.name %></td>

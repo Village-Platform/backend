@@ -4,6 +4,7 @@
 #
 #  id               :bigint           not null, primary key
 #  body             :text             not null
+#  comments_count   :integer          default(0), not null
 #  deleted_at       :datetime
 #  kind             :integer          default("news"), not null
 #  published_at     :datetime
@@ -11,7 +12,7 @@
 #  review_status    :integer          default("approved"), not null
 #  reviewed_at      :datetime
 #  source_url       :string
-#  title            :string           not null
+#  title            :string
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #  author_id        :bigint           not null

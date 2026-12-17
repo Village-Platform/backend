@@ -40,15 +40,15 @@ RSpec.describe Users::DeleteAccount do
   it "removes the user's listings, including deleted ones, and their favorites" do
     listing = create(:listing, :active, owner: user, images_count: 1)
     create(:listing, owner: user).destroy
-    create(:listing_favorite, user:)
-    create(:listing_favorite, listing:)
+    create(:favorite, user:)
+    create(:favorite, favoritable: listing)
 
     described_class.call(user:)
 
     expect(Listing.with_deleted.where(owner_id: user.id)).to be_empty
     expect(ListingImage.where(listing_id: listing.id)).to be_empty
-    expect(ListingFavorite.where(user_id: user.id)).to be_empty
-    expect(ListingFavorite.where(listing_id: listing.id)).to be_empty
+    expect(Favorite.where(user_id: user.id)).to be_empty
+    expect(Favorite.where(favoritable: listing)).to be_empty
   end
 
   it "frees the phone number so it can register again" do

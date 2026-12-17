@@ -33,7 +33,8 @@ module Api
         scope = filter(scope)
 
         records, meta = paginate(scope)
-        render_collection(records, meta, FirmSerializer, user: current_user)
+        render_collection(records, meta, FirmSerializer, user: current_user,
+                                                         favorite_ids: Favorite.ids_for(current_user, records))
       end
 
       def show
