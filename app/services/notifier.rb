@@ -1,11 +1,11 @@
 # Creates in-app notifications and pushes them to the user's devices. Text is rendered in the
 # default locale (Arabic). A dedupe_key makes the call idempotent: the same reminder is never
-# created, or pushed, twice.
+# created, or pushed, twice. push: false writes the inbox row only, for news not worth a buzz.
 #
 # The inbox row and the push jobs commit in one transaction: Solid Queue lives in the same
 # database, so there is never a push for a rolled-back row nor a row whose push was never queued.
 module Notifier
-  def self.notify(user:, kind:, dedupe_key: nil, data: {}, destination: Notifications::Destination.none, **interpolations)
+  def self.notify(user:, kind:, dedupe_key: nil, data: {}, destination: Notifications::Destination.none, push: true, **interpolations)
     return deduplicated(kind) if dedupe_key && Notification.exists?(dedupe_key:)
 
     notification = Notification.transaction do
@@ -19,7 +19,7 @@ module Notifier
           body: I18n.t("notifications.#{kind}.body", **interpolations)
         )
       end
-      user.devices.ids.each { |device_id| PushNotificationJob.perform_later(created.id, device_id) }
+      user.devices.ids.each { |device_id| PushNotificationJob.perform_later(created.id, device_id) } if push
       created
     end
     Observability::Metrics.increment(:notifications_created, kind:)

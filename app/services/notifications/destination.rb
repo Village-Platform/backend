@@ -3,9 +3,10 @@ module Notifications
   # "screen" to a route and open the inbox for any screen they do not know, which is what keeps old
   # app versions safe when a screen is added here (add it, then ship an app that handles it).
   class Destination
-    SCREENS = %w[ none article firm category my_listing ].freeze
-    # my_listing opens the recipient's own record: system notifications only.
-    ADMIN_SCREENS = (SCREENS - %w[ my_listing ]).freeze
+    SCREENS = %w[ none article firm category my_listing food_order ].freeze
+    # my_listing opens the recipient's own record, and food_order a DorfSys order by its tracking
+    # token: system notifications only.
+    ADMIN_SCREENS = (SCREENS - %w[ my_listing food_order ]).freeze
 
     attr_reader :screen, :id
 
@@ -37,6 +38,7 @@ module Notifications
       when "firm" then Firm.visible.find_by(id:)
       when "category" then Category.find_by(id:)
       when "my_listing" then Listing.find_by(id:)
+      when "food_order" then id # the order lives in DorfSys; the app reads it from there
       end
     end
 

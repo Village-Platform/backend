@@ -33,7 +33,10 @@ order food (`docs/food-ordering.md`; without them nobody can order). Make a pair
 `bin/rails dorfsys:token_key`, put the private key on **one line** with `\n` for each line break (an env
 file holds no multi-line values), and give DorfSys the public key under that key id
 (`bin/rails dorfsys:token_public_key` prints it again). To rotate, give DorfSys the new public key beside
-the old one first, then change ours.
+the old one first, then change ours. `DORFSYS_WEBHOOK_SECRET` checks the order events DorfSys posts to
+`/api/v1/dorfsys/events`: at least 32 random characters (`openssl rand -hex 32`), the same value as
+DorfSys's `AGHOUR_EVENTS_SECRET`. Without it every event is refused with `401` and DorfSys retries for
+24 hours.
 `SUPER_ADMIN_PASSWORD` is only read by the seeds, i.e. on the first boot against an empty database.
 `FIREBASE_WEB_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_WEB_APP_ID`,
 `FIREBASE_VAPID_KEY` turn on dashboard web push (`Admin::PushHelper`; it stays off while any is missing).

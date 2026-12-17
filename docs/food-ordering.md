@@ -215,7 +215,7 @@ X-Dorfsys-Signature: t=1734444130,v1=<hex HMAC-SHA256 of "t.body" with DORFSYS_W
     "tracking_token": "…",
     "restaurant_name": "مطعم أبو علي",
     "status": "out_for_delivery",
-    "cancel_reason": null           // rejected | customer_cancelled | expired
+    "cancel_reason": null           // rejected | customer_cancelled | expired | staff_cancelled
   }
 }
 ```
@@ -226,7 +226,10 @@ X-Dorfsys-Signature: t=1734444130,v1=<hex HMAC-SHA256 of "t.body" with DORFSYS_W
   loses nothing. Events can arrive twice or out of order; the push says the status in the event, and
   the app shows what `GET /aghour/orders/{tracking_token}` says.
 - Pushes go out for `received` (accepted), `out_for_delivery`, `delivered` and `cancelled` (with the
-  reason). `preparing` and `ready` update the inbox only. The destination is a new screen,
+  reason: rejected, expired, cancelled by the user, or by the restaurant after accepting). `preparing`
+  and `ready` update the inbox only. Each is a `food_order_status` notification, deduped by the event
+  `id`; a status or type we don't know is accepted and ignored, and a signed body we can't read is
+  `400`. The destination is a new screen,
   `food_order`, with `id` the tracking token (`docs/push-notifications.md`).
 
 ## Errors

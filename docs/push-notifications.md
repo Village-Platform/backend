@@ -76,7 +76,7 @@ Every push has a `notification` block (title, body) and string `data`:
 
 | key | when | value |
 |---|---|---|
-| `screen` | always | `none`, `article`, `firm`, `category`, `subscription`, `my_listing` |
+| `screen` | always | `none`, `article`, `firm`, `category`, `subscription`, `my_listing`, `food_order` |
 | `id` | unless `screen` is `none` | the record id, as a string |
 | `notification_id` | push to one user | inbox id: mark it read (`PATCH /notifications/:id/read`) |
 | `kind` | push to one user | the inbox row's `kind` (`listing_approved`, …); informational, except that `my_listing` uses it to open the details of an approved listing |
@@ -93,6 +93,7 @@ handles them.
 | `category` | that category's firm list |
 | `subscription` | the subscription screen (`GET /subscriptions/:id`) |
 | `my_listing` | the user's own marketplace listing in "إعلاناتي" (`GET /me/listings`, then the listing with that id; `GET /listings/:id` opens it in any status for its owner) |
+| `food_order` | the food order with that tracking token (`GET /aghour/orders/{id}` on DorfSys, `docs/food-ordering.md`); `id` is the token, not a number |
 | `none` / unknown | the inbox |
 
 A target can disappear between send and tap (article deleted, firm suspended): handle the 404 by
@@ -107,6 +108,12 @@ of approval or rejection gets the same, and can open their own record in any sta
 Marketplace review decisions (`listing_approved`, `listing_rejected`) go to the listing's owner
 with `screen: my_listing`, `id` and `listing_id` set to the listing, and `type: listing_status`.
 New listings are never announced to other users.
+
+Food order updates (`food_order_status`) go to the user who placed the order, with `screen:
+food_order`, `id` the order's tracking token, `type: food_order_status`, `status` (DorfSys's:
+`received`, `preparing`, `ready`, `out_for_delivery`, `delivered`, `cancelled`) and `cancel_reason`
+(empty unless cancelled). `preparing` and `ready` reach the inbox only, with no push. They can arrive
+out of order: show the status DorfSys gives when the screen opens, not the one in the push.
 
 ## 5. The inbox
 
