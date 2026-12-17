@@ -9,7 +9,8 @@
 class FakeDorfsys
   attr_reader :requests
 
-  # A menu with one plain item and one with sizes and extras, in the contract's shape.
+  # A menu in the contract's shape: a plain item, one with sizes and extras (its large size and one
+  # extra unavailable), and an unavailable item.
   def self.sample_menu(slug)
     {
       "restaurant_slug" => slug,
@@ -19,16 +20,23 @@ class FakeDorfsys
           "name" => "ساندوتشات",
           "items" => [
             { "id" => 40, "name" => "فول", "description" => "", "price_cents" => 1500, "photo_url" => nil,
+              "is_available" => true, "variants" => [], "option_groups" => [] },
+            { "id" => 42, "name" => "طعمية", "description" => "", "price_cents" => 1000,
+              "photo_url" => "https://cdn.dorfsys.test/taameya.jpg", "is_available" => false,
               "variants" => [], "option_groups" => [] },
             {
               "id" => 41, "name" => "شاورما فراخ", "description" => "", "price_cents" => 4500, "photo_url" => nil,
+              "is_available" => true,
               "variants" => [
-                { "id" => 6, "name" => "Regular", "name_ar" => "عادي", "price_cents" => 4500 },
-                { "id" => 7, "name" => "Large", "name_ar" => "كبير", "price_cents" => 6000 }
+                { "id" => 6, "name" => "Regular", "name_ar" => "عادي", "price_cents" => 4500, "is_available" => true },
+                { "id" => 7, "name" => "Large", "name_ar" => "كبير", "price_cents" => 6000, "is_available" => false }
               ],
               "option_groups" => [
                 { "id" => 12, "name" => "إضافات", "required" => false, "max_choices" => 3,
-                  "options" => [ { "id" => 90, "name" => "جبنة", "price_delta_cents" => 500 } ] }
+                  "options" => [
+                    { "id" => 90, "name" => "جبنة", "price_delta_cents" => 500, "is_available" => true },
+                    { "id" => 91, "name" => "بطاطس", "price_delta_cents" => 700, "is_available" => false }
+                  ] }
               ]
             }
           ]

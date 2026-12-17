@@ -4,7 +4,8 @@ class FirmSerializer
   # firm has no structured hours; `working_hours` stays the old free text.
   # `can` tells the apps which controls to show for `user` (nil = guest); the policy still decides.
   # `ordering` is food ordering through DorfSys (Dorfsys::Availability): `available` shows the order
-  # button, `open_now` is DorfSys's, and null when the firm doesn't order through DorfSys.
+  # button, `open_now` is DorfSys's, and null when the firm doesn't order through DorfSys. The states
+  # and what the app shows for each: docs/food-ordering-api.md.
   def self.render(firm, user: nil, at: Time.current)
     policy = FirmPolicy.new(user, firm)
     opening = Firms::OpeningHours.status(firm, at:)

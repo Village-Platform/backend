@@ -115,9 +115,9 @@ RSpec.describe "Firm ordering through DorfSys", type: :request do
       expect(menu).to include("firm_id" => firm.id, "open_now" => true, "accepting_orders" => true,
                               "delivery_fee_cents" => 1500, "service_fee_cents" => 0)
       shawarma = menu["categories"].first["items"].find { _1["id"] == 41 }
-      expect(shawarma["variants"]).to include("id" => 7, "name" => "Large", "name_ar" => "كبير", "price_cents" => 6000)
+      expect(shawarma["variants"]).to include("id" => 6, "name" => "Regular", "name_ar" => "عادي", "price_cents" => 4500, "is_available" => true)
       expect(shawarma["option_groups"].first).to include("required" => false, "max_choices" => 3)
-      expect(shawarma["option_groups"].first["options"]).to eq([ { "id" => 90, "name" => "جبنة", "price_delta_cents" => 500 } ])
+      expect(shawarma["option_groups"].first["options"].first).to eq("id" => 90, "name" => "جبنة", "price_delta_cents" => 500, "is_available" => true)
       expect(response.headers["Cache-Control"]).to include("max-age=60", "private")
     end
 
@@ -127,15 +127,38 @@ RSpec.describe "Firm ordering through DorfSys", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "includes unavailable items, sizes and extras, marked for the app to grey out" do
+      get "/api/v1/firms/#{firm.id}/menu"
+
+      items = json["data"]["categories"].first["items"].index_by { _1["id"] }
+      expect(items[42]).to include("name" => "طعمية", "is_available" => false, "photo_url" => "https://cdn.dorfsys.test/taameya.jpg")
+      expect(items[41]["variants"].find { _1["id"] == 7 }["is_available"]).to be(false)
+      expect(items[41]["option_groups"].first["options"].find { _1["id"] == 91 }["is_available"]).to be(false)
+    end
+
+    it "treats a size or extra without is_available as available, as DorfSys sends them" do
+      menu = FakeDorfsys.sample_menu("abu-ali")
+      shawarma = menu["categories"].first["items"].find { _1["id"] == 41 }
+      shawarma["variants"].each { _1.delete("is_available") }
+      shawarma["option_groups"].first["options"].each { _1.delete("is_available") }
+      dorfsys.add_restaurant(slug: "abu-ali", menu:)
+
+      get "/api/v1/firms/#{firm.id}/menu"
+
+      served = json["data"]["categories"].first["items"].find { _1["id"] == 41 }
+      expect(served["variants"].pluck("is_available")).to all(be(true))
+      expect(served["option_groups"].first["options"].pluck("is_available")).to all(be(true))
+    end
+
     it "passes on only the contract's fields" do
       menu = FakeDorfsys.sample_menu("abu-ali")
-      menu["categories"].first["items"].first.merge!("cost_cents" => 900, "is_available" => true)
+      menu["categories"].first["items"].first.merge!("cost_cents" => 900)
       menu["categories"].first["internal_note"] = "staff only"
       dorfsys.add_restaurant(slug: "abu-ali", menu:)
 
       get "/api/v1/firms/#{firm.id}/menu"
 
-      expect(response.body).not_to include("cost_cents", "internal_note", "is_available", "restaurant_slug")
+      expect(response.body).not_to include("cost_cents", "internal_note", "restaurant_slug")
     end
 
     it "serves the menu of a listed restaurant that is closed, saying it can't take orders" do

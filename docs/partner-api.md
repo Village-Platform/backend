@@ -78,9 +78,11 @@ thousands).
 
 ### `GET /partner/v1/restaurants/{slug}/menu`
 
-Categories in menu order, each with its **available** items. Unavailable sizes and extras are left
-out too. Answers with an `ETag` and `Cache-Control: max-age=60`, and `304` to a matching
-`If-None-Match`.
+Categories in menu order, each with all its items, **unavailable ones included** with
+`is_available: false`, and the same for sizes and extras. The Aghour app greys them out (an item
+that runs out stays on the menu, and a cart holding it can mark it), and ordering one is refused
+with `item_unavailable`. Items DorfSys hides from the menu altogether stay out. Answers with an
+`ETag` and `Cache-Control: max-age=60`, and `304` to a matching `If-None-Match`.
 
 ```jsonc
 {
@@ -96,9 +98,10 @@ out too. Answers with an `ETag` and `Cache-Control: max-age=60`, and `304` to a 
             "name": "شاورما فراخ",
             "description": "",
             "price_cents": 4500,          // with sizes: the cheapest size's price
-            "photo_url": null,
+            "photo_url": null,            // an absolute https URL, or null
+            "is_available": true,
             "variants": [                 // sizes priced as a whole; [] for none. With any, one is required.
-              { "id": 7, "name": "Large", "name_ar": "كبير", "price_cents": 6000 }
+              { "id": 7, "name": "Large", "name_ar": "كبير", "price_cents": 6000, "is_available": true }
             ],
             "option_groups": [            // extras; [] for none
               {
@@ -106,7 +109,7 @@ out too. Answers with an `ETag` and `Cache-Control: max-age=60`, and `304` to a 
                 "name": "إضافات",
                 "required": false,
                 "max_choices": 3,
-                "options": [ { "id": 90, "name": "جبنة", "price_delta_cents": 500 } ]
+                "options": [ { "id": 90, "name": "جبنة", "price_delta_cents": 500, "is_available": false } ]
               }
             ]
           }
@@ -118,7 +121,8 @@ out too. Answers with an `ETag` and `Cache-Control: max-age=60`, and `304` to a 
 ```
 
 The item fields are DorfSys's existing menu item (`backend/internal/api/menu.go`), less
-`is_available` (always true here) and `category_id` (implied by nesting).
+`category_id` (implied by nesting). `is_available` is always present here (DorfSys's own JSON leaves
+it out of variants and options when it is true).
 
 ## Orders
 
@@ -256,4 +260,6 @@ Things this document specifies that dorfsys/dorfsys#202, #204 and #205 leave ope
 4. **The pin as `delivery_lat` / `delivery_lng`,** matching staff orders, rather than a `delivery` object.
 5. **`steps`** in the order object for "the time of each step".
 6. **`409 not_cancellable`** for a late cancel, and an idempotent cancel of a cancelled order.
-7. **The menu omits unavailable items, sizes and extras,** and drops `is_available`.
+7. **The menu includes unavailable items, sizes and extras** with `is_available: false`, which #204
+   leaves out ("available items"): the Aghour app greys them out (Village-Platform/android#73).
+8. **`photo_url` is absolute** (https), since the partner's app loads it from another host.

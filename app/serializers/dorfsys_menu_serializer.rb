@@ -1,6 +1,8 @@
 # GET /api/v1/firms/:id/menu: a DorfSys menu (docs/partner-api.md) for the app. Copies only the
 # contract's fields, so a field DorfSys adds reaches the app only when we choose to serve it.
 # Prices are piastres (EGP x 100), set by DorfSys; the app shows them and never sends them back.
+# Unavailable items, sizes and extras are included with `is_available: false`, for the app to grey
+# out; DorfSys may leave the field out when it is true.
 class DorfsysMenuSerializer
   def self.render(firm:, restaurant:, menu:)
     {
@@ -24,7 +26,8 @@ class DorfsysMenuSerializer
       description: item["description"],
       price_cents: item["price_cents"],
       photo_url: item["photo_url"],
-      variants: Array(item["variants"]).map { _1.slice("id", "name", "name_ar", "price_cents") },
+      is_available: available?(item),
+      variants: Array(item["variants"]).map { _1.slice("id", "name", "name_ar", "price_cents").merge("is_available" => available?(_1)) },
       option_groups: Array(item["option_groups"]).map { render_option_group(_1) }
     }
   end
@@ -35,7 +38,9 @@ class DorfsysMenuSerializer
       name: group["name"],
       required: group["required"] == true,
       max_choices: group["max_choices"],
-      options: Array(group["options"]).map { _1.slice("id", "name", "price_delta_cents") }
+      options: Array(group["options"]).map { _1.slice("id", "name", "price_delta_cents").merge("is_available" => available?(_1)) }
     }
   end
+
+  def self.available?(entry) = entry["is_available"] != false
 end
