@@ -20,7 +20,9 @@
 class FeatureFlag < ApplicationRecord
   # Flags the apps already read. A flag missing from the table is reported with this value, and a
   # client that cannot reach the API treats every flag as off: features fail closed.
-  DEFAULTS = {}.freeze
+  DEFAULTS = {
+    "food_ordering" => false # the Food Delivery tab (docs/food-ordering.md)
+  }.freeze
 
   # The apps look flags up by key, so renaming one would silently turn a feature off for them.
   attr_readonly :key
