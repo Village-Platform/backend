@@ -1,0 +1,6 @@
+# Applied by `bin/deploy staging` only, never by a production deploy: until the `staging` branch exists
+# this Application would sit in an error state.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - village-staging.yaml

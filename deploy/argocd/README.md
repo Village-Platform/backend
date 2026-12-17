@@ -27,6 +27,10 @@ merge to main
 | App | Path on `production` | Namespace |
 |-----|----------------------|-----------|
 | `village` | `deploy/k8s` | `village` |
+| `village-staging` | `deploy/k8s-staging` on **`staging`** | `village-staging` |
+
+`village-staging` is applied by `bin/deploy staging` only (setup in `deploy/k8s-staging/README.md`); the `staging`
+branch is written only by that command, like `production`.
 
 | App | Path on **`main`** | Namespace |
 |-----|----------------------|-----------|

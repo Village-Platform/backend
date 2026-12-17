@@ -1,0 +1,22 @@
+# Staging: deploy/k8s-staging (an overlay on deploy/k8s) with the image tag `bin/deploy staging` wrote.
+# Source is the `staging` branch, which only that command writes: never main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: village-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Village-Platform/backend.git
+    targetRevision: staging
+    path: deploy/k8s-staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: village-staging
+  syncPolicy:
+    automated:
+      selfHeal: true # undo hand edits made with kubectl
+      prune: false # as `village`: delete by hand what git dropped
+    syncOptions:
+      - ApplyOutOfSyncOnly=true

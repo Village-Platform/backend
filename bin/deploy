@@ -4,6 +4,8 @@
 #   bin/deploy                 build HEAD's image on the server, publish it, wait for Argo CD
 #   bin/deploy manifests       publish deploy/ from HEAD with the running image (no build)
 #   bin/deploy rollback SHA    publish an image already on the server, manifests unchanged
+#   bin/deploy staging         build HEAD's image and deploy it to staging (namespace village-staging,
+#                              branch `staging`, deploy/k8s-staging); production is untouched
 #   bin/deploy status          pods, Argo CD apps, the running image and the images kept on the node
 #
 # Argo CD applies everything; this script never runs `kubectl apply` on the app. "Publish" means a
@@ -28,6 +30,23 @@ APP_DIR=${APP_DIR:-/opt/village-platform}
 DEPLOY_DIR=${DEPLOY_DIR:-/opt/village-deploy}
 DEPLOY_BRANCH=production
 APPS="application/village"
+NS=village
+# Set by use_staging: the folder the branch serves, and the Argo CD Application to create for it.
+KDIR=deploy/k8s
+PUBLISH_DIRS=deploy/k8s
+ARGO_EXTRA=
+ROLLBACK_HINT="bin/deploy rollback"
+
+# Points the functions below at staging: its own branch, namespace, Application and overlay.
+use_staging() {
+  DEPLOY_BRANCH=staging
+  APPS="application/village-staging"
+  NS=village-staging
+  KDIR=deploy/k8s-staging
+  PUBLISH_DIRS="deploy/k8s deploy/k8s-staging"
+  ROLLBACK_HINT="check out the older commit and run bin/deploy staging, instead of: bin/deploy rollback"
+  ARGO_EXTRA=deploy/argocd/staging
+}
 
 if [[ "$DEPLOY_HOST" == local ]]; then
   remote() { bash -c "$*"; }
@@ -58,7 +77,7 @@ die() { echo "$*" >&2; exit 1; }
 image_on_server() { remote "$CTR images ls -q | grep -q 'village-platform:$1\$'"; }
 
 running_image() {
-  remote "kubectl -n village get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'" | sed 's/.*://'
+  remote "kubectl -n $NS get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'" | sed 's/.*://' || true  # empty on a first deploy
 }
 
 require_pushed_head() {
@@ -91,7 +110,7 @@ ensure_argocd() {
     && kubectl apply -k $DEPLOY_DIR/deploy/argocd/install \
     && for i in \$(seq 60); do kubectl get crd applications.argoproj.io >/dev/null 2>&1 && break; sleep 5; done \
     && kubectl wait --for condition=established crd/applications.argoproj.io --timeout=60s >/dev/null \
-    && kubectl apply -k $DEPLOY_DIR/deploy/argocd/apps"
+    && kubectl apply -k $DEPLOY_DIR/deploy/argocd/apps${ARGO_EXTRA:+ && kubectl apply -k $DEPLOY_DIR/$ARGO_EXTRA}"
 }
 
 # Commits deploy/ from HEAD (or keeps the branch's manifests with `keep`) and the image tag to the
@@ -120,16 +139,18 @@ Written only by `bin/deploy` (on main). Argo CD syncs this branch into the clust
 exactly what is live. Do not edit or push here by hand: deploy from main, or roll back with
 `bin/deploy rollback SHA` / Actions → Deploy → Run workflow.
 EOF
+    [[ "$DEPLOY_BRANCH" == production ]] || sed -i.bak "s/production/$DEPLOY_BRANCH/g" "$wt/README.md" && rm -f "$wt/README.md.bak"
   fi
 
   if [[ "$mode" != keep ]]; then
     # deploy/observability is removed and not recreated: it moved to dorfsys/observability.
-    rm -rf "$wt/deploy/k8s" "$wt/deploy/observability"
-    git archive HEAD deploy/k8s | tar -xf - -C "$wt"
+    rm -rf "$wt/deploy/k8s" "$wt/deploy/k8s-staging" "$wt/deploy/observability"
+    # Staging's overlay builds on ../k8s, so the staging branch carries both folders.
+    git archive HEAD $PUBLISH_DIRS | tar -xf - -C "$wt"
   fi
   # Quoted: a short SHA can be all digits (4651674), which YAML reads as a number and kustomize rejects.
-  sed -i.bak "s/newTag: .*/newTag: \"$tag\"/" "$wt/deploy/k8s/kustomization.yaml"
-  rm -f "$wt/deploy/k8s/kustomization.yaml.bak"
+  sed -i.bak "s/newTag: .*/newTag: \"$tag\"/" "$wt/$KDIR/kustomization.yaml"
+  rm -f "$wt/$KDIR/kustomization.yaml.bak"
 
   git -C "$wt" add -A .
   if git -C "$wt" diff --cached --quiet; then
@@ -153,11 +174,11 @@ sync_and_wait() {
   remote "kubectl -n argocd annotate $APPS argocd.argoproj.io/refresh=normal --overwrite >/dev/null \
     && kubectl -n argocd wait $APPS --for=jsonpath='{.status.sync.revision}'=$PUBLISHED --timeout=10m \
     && kubectl -n argocd wait $APPS --for=jsonpath='{.status.sync.status}'=Synced --timeout=5m" ||
-    die "Argo CD did not sync. A failed migration stops it: kubectl -n village logs job/db-migrate. Otherwise: kubectl -n argocd get applications, or the Argo CD UI."
+    die "Argo CD did not sync. A failed migration stops it: kubectl -n $NS logs job/db-migrate. Otherwise: kubectl -n argocd get applications, or the Argo CD UI."
 
-  if ! remote "kubectl -n village rollout status deploy/web --timeout=6m"; then
-    echo "Rollout did not finish. Inspect: kubectl -n village get pods / logs deploy/web" >&2
-    die "Roll back with: bin/deploy rollback ${PREVIOUS:-<sha>}"
+  if ! remote "kubectl -n $NS rollout status deploy/web --timeout=6m"; then
+    echo "Rollout did not finish. Inspect: kubectl -n $NS get pods / logs deploy/web" >&2
+    die "Roll back: $ROLLBACK_HINT ${PREVIOUS:-<sha>}"
   fi
 }
 
@@ -171,7 +192,7 @@ deploy() {
   publish "$sha"
   ensure_argocd
   sync_and_wait
-  step "Deployed $sha. Roll back with: bin/deploy rollback $PREVIOUS"
+  step "Deployed $sha. Roll back: $ROLLBACK_HINT $PREVIOUS"
 }
 
 manifests() {
@@ -187,6 +208,7 @@ manifests() {
 case "${1:-deploy}" in
   deploy) deploy ;;
   manifests) manifests ;;
+  staging) use_staging; deploy ;;
   rollback)
     sha=${2:?usage: bin/deploy rollback SHA}
     image_on_server "$sha" || die "Image village-platform:$sha is not on the server."

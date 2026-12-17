@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  annotations:
+    # <namespace>-<middleware>@kubernetescrd: the limits of this namespace's traffic-limits.yaml.
+    traefik.ingress.kubernetes.io/router.middlewares: village-staging-in-flight@kubernetescrd,village-staging-site-ceiling@kubernetescrd,village-staging-per-client@kubernetescrd
+spec:
+  rules:
+    - host: aghour-staging.dorfsys.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
