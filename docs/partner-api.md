@@ -1,5 +1,9 @@
 # DorfSys partner API: the contract
 
+> **Superseded (2026-12-17)** by [`food-ordering.md`](food-ordering.md): the Android app talks to
+> DorfSys directly, and the backend proxy described here will not be built. Kept until the cleanup
+> that removes the partner client, because `FakeDorfsys` still follows it.
+
 How village-platform (the **partner**, "Aghour") orders from DorfSys restaurants on its users' behalf.
 Epic: #262. DorfSys side: dorfsys/dorfsys#202 (partners, keys, opt-in), #204 (menu, orders),
 #205 (webhooks). Our side: #263 (client, menu), #264 (orders), #265 (webhooks, push).
