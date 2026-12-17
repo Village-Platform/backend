@@ -46,3 +46,36 @@ Differences from production (`kustomization.yaml` and its patches): no `db-backu
 - Reset the data: `kubectl -n village-staging delete pvc data-postgres-0`, after scaling `web` and
   `postgres` to 0; the next sync re-seeds.
 - Point an Android build at it with the staging host; app and DorfSys flags are separate there too.
+
+## DorfSys: staging talks to DorfSys staging, always
+
+`config.yaml` sets `DORFSYS_API_URL=https://staging-api.dorfsys.com` (what `GET /api/v1/app_config` hands the
+app) and `FEATURE_FLAGS_ENV=staging`, which selects the `staging:` section of `config/feature_flags.yml`:
+`food_ordering` is open to every signed-in user there (production's user ids mean someone else in staging's
+database). Production's rules are unchanged.
+
+The secret needs its own keys, **never production's**, and DorfSys staging must hold the matching halves:
+
+1. Make a pair (anywhere with the repo): `bin/rails dorfsys:token_key`. It prints `DORFSYS_TOKEN_KEY_ID`, the
+   private key and the public key. Make a webhook secret: `openssl rand -hex 32`.
+2. Put these in the staging secret. Write the private key on **one line** with `\n` for each line break, in a
+   file on the node (mode 600, delete it afterwards):
+
+   ```
+   DORFSYS_TOKEN_KEY_ID=aghour-YYYYMMDD
+   DORFSYS_TOKEN_PRIVATE_KEY=-----BEGIN EC PRIVATE KEY-----\n...\n-----END EC PRIVATE KEY-----\n
+   DORFSYS_WEBHOOK_SECRET=<the hex>
+   ```
+
+   ```bash
+   kubectl -n village-staging create secret generic village-env --from-env-file=/root/staging-dorfsys.env \
+     --dry-run=client -o yaml | kubectl apply -f -   # adds these keys, keeps the others
+   kubectl -n village-staging rollout restart deploy/web
+   ```
+3. In **DorfSys staging**: the public key under that `kid` in `AGHOUR_TOKEN_PUBLIC_KEYS`, the same webhook
+   secret as `AGHOUR_EVENTS_SECRET`, and order events posted to
+   `https://aghour-staging.dorfsys.com/api/v1/dorfsys/events`.
+4. Check: sign in on staging, `POST /api/v1/dorfsys/token` answers `201` (not `403 feature_unavailable`), and
+   the token is accepted by `GET https://staging-api.dorfsys.com/aghour/me/orders`.
+
+Contract and claims: `docs/food-ordering.md`.

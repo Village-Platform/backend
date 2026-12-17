@@ -53,7 +53,7 @@ module AghourServices
 
     # Who gets each app feature: rollout rules by user id, percent, app version and platform
     # (config/feature_flags.yml, read by FeatureFlags).
-    config.x.feature_flags = config_for(:feature_flags)
+    config.x.feature_flags = config_for(:feature_flags, env: ENV.fetch("FEATURE_FLAGS_ENV", Rails.env))
 
     # Marketplace durations, limits and blocked words (config/marketplace.yml).
     config.x.marketplace = config_for(:marketplace)
