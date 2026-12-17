@@ -21,4 +21,4 @@ shared:
     description: Food Delivery tab and ordering from DorfSys restaurants (docs/food-ordering.md)
     rules:
       # Testers first. Widen later with e.g. `- percent: 10`, then `- everyone: true`.
-      - user_ids: []
+      - user_ids: [157]
