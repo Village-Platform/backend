@@ -10,8 +10,7 @@ One VM (Ubuntu 24.04) running k3s, with Docker used only to build the image.
 | Migrations / seeds | `db-migrate` Job, an Argo CD Sync hook (`migrate.yaml`): runs `db:prepare_locked` once per sync, after Postgres and before `web` rolls out. Web pods never migrate (`DB_PREPARE_ON_BOOT=0`) |
 | Files | `database` Active Storage service (PostgreSQL), so the web pod stays stateless |
 | Background jobs | Solid Queue, in the primary database, run inside Puma (`SOLID_QUEUE_IN_PUMA=1` in `config.yaml`): push notifications and scheduled campaigns |
-| Daily reminders | `CronJob` at 09:00 Cairo, curls `/internal/cron/subscription_reminders` with `CRON_SECRET` |
-| Marketplace expiry | `listing-expiry` `CronJob` at 03:00 Cairo, curls `/internal/cron/listing_expiry` with `CRON_SECRET`: expires listings, sends the 3-day reminders |
+| Marketplace expiry | `listing-expiry` `CronJob` at 03:00 Cairo, curls `/internal/cron/listing_expiry` with `CRON_SECRET`: expires listings, sends the 3-day reminders, then pings `HEALTHCHECK_URL` |
 | Backups | `db-backup` `CronJob` at 03:00 and 15:00 Cairo: `pg_dump`, encrypted by rclone, to Cloudflare R2, each run reported to Slack (see **Backups**) |
 
 ## Secrets
@@ -24,11 +23,20 @@ kubectl -n village create secret generic village-env --from-env-file=/root/villa
 ```
 
 Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWORD`, `FCM_SERVICE_ACCOUNT_JSON`,
-`SLACK_ACTIVITY_WEBHOOK_URL` and `SLACK_ALERTS_WEBHOOK_URL` (Slack #activity / #alerts, `SlackActivity`;
-optional, nothing is posted to a channel without its URL)
+`SLACK_ACTIVITY_WEBHOOK_URL`, `SLACK_DORFSYS_ACTIVITIES_WEBHOOK_URL` and `SLACK_ALERTS_WEBHOOK_URL` (Slack #activity /
+#dorfsys-activities / #alerts, `SlackActivity`; optional, nothing is posted to a channel without its URL)
 (the **production** Firebase project's service-account key, as one line of JSON; without it pushes are skipped).
 `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `BACKUP_PASSPHRASE` and the optional
 `BACKUP_HEALTHCHECK_URL` drive the database backup (see **Backups**).
+`DORFSYS_TOKEN_PRIVATE_KEY` and `DORFSYS_TOKEN_KEY_ID` sign the tokens signed-in users show DorfSys to
+order food (`docs/food-ordering.md`; without them nobody can order). Make a pair with
+`bin/rails dorfsys:token_key`, put the private key on **one line** with `\n` for each line break (an env
+file holds no multi-line values), and give DorfSys the public key under that key id
+(`bin/rails dorfsys:token_public_key` prints it again). To rotate, give DorfSys the new public key beside
+the old one first, then change ours. `DORFSYS_WEBHOOK_SECRET` checks the order events DorfSys posts to
+`/api/v1/dorfsys/events`: at least 32 random characters (`openssl rand -hex 32`), the same value as
+DorfSys's `AGHOUR_EVENTS_SECRET`. Without it every event is refused with `401` and DorfSys retries for
+24 hours.
 `SUPER_ADMIN_PASSWORD` is only read by the seeds, i.e. on the first boot against an empty database.
 `FIREBASE_WEB_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_WEB_APP_ID`,
 `FIREBASE_VAPID_KEY` turn on dashboard web push (`Admin::PushHelper`; it stays off while any is missing).
@@ -82,7 +90,6 @@ The Job also runs on syncs that change nothing (self-heal, a manual sync). With 
 kubectl -n village get pods
 kubectl -n village logs deploy/web -f
 kubectl -n village exec -it deploy/web -- bin/rails console
-kubectl -n village create job --from=cronjob/subscription-reminders reminders-manual
 kubectl -n village create job --from=cronjob/listing-expiry listing-expiry-manual
 kubectl -n village logs job/db-migrate                # the last migration run
 kubectl -n village create job --from=cronjob/db-backup backup-manual
