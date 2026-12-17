@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -208,6 +208,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.string "hours_note"
     t.boolean "featured", default: false, null: false
     t.string "facebook_url"
+    t.boolean "verified", default: false, null: false
     t.index "lower((address)::text) gin_trgm_ops", name: "index_firms_on_address_trigram", using: :gin
     t.index "lower((name)::text) gin_trgm_ops", name: "index_firms_on_name_trigram", using: :gin
     t.index "lower((phone)::text) gin_trgm_ops", name: "index_firms_on_phone_trigram", using: :gin

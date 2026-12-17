@@ -16,6 +16,9 @@
     <%= enum_badge(User, :role, @user.role) %>
     <% if @user.verified? %><%= badge("موثّق", "green") %><% end %>
     <% if current_admin.super_admin? %>
+      <%= button_to toggle_verified_admin_user_path(@user), method: :patch, class: "btn btn-ghost" do %>
+        <%= icon(:check, size: 16) %> <%= @user.verified? ? "إلغاء التوثيق" : "توثيق الحساب" %>
+      <% end %>
       <%= link_to edit_admin_user_path(@user), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
       <% unless @user == current_admin %>
         <%= button_to admin_user_path(@user), method: :delete, class: "btn btn-danger",

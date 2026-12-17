@@ -38,7 +38,7 @@ RSpec.describe "Admin home banners", type: :request do
 
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("تعذّر الحفظ")
-    expect(response.body).to include("صورة البانر")
+    expect(response.body).to include("صورة الإعلان")
   end
 
   it "previews and replaces the current banner image while updating attributes" do
@@ -50,11 +50,11 @@ RSpec.describe "Admin home banners", type: :request do
     expect(response.body).to include("banner-preview")
 
     patch "/admin/home_banners/#{banner.id}", params: {
-      home_banner: banner_params(title: "محدث", description: "وصف", destination: "/firms", position: 4, active: "0")
+      home_banner: banner_params(title: "محدث", description: "وصف", destination: "category:3", position: 4, active: "0")
     }
 
     expect(response).to redirect_to("/admin/home_banners")
-    expect(banner.reload).to have_attributes(title: "محدث", description: "وصف", destination: "/firms", position: 4, active: false)
+    expect(banner.reload).to have_attributes(title: "محدث", description: "وصف", destination: "category:3", position: 4, active: false)
     expect(banner.image.blob.id).not_to eq(old_blob_id)
   end
 

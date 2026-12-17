@@ -39,6 +39,7 @@
   <%= filter_text f, :name_cont, "اسم النشاط" %>
   <%= filter_text f, :owner_name_cont, "اسم المالك" %>
   <%= filter_text f, :owner_phone_start, "هاتف المالك", ltr: true %>
+  <%= filter_select f, :verified_eq, [ [ "موثّق", true ], [ "غير موثّق", false ] ], "التوثيق" %>
   <%= filter_range f, :created_at, "تاريخ الإضافة", as: :date %>
 <% end %>
 
@@ -91,6 +92,7 @@
               <% else %>
                 <%= enum_badge(Firm, :status, firm.status) %>
                 <% if firm.rejected? %><%= badge("مرفوض", "red") %><% end %>
+                <% if firm.verified? %><%= badge("موثّق", "green") %><% end %>
               <% end %>
             </td>
             <td class="actions">

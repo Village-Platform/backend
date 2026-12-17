@@ -7,6 +7,7 @@ class FirmAdvertisementSerializer
       firm: {
         id: firm.id,
         name: firm.name,
+        verified: firm.verified,
         description: firm.description,
         phone: firm.phone,
         whatsapp: firm.whatsapp,

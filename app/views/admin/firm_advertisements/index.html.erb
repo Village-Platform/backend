@@ -1,6 +1,6 @@
-<%= page_header "إعلانات الأنشطة", subtitle: "الإعلان النشط لا يظهر للجمهور إلا إذا كان النشاط ظاهراً" do %>
+<%= page_header "إعلانات المحلات", subtitle: "الإعلان بيظهر في أول قسم المحل في التطبيق، بس لو المحل نفسه ظاهر" do %>
   <% if current_admin.super_admin? %>
-    <%= link_to new_admin_firm_advertisement_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> إضافة إعلان<% end %>
+    <%= link_to new_admin_firm_advertisement_path, class: "btn btn-gold" do %><%= icon(:plus, size: 18) %> ضيف إعلان<% end %>
   <% end %>
 <% end %>
 
@@ -8,7 +8,7 @@
   <% if @firm_advertisements.any? %>
     <table>
       <thead>
-        <tr><th>الترتيب</th><th>النشاط</th><th>حالة الإعلان</th><th>حالة النشاط</th><th>ظاهر للجمهور</th><th>إجراءات</th></tr>
+        <tr><th>الترتيب</th><th>المحل</th><th>حالة الإعلان</th><th>حالة المحل</th><th>ظاهر للناس</th><th>إجراءات</th></tr>
       </thead>
       <tbody>
         <% @firm_advertisements.each do |advertisement| %>
@@ -20,7 +20,7 @@
                 <%= link_to firm.name, admin_firm_path(firm), class: "cell-main" %>
                 <span class="cell-sub"><%= firm.category.name %></span>
               <% else %>
-                <span class="cell-main">نشاط محذوف</span>
+                <span class="cell-main">محل اتمسح</span>
               <% end %>
             </td>
             <td><%= yes_no_badge(advertisement.active) %></td>
@@ -36,8 +36,8 @@
             <td class="actions">
               <% if current_admin.super_admin? %>
                 <%= link_to edit_admin_firm_advertisement_path(advertisement), class: "btn btn-ghost btn-sm", title: "تعديل" do %><%= icon(:edit, size: 16) %><% end %>
-                <%= button_to admin_firm_advertisement_path(advertisement), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "حذف الإعلان فقط",
-                      form: { data: { confirm: "حذف الإعلان فقط؟ سيبقى النشاط وصوره كما هي." } } do %><%= icon(:trash, size: 16) %><% end %>
+                <%= button_to admin_firm_advertisement_path(advertisement), method: :delete, class: "btn btn-ghost btn-sm text-bad", title: "امسح الإعلان بس",
+                      form: { data: { confirm: "تمسح الإعلان بس؟ المحل وصوره هيفضلوا زي ما هم." } } do %><%= icon(:trash, size: 16) %><% end %>
               <% end %>
             </td>
           </tr>
@@ -45,7 +45,7 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد إعلانات أنشطة بعد.") %>
+    <%= empty_state("مفيش إعلانات محلات لسه.") %>
   <% end %>
 </div>
 <%= render "admin/shared/pagination", pagy: @pagy %>

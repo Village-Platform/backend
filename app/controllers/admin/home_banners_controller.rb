@@ -13,7 +13,7 @@ module Admin
     def create
       @home_banner = HomeBanner.new(home_banner_params)
       if @home_banner.save
-        redirect_to admin_home_banners_path, notice: "تم إضافة البانر."
+        redirect_to admin_home_banners_path, notice: "تم إضافة الإعلان."
       else
         render :new, status: :unprocessable_content
       end
@@ -23,7 +23,7 @@ module Admin
 
     def update
       if @home_banner.update(home_banner_params)
-        redirect_to admin_home_banners_path, notice: "تم حفظ تعديلات البانر."
+        redirect_to admin_home_banners_path, notice: "تم حفظ تعديلات الإعلان."
       else
         render :edit, status: :unprocessable_content
       end

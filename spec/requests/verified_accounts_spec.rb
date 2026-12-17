@@ -97,4 +97,54 @@ RSpec.describe "Verified accounts", type: :request do
       expect(user.reload).not_to be_verified
     end
   end
+
+  describe "one-click toggles in the dashboard" do
+    it "lets a super admin verify and unverify a user from the user page" do
+      sign_in_admin
+      target = create(:user)
+
+      patch "/admin/users/#{target.id}/toggle_verified"
+      expect(response).to redirect_to("/admin/users/#{target.id}")
+      expect(target.reload).to be_verified
+
+      patch "/admin/users/#{target.id}/toggle_verified"
+      expect(target.reload).not_to be_verified
+    end
+
+    it "lets a super admin verify a firm, and not a reviewer" do
+      firm = create(:firm)
+      sign_in_admin(create(:user, :admin, password: "password123"))
+      patch "/admin/firms/#{firm.id}/toggle_verified"
+      expect(response).to redirect_to("/admin")
+      expect(firm.reload).not_to be_verified
+
+      sign_in_admin
+      patch "/admin/firms/#{firm.id}/toggle_verified"
+      expect(firm.reload).to be_verified
+      get "/admin/firms/#{firm.id}"
+      expect(response.body).to include("إلغاء التوثيق")
+    end
+
+    it "keeps a reviewer from ticking verified on the firm form" do
+      firm = create(:firm)
+      sign_in_admin(create(:user, :admin, password: "password123"))
+
+      patch "/admin/firms/#{firm.id}", params: { firm: { verified: "1", name: firm.name } }
+
+      expect(firm.reload).not_to be_verified
+    end
+  end
+
+  describe "verified firms in the API" do
+    it "sends the flag on firms and on firm ads" do
+      firm = create(:firm, verified: true)
+      create(:firm_advertisement, firm:)
+
+      get "/api/v1/firms/#{firm.id}"
+      expect(json["data"]).to include("verified" => true)
+
+      get "/api/v1/firm_ads"
+      expect(json["data"].first["firm"]).to include("verified" => true)
+    end
+  end
 end

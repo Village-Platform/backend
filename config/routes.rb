@@ -50,6 +50,7 @@ Rails.application.routes.draw do
         delete :bulk_destroy
       end
       member do
+        patch :toggle_verified
         patch :approve
         patch :reject
         patch :suspend
@@ -87,6 +88,7 @@ Rails.application.routes.draw do
     resources :users do
       delete :bulk_destroy, on: :collection
       member do
+        patch :toggle_verified
         patch :restore
         delete :destroy_fully
       end

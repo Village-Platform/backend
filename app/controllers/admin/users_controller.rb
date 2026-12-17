@@ -1,6 +1,6 @@
 module Admin
   class UsersController < BaseController
-    before_action :set_user, only: %i[show edit update destroy restore destroy_fully]
+    before_action :set_user, only: %i[show edit update destroy restore destroy_fully toggle_verified]
 
     def index
       scope = case params[:deleted]
@@ -75,6 +75,12 @@ module Admin
       end
 
       destroy_and_redirect(@user, admin_users_path)
+    end
+
+    # PATCH /admin/users/:id/toggle_verified: the gold verified badge in the apps (super admins).
+    def toggle_verified
+      @user.update!(verified: !@user.verified)
+      redirect_back_or_to admin_user_path(@user), notice: @user.verified ? "تم توثيق الحساب." : "تم إلغاء توثيق الحساب."
     end
 
     def restore

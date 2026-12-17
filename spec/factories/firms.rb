@@ -6,6 +6,7 @@
 #  address          :string
 #  deleted_at       :datetime
 #  description      :text
+#  facebook_url     :string
 #  featured         :boolean          default(FALSE), not null
 #  hours_note       :string
 #  latitude         :decimal(10, 6)
@@ -16,6 +17,7 @@
 #  rejection_reason :text
 #  reviewed_at      :datetime
 #  status           :integer          default("pending"), not null
+#  verified         :boolean          default(FALSE), not null
 #  whatsapp         :string
 #  working_hours    :string
 #  created_at       :datetime         not null

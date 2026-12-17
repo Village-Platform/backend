@@ -27,6 +27,7 @@
     <div class="field full"><%= f.label :description, "الوصف" %><%= f.text_area :description %></div>
     <% if current_admin.super_admin? %>
       <div class="field checkbox full"><%= f.check_box :featured %><%= f.label :featured, "نشاط مميز (يظهر في الرئيسية)" %></div>
+      <div class="field checkbox full"><%= f.check_box :verified %><%= f.label :verified, "نشاط موثّق (تظهر علامة التوثيق الخضراء في التطبيق)" %></div>
     <% end %>
     <%= render "hours_fields", f:, firm: %>
   </div>

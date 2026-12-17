@@ -30,11 +30,13 @@ module Api
         scope = scope.open_now if ActiveModel::Type::Boolean.new.cast(params[:open_now])
         scope = scope.featured if ActiveModel::Type::Boolean.new.cast(params[:featured])
         scope = scope.within(**bounding_box) if bounding_box
+        scope = ads_first(scope) if category_browse?
         scope = filter(scope)
 
         records, meta = paginate(scope)
         render_collection(records, meta, FirmSerializer, user: current_user,
-                                                         favorite_ids: Favorite.ids_for(current_user, records))
+                                                         favorite_ids: Favorite.ids_for(current_user, records),
+                                                         advertised_ids: advertised_ids(records))
       end
 
       def show
@@ -78,6 +80,30 @@ module Api
       end
 
       private
+
+      # Browsing one or more categories (?category_id=, /categories/:id/firms or f[category_id_in]),
+      # not an owner's or a reviewer's list nor Home's random sample: where firm ads show.
+      def category_browse?
+        return false if params[:mine].present? || params[:review].present? || params[:sort] == "random"
+
+        conditions = filter_conditions
+        params[:category_id].present? || conditions["category_id_in"].present? || conditions["category_id_eq"].present?
+      end
+
+      # Firms with an active ad (FirmAdvertisement) first, in the ads' order, then the list's own
+      # order. One active ad per firm (unique index), so the join never repeats a firm. An explicit
+      # f[s] sort replaces this order (Filterable), and then nothing is marked as an ad.
+      def ads_first(scope)
+        scope.joins("LEFT JOIN firm_advertisements ads ON ads.firm_id = firms.id AND ads.active = TRUE")
+             .reorder(Arel.sql("ads.id IS NULL, ads.position, ads.id DESC, firms.name, firms.id"))
+      end
+
+      # The firms of this page shown first as ads, for the apps' «إعلان» tag.
+      def advertised_ids(records)
+        return Set.new unless category_browse? && filter_object.sorts.empty?
+
+        FirmAdvertisement.active.where(firm_id: records.map(&:id)).pluck(:firm_id).to_set
+      end
 
       def set_firm
         @firm = policy_scope(Firm).includes(:hours).find(params[:id])

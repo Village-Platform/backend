@@ -1,13 +1,13 @@
 module Admin
   class FirmsController < BaseController
-    before_action :set_firm, only: %i[show edit update destroy approve reject suspend restore destroy_fully]
+    before_action :set_firm, only: %i[show edit update destroy approve reject suspend restore destroy_fully toggle_verified]
     before_action :load_form_options, only: %i[new create edit update]
     allow_reviewers :index, :show, :approve, :reject, :bulk_approve
     allow_owners :edit, :update, :destroy, record: :@firm
 
     # Only a super admin moves a firm to another owner, sets its status or features it; an owner
     # editing their own firm changes its content only.
-    SUPER_ADMIN_ONLY = %i[ owner_id status featured ].freeze
+    SUPER_ADMIN_ONLY = %i[ owner_id status featured verified ].freeze
 
     def index
       scope = case params[:deleted]
@@ -88,6 +88,12 @@ module Admin
       redirect_to admin_firm_path(@firm), alert: "تمت مراجعة هذا النشاط بالفعل."
     end
 
+    # PATCH /admin/firms/:id/toggle_verified: the green verified badge in the apps (super admins).
+    def toggle_verified
+      @firm.update!(verified: !@firm.verified)
+      redirect_back_or_to admin_firm_path(@firm), notice: @firm.verified ? "تم توثيق النشاط." : "تم إلغاء توثيق النشاط."
+    end
+
     def suspend
       @firm.update!(status: :suspended)
       redirect_back_or_to admin_firm_path(@firm), notice: "تم إيقاف النشاط."
@@ -131,7 +137,7 @@ module Admin
     # The form's fields; an owner's own edit drops the super-admin-only ones.
     def firm_params
       permitted = params.require(:firm).permit(:name, :category_id, :owner_id, :status, :description, :phone, :whatsapp, :facebook_url,
-                                               :address, :working_hours, :latitude, :longitude, :featured, :open_24h, :hours_note)
+                                               :address, :working_hours, :latitude, :longitude, :featured, :verified, :open_24h, :hours_note)
       current_admin.super_admin? ? permitted : permitted.except(*SUPER_ADMIN_ONLY)
     end
 

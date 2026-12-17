@@ -26,7 +26,14 @@ class HomeBanner < ApplicationRecord
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, id: :desc) }
 
+  # Where a tap goes in the apps: a web link, or one of their screens by id ("firm:12").
+  # Blank = not tappable. The apps leave a banner they cannot read untappable.
+  DESTINATION = %r{\A(https?://\S+|(firm|article|listing|category):\d+)\z}
+
+  normalizes :destination, with: ->(value) { value.strip.presence }
+
   validates :title, presence: true
+  validates :destination, format: { with: DESTINATION, message: :banner_destination }, allow_nil: true
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :image_is_valid
 

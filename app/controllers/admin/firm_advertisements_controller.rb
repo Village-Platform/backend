@@ -15,7 +15,7 @@ module Admin
     def create
       @firm_advertisement = FirmAdvertisement.new(firm_advertisement_params)
       if @firm_advertisement.save
-        redirect_to admin_firm_advertisements_path, notice: "تم إضافة إعلان النشاط."
+        redirect_to admin_firm_advertisements_path, notice: "اتضاف إعلان المحل."
       else
         render :new, status: :unprocessable_content
       end
@@ -25,7 +25,7 @@ module Admin
 
     def update
       if @firm_advertisement.update(firm_advertisement_params)
-        redirect_to admin_firm_advertisements_path, notice: "تم حفظ تعديلات إعلان النشاط."
+        redirect_to admin_firm_advertisements_path, notice: "اتحفظت تعديلات إعلان المحل."
       else
         render :edit, status: :unprocessable_content
       end
