@@ -26,7 +26,7 @@
     <%= f.hidden_field :status, value: params[:status] if params[:status].present? %>
     <%= f.hidden_field :deleted, value: params[:deleted] if params[:deleted].present? %>
     <%= search_combobox("firms") do |attrs| %>
-      <%= f.search_field :q, value: params[:q], placeholder: "اسم النشاط، هاتف، عنوان...", class: "w-56", "aria-label": "بحث", **attrs %>
+      <%= f.search_field :q, value: params[:q], placeholder: "اسم النشاط، هاتف، عنوان", class: "w-56", "aria-label": "بحث", **attrs %>
     <% end %>
     <%= f.select :category_id,
           options_from_collection_for_select(@categories, :id, :name, params[:category_id]),
@@ -43,15 +43,8 @@
   <%= filter_range f, :created_at, "تاريخ الإضافة", as: :date %>
 <% end %>
 
-<% if @firms.any? && params[:deleted] != "only" %>
-  <%= bulk_bar("firms-bulk") do %>
-    <%= bulk_button "اعتماد المحدد", bulk_approve_admin_firms_path, :check, method: :patch,
-          confirm: "اعتماد الأنشطة المحددة؟" %>
-    <% if current_admin.super_admin? %>
-      <%= bulk_button "حذف المحدد", bulk_destroy_admin_firms_path, :trash, method: :delete, danger: true,
-            confirm: "نقل الأنشطة المحددة إلى المحذوفات؟" %>
-    <% end %>
-  <% end %>
+<% if @firms.any? %>
+  <%= model_bulk_bar(:firms, "firms-bulk", deleted: params[:deleted] == "only") %>
 <% end %>
 
 <div class="tbl">
@@ -59,9 +52,7 @@
     <table>
       <thead>
         <tr>
-          <% if params[:deleted] != "only" %>
-            <th><%= bulk_check_all("firms-bulk") %></th>
-          <% end %>
+          <th><%= bulk_check_all("firms-bulk") %></th>
           <%= sortable_th "النشاط", :name %>
           <%= sortable_th "التصنيف", :category_name %>
           <%= sortable_th "المالك", :owner_name %>
@@ -73,9 +64,7 @@
       <tbody>
         <% @firms.each do |firm| %>
           <tr class="<%= "opacity-75 bg-bad/5" if firm.deleted? %>">
-            <% if params[:deleted] != "only" %>
-              <td><%= bulk_check(firm, "firms-bulk", label: firm.name) %></td>
-            <% end %>
+            <td><%= bulk_check(firm, "firms-bulk", label: firm.name) %></td>
             <td>
               <%= link_to firm.name, admin_firm_path(firm), class: "cell-main" %>
               <span class="cell-sub ltr"><%= firm.phone %></span>
@@ -101,7 +90,7 @@
                 <% if current_admin.super_admin? && firm.deleted? %>
                   <%= row_button "استعادة", restore_admin_firm_path(firm), :restore, method: :patch %>
                   <%= row_button "حذف نهائي", destroy_fully_admin_firm_path(firm), :trash, method: :delete, danger: true,
-                        confirm: "هل أنت متأكد من الحذف النهائي للنشاط؟ لا يمكن التراجع!" %>
+                        confirm: "حذف النشاط نهائيًا؟", confirm_detail: "لا يمكن التراجع عن هذا الإجراء" %>
                 <% elsif !firm.deleted? %>
                   <% if can_change?(firm) %>
                     <%= row_link "تعديل", edit_admin_firm_path(firm), :edit %>

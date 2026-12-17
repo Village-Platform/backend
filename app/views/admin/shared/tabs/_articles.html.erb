@@ -1,0 +1,25 @@
+<%# Articles inside a show-page tab. Locals: articles, pagy, tab. %>
+<% if articles.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:articles, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="w-8"><%= bulk_check_all(form_id) %></th><th>العنوان</th><th>النوع</th><th>المراجعة</th><th>النشر</th><th>تاريخ الإنشاء</th></tr></thead>
+      <tbody>
+        <% articles.each do |article| %>
+          <tr class="<%= "opacity-75 bg-bad/5" if article.deleted? %>">
+            <td><%= bulk_check(article, form_id, label: article.display_title) %></td>
+            <td><%= link_to article.display_title, admin_article_path(article), class: "cell-main" %></td>
+            <td><%= enum_label(Article, :kind, article.kind) %></td>
+            <td><%= article.deleted? ? badge("محذوف", "red") : enum_badge(Article, :review_status, article.review_status) %></td>
+            <td class="tabular-nums"><%= fmt_time(article.published_at) %></td>
+            <td class="tabular-nums"><%= fmt_date(article.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد أخبار أو مقالات") %>
+<% end %>

@@ -4,15 +4,20 @@
   <% end %>
 <% end %>
 
+<% if @home_banners.any? %>
+  <%= model_bulk_bar(:home_banners, "home_banners-bulk") %>
+<% end %>
+
 <div class="tbl">
   <% if @home_banners.any? %>
     <table>
       <thead>
-        <tr><th>الترتيب</th><th>الصورة</th><th>العنوان</th><th>الحالة</th><th>إجراءات</th></tr>
+        <tr><th class="w-8"><%= bulk_check_all("home_banners-bulk") %></th><th>الترتيب</th><th>الصورة</th><th>العنوان</th><th>الحالة</th><th>إجراءات</th></tr>
       </thead>
       <tbody>
         <% @home_banners.each do |banner| %>
           <tr>
+            <td><%= bulk_check(banner, "home_banners-bulk", label: banner.title.presence || "إعلان #{banner.id}") %></td>
             <td><%= banner.position %></td>
             <td><%= image_tag url_for(banner.image), class: "banner-thumb", alt: "" %></td>
             <td>
@@ -33,7 +38,7 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد إعلانات رئيسية بعد.") %>
+    <%= empty_state("لا توجد إعلانات رئيسية بعد") %>
   <% end %>
 </div>
 <%= render "admin/shared/pagination", pagy: @pagy %>

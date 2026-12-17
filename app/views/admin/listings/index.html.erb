@@ -17,20 +17,25 @@
   <%= form_with url: admin_listings_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
     <%= f.hidden_field :status, value: params[:status] if params[:status].present? %>
     <%= f.hidden_field :flagged, value: params[:flagged] if params[:flagged].present? %>
-    <%= f.search_field :q, value: params[:q], placeholder: "عنوان أو وصف الإعلان...", class: "w-56", "aria-label": "بحث" %>
+    <%= f.search_field :q, value: params[:q], placeholder: "عنوان أو وصف الإعلان", class: "w-56", "aria-label": "بحث" %>
     <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "بحث" do %><%= icon(:search, size: 16) %><% end %>
   <% end %>
 </div>
+
+<% if @listings.any? %>
+  <%= model_bulk_bar(:listings, "listings-bulk") %>
+<% end %>
 
 <div class="tbl">
   <% if @listings.any? %>
     <table>
       <thead>
-        <tr><th>الإعلان</th><th>القسم</th><th>السعر</th><th>البائع</th><th>بلاغات</th><th>الحالة</th><th>إجراءات</th></tr>
+        <tr><th class="w-8"><%= bulk_check_all("listings-bulk") %></th><th>الإعلان</th><th>القسم</th><th>السعر</th><th>البائع</th><th>بلاغات</th><th>الحالة</th><th>إجراءات</th></tr>
       </thead>
       <tbody>
         <% @listings.each do |listing| %>
           <tr>
+            <td><%= bulk_check(listing, "listings-bulk", label: listing.display_title) %></td>
             <td>
               <div class="flex items-center gap-3">
                 <% if (cover = listing.images.first) %>
@@ -62,7 +67,7 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد إعلانات.") %>
+    <%= empty_state("لا توجد إعلانات") %>
   <% end %>
 </div>
 <%= render "admin/shared/pagination", pagy: @pagy %>

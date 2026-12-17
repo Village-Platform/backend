@@ -124,7 +124,19 @@ locale file (`available_locales` is `[:ar]`; `en.yml` was removed).
   `Admin::BulkActions#bulk_apply` (each record through its single-row code path; bulk delete skips
   soft-deleted rows, since destroying one again deletes it for good). Confirm a form with `data: { confirm: "…" }`: one `<dialog>` in
   the admin layout serves them all (optional `confirm_detail`, `confirm_label`, `confirm_tone`);
-  never call `window.confirm`.
+  never call `window.confirm`. Show pages are `record_tabs` (`Admin::TabsHelper`): a details tab, then
+  one tab per association: `t.record :owner, "المالك", @firm.owner` for a belongs_to (a summary card from
+  `record_summary`), `t.tab` for lists loaded with `tab_pagy(scope, :key)` and paged with `tab_pagination`;
+  shared list partials live in `admin/shared/tabs/`. Every `<select>` becomes a searchable combobox
+  (`admin_select.js`, at most 20 suggestions, Arabic spellings folded like `ArabicText`; a `multiple`
+  select picks into chips); `data: { plain: true }` opts one out. A user's firms move in bulk: check
+  rows, pick one owner, `PATCH /admin/users/:id/firms/transfer`; attaching takes `firm_ids[]`.
+  **Every table of records is selectable, with its model's one bulk bar**: `model_bulk_bar(:firms, form_id)`
+  (`Admin::BulkBarsHelper`) on the index page, in show-page tabs, the review queue and the dashboard
+  alike, plus `bulk_check_all` / `bulk_check` in the table. A model's bulk actions mirror its row actions
+  and are defined only in that helper; a new table of an existing model reuses the bar, a new model adds
+  a `when` there and `bulk_*` actions in its controller. Models whose rows have no action (comments,
+  reactions, favorites, reports, subscriptions) get the selection and count only.
 
 ## Domain rules that span files
 

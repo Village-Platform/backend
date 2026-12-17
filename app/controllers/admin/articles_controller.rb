@@ -20,7 +20,11 @@ module Admin
       @articles, @meta = paginate(filter(scope))
     end
 
-    def show; end
+    def show
+      @comments_pagy, @comments = tab_pagy(Comment.with_deleted.where(commentable: @article).includes(:user).order(created_at: :desc), :comments)
+      @reactions_pagy, @reactions = tab_pagy(@article.reactions.includes(:user).order(created_at: :desc), :reactions)
+      @favorites_pagy, @favorites = tab_pagy(@article.favorites.includes(:user).order(created_at: :desc), :favorites)
+    end
 
     def new
       @article = Article.new(kind: :news, published_at: Time.current)
@@ -92,6 +96,10 @@ module Admin
     # DELETE /admin/articles/bulk_destroy: moves the selected articles to the deleted list.
     def bulk_destroy
       bulk_destroy_in(Article.all, fallback: admin_articles_path)
+    end
+
+    def bulk_restore
+      bulk_restore_in(Article.all, fallback: admin_articles_path(deleted: "only"))
     end
 
     private

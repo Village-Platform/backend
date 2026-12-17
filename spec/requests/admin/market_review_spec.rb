@@ -36,7 +36,7 @@ RSpec.describe "Admin review of marketplace listings", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(owner.phone, "ممنوع بيعه", "مسروق", "الصور مش واضحة")
-      expect(Nokogiri::HTML(response.body).css("dl.details img").size).to eq(2)
+      expect(Nokogiri::HTML(response.body).css("[data-tab-panel=images] img").size).to eq(2)
     end
 
     it "approves through the review service and tells the owner" do

@@ -1,5 +1,5 @@
 <%= page_header "حملة إشعارات جديدة", subtitle: "إشعار واحد يصل لكل أعضاء المواضيع المختارة، ويُحفظ في صندوق كل مستخدم مسجّل" do %>
-  <%= link_to admin_notification_campaigns_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> كل الحملات<% end %>
+  <%= link_to admin_notification_campaigns_path, class: "btn btn-ghost" do %><%= icon(:arrow_back, size: 16) %> كل الحملات<% end %>
 <% end %>
 
 <%= form_with model: [:admin, @campaign], class: "form card" do |f| %>

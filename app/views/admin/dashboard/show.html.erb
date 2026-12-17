@@ -118,12 +118,14 @@
       <%= link_to "عرض الكل", admin_firms_path(status: "pending"), "aria-label": "عرض كل الأنشطة بانتظار الاعتماد" %>
     </div>
     <% if @pending_firms.any? %>
+      <%= model_bulk_bar(:firms, "dashboard-firms-bulk") %>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>النشاط</th><th>التصنيف</th><th>المالك</th><th><span class="sr-only">إجراء</span></th></tr></thead>
+          <thead><tr><th class="w-8"><%= bulk_check_all("dashboard-firms-bulk") %></th><th>النشاط</th><th>التصنيف</th><th>المالك</th><th><span class="sr-only">إجراء</span></th></tr></thead>
           <tbody>
             <% @pending_firms.each do |firm| %>
               <tr>
+                <td><%= bulk_check(firm, "dashboard-firms-bulk", label: firm.name) %></td>
                 <td><%= link_to firm.name, admin_firm_path(firm), class: "cell-main" %></td>
                 <td><%= firm.category.name %></td>
                 <td><%= firm.owner.name %></td>

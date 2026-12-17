@@ -1,5 +1,5 @@
 <%= page_header @campaign.title do %>
-  <%= link_to admin_notification_campaigns_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> كل الحملات<% end %>
+  <%= link_to admin_notification_campaigns_path, class: "btn btn-ghost" do %><%= icon(:arrow_back, size: 16) %> كل الحملات<% end %>
   <% if current_admin.super_admin? %>
     <% if @campaign.scheduled? %>
       <%= button_to cancel_admin_notification_campaign_path(@campaign), method: :patch, class: "btn btn-ghost",
@@ -9,27 +9,58 @@
 <% end %>
 
 <% destination = @campaign.destination %>
-<section class="card">
-  <dl class="form-grid">
-    <div class="field"><dt class="lbl">الحالة</dt><dd><%= enum_badge(NotificationCampaign, :status, @campaign.status) %></dd></div>
-    <div class="field"><dt class="lbl">وقت الإرسال</dt><dd><%= fmt_time(@campaign.scheduled_at) %></dd></div>
-    <div class="field full"><dt class="lbl">النص</dt><dd><%= @campaign.body %></dd></div>
-    <div class="field"><dt class="lbl">المواضيع</dt><dd><%= @campaign.topics.map(&:name).join("، ") %></dd></div>
-    <div class="field">
-      <dt class="lbl">يفتح عند الضغط</dt>
-      <dd>
-        <%= t("enums.destination.screen.#{destination.screen}") %>
-        <% if destination.screen != "none" %>
-          — <%= destination.target.try(:title) || destination.target.try(:name) || "غير موجود" %>
+<%= record_tabs do |t| %>
+  <% t.tab :details, "التفاصيل" do %>
+    <section class="card">
+      <dl class="details">
+        <dt>الحالة</dt><dd><%= enum_badge(NotificationCampaign, :status, @campaign.status) %></dd>
+        <dt>وقت الإرسال</dt><dd class="tabular-nums"><%= fmt_time(@campaign.scheduled_at) %></dd>
+        <dt>النص</dt><dd class="whitespace-pre-wrap"><%= @campaign.body %></dd>
+        <dt>يفتح عند الضغط</dt>
+        <dd>
+          <%= t("enums.destination.screen.#{destination.screen}") %>
+          <% if destination.screen != "none" %>
+            — <%= destination.target.try(:title) || destination.target.try(:name) || "غير موجود" %>
+          <% end %>
+        </dd>
+        <dt>المستلمون في الصندوق</dt><dd class="tabular-nums"><%= @campaign.recipients_count || "—" %></dd>
+        <dt>أنشأها</dt><dd><%= @campaign.created_by ? link_to(@campaign.created_by.name, admin_user_path(@campaign.created_by)) : "—" %></dd>
+        <% if @campaign.article %>
+          <dt>أُنشئت تلقائيًا من</dt><dd><%= link_to @campaign.article.display_title, admin_article_path(@campaign.article) %></dd>
         <% end %>
-      </dd>
-    </div>
-    <div class="field"><dt class="lbl">المستلمون في الصندوق</dt><dd><%= @campaign.recipients_count || "—" %></dd></div>
-    <% if @campaign.article %>
-      <div class="field"><dt class="lbl">أُنشئت تلقائيًا من</dt><dd><%= link_to @campaign.article.title, admin_article_path(@campaign.article) %></dd></div>
+        <% if @campaign.last_error.present? %>
+          <dt>ملاحظة</dt><dd class="text-bad"><%= @campaign.last_error %></dd>
+        <% end %>
+      </dl>
+    </section>
+  <% end %>
+
+  <% t.record :created_by, "أنشأها", @campaign.created_by, empty: "أُنشئت تلقائيًا" %>
+  <% t.record :article, "المقال", @campaign.article, empty: "ليست مرتبطة بمقال" %>
+
+  <% t.tab :topics, "المواضيع", count: @topics.size do %>
+    <% if @topics.any? %>
+      <%= model_bulk_bar(:topics, "tab-topics-bulk") %>
+      <div class="tbl">
+        <table>
+          <thead><tr><th class="w-8"><%= bulk_check_all("tab-topics-bulk") %></th><th>الموضوع</th><th>المفتاح</th></tr></thead>
+          <tbody>
+            <% @topics.each do |topic| %>
+              <tr>
+                <td><%= topic.system? ? tag.span("—", class: "text-muted") : bulk_check(topic, "tab-topics-bulk", label: topic.name) %></td>
+                <td><%= link_to topic.name, admin_topic_path(topic), class: "cell-main" %></td>
+                <td class="ltr font-mono text-xs"><%= topic.key %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <%= empty_state("لا توجد مواضيع") %>
     <% end %>
-    <% if @campaign.last_error.present? %>
-      <div class="field full"><dt class="lbl">ملاحظة</dt><dd><%= @campaign.last_error %></dd></div>
-    <% end %>
-  </dl>
-</section>
+  <% end %>
+
+  <% t.tab :notifications, "الإشعارات المرسلة", count: @notifications_pagy.count do %>
+    <%= render "admin/shared/tabs/notifications", notifications: @notifications, pagy: @notifications_pagy, tab: :notifications, show_recipient: true %>
+  <% end %>
+<% end %>

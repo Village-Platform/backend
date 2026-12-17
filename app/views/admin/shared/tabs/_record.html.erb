@@ -1,0 +1,15 @@
+<%# One linked record (a belongs_to) inside a show-page tab. Locals: record (may be nil), empty. %>
+<% if record %>
+  <section class="card">
+    <dl class="details">
+      <% record_summary(record).each do |label, value| %>
+        <dt><%= label %></dt><dd class="tabular-nums"><%= value %></dd>
+      <% end %>
+      <% if record.respond_to?(:deleted?) && record.deleted? %>
+        <dt>الحالة</dt><dd><%= badge("محذوف", "red") %></dd>
+      <% end %>
+    </dl>
+  </section>
+<% else %>
+  <%= empty_state(empty) %>
+<% end %>

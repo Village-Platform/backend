@@ -39,6 +39,18 @@ module Admin
       destroy_and_redirect(@flag, admin_feature_flags_path)
     end
 
+    def bulk_enable
+      bulk_apply(FeatureFlag.all, label: "تفعيل", fallback: admin_feature_flags_path) { _1.update(enabled: true) }
+    end
+
+    def bulk_disable
+      bulk_apply(FeatureFlag.all, label: "إيقاف", fallback: admin_feature_flags_path) { _1.update(enabled: false) }
+    end
+
+    def bulk_destroy
+      bulk_destroy_in(FeatureFlag.all, fallback: admin_feature_flags_path)
+    end
+
     private
 
     def set_flag

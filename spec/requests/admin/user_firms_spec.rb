@@ -140,5 +140,73 @@ RSpec.describe "Admin user firms", type: :request do
       option = Nokogiri::HTML(response.body).at_css("select[name='new_owner_id'] option[value='#{resident.id}']")
       expect(option).to be_present
     end
+
+    it "attaches several firms in one action" do
+      second = create(:firm, owner:)
+      target = create(:user)
+
+      post "/admin/users/#{target.id}/firms", params: { firm_ids: [ "", firm.id, second.id ] }
+
+      expect([ firm, second ].map { _1.reload.owner }).to all(eq(target))
+      expect(flash[:notice]).to include("2")
+    end
+
+    it "asks for a firm when none is picked" do
+      post "/admin/users/#{owner.id}/firms", params: { firm_ids: [ "" ] }
+
+      expect(flash[:alert]).to be_present
+    end
+
+    it "moves the checked firms to one new owner in one action" do
+      second = create(:firm, owner:)
+      kept = create(:firm, owner:)
+      target = create(:user)
+
+      patch "/admin/users/#{owner.id}/firms/transfer", params: { ids: [ firm.id, second.id ], new_owner_id: target.id }
+
+      expect([ firm, second ].map { _1.reload.owner }).to all(eq(target))
+      expect(kept.reload.owner).to eq(owner)
+      expect(target.reload).to be_firm_admin
+    end
+
+    it "moves nothing when the new owner is refused" do
+      second = create(:firm, owner:)
+      deleted_user = create(:user)
+      deleted_user.destroy!
+
+      patch "/admin/users/#{owner.id}/firms/transfer", params: { ids: [ firm.id, second.id ], new_owner_id: deleted_user.id }
+
+      expect([ firm, second ].map { _1.reload.owner }).to all(eq(owner))
+      expect(flash[:alert]).to be_present
+    end
+
+    it "refuses a transfer with no firms checked or no owner picked" do
+      target = create(:user)
+
+      patch "/admin/users/#{owner.id}/firms/transfer", params: { ids: [], new_owner_id: target.id }
+      expect(flash[:alert]).to be_present
+
+      patch "/admin/users/#{owner.id}/firms/transfer", params: { ids: [ firm.id ] }
+      expect(flash[:alert]).to be_present
+      expect(firm.reload.owner).to eq(owner)
+    end
+
+    it "only transfers firms of the user in the URL" do
+      stranger = create(:user, :firm_admin)
+      target = create(:user)
+
+      patch "/admin/users/#{stranger.id}/firms/transfer", params: { ids: [ firm.id ], new_owner_id: target.id }
+
+      expect(firm.reload.owner).to eq(owner)
+    end
+
+    it "shows one transfer bar instead of a form per row, and a multiple attach picker" do
+      get "/admin/users/#{owner.id}", params: { tab: "firms" }
+      page = Nokogiri::HTML(response.body)
+
+      expect(page.css("form#tab-firms-bulk select[name='new_owner_id']").size).to eq(1)
+      expect(page.css("input[name='ids[]'][form='tab-firms-bulk']").map { _1["value"] }).to eq([ firm.id.to_s ])
+      expect(page.at_css("select[name='firm_ids[]']")["multiple"]).to be_present
+    end
   end
 end

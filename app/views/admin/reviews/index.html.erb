@@ -7,12 +7,14 @@
       <%= link_to "عرض الكل", admin_firms_path(status: "pending") %>
     </div>
     <% if @firms.any? %>
+      <%= model_bulk_bar(:firms, "review-firms-bulk") %>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>النشاط</th><th>التصنيف</th><th>المالك</th><th></th></tr></thead>
+          <thead><tr><th class="w-8"><%= bulk_check_all("review-firms-bulk") %></th><th>النشاط</th><th>التصنيف</th><th>المالك</th><th></th></tr></thead>
           <tbody>
             <% @firms.each do |firm| %>
               <tr>
+                <td><%= bulk_check(firm, "review-firms-bulk", label: firm.name) %></td>
                 <td><%= link_to firm.name, admin_firm_path(firm), class: "cell-main" %></td>
                 <td><%= firm.category.name %></td>
                 <td><%= firm.owner.name %></td>
@@ -33,12 +35,14 @@
       <%= link_to "عرض الكل", admin_articles_path(review_status: "pending") %>
     </div>
     <% if @articles.any? %>
+      <%= model_bulk_bar(:articles, "review-articles-bulk") %>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>المقال</th><th>الكاتب</th><th>منذ</th><th></th></tr></thead>
+          <thead><tr><th class="w-8"><%= bulk_check_all("review-articles-bulk") %></th><th>المقال</th><th>الكاتب</th><th>منذ</th><th></th></tr></thead>
           <tbody>
             <% @articles.each do |article| %>
               <tr>
+                <td><%= bulk_check(article, "review-articles-bulk", label: article.display_title) %></td>
                 <td><%= link_to article.display_title, admin_article_path(article), class: "cell-main" %></td>
                 <td><%= article.author.try(:name) %></td>
                 <td><%= time_ago_in_words(article.created_at) %></td>
@@ -60,12 +64,14 @@
     <%= link_to "عرض الكل", admin_listings_path(status: "pending") %>
   </div>
   <% if @listings.any? %>
-    <div class="table-wrap">
+    <%= model_bulk_bar(:listings, "review-listings-bulk") %>
+      <div class="table-wrap">
       <table>
-        <thead><tr><th>الإعلان</th><th>القسم</th><th>البائع</th><th>منذ</th><th></th></tr></thead>
+        <thead><tr><th class="w-8"><%= bulk_check_all("review-listings-bulk") %></th><th>الإعلان</th><th>القسم</th><th>البائع</th><th>منذ</th><th></th></tr></thead>
         <tbody>
           <% @listings.each do |listing| %>
             <tr>
+                <td><%= bulk_check(listing, "review-listings-bulk", label: listing.display_title) %></td>
               <td>
                 <%= link_to listing.display_title, admin_listing_path(listing), class: "cell-main" %>
                 <% if listing.flagged_at %><%= badge(listing.flag_reason.presence || "مُعلَّم", "red") %><% end %>

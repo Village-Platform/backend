@@ -5,34 +5,27 @@
 <% end %>
 
 <%= form_with url: admin_devices_path, method: :get, class: "flex flex-wrap gap-2 items-center mb-4" do |f| %>
-  <%= f.search_field :q, value: params[:q], placeholder: "ابحث بالمعرّف أو المستخدم...", class: "w-72 input", "aria-label": "بحث" %>
+  <%= f.search_field :q, value: params[:q], placeholder: "المعرّف أو المستخدم", class: "w-72 input", "aria-label": "بحث" %>
   <%= f.select :platform, options_for_select(Device::PLATFORMS.map { |p| [p, p] }, params[:platform]), { include_blank: "كل المنصات" }, class: "input" %>
   <%= button_tag type: "submit", class: "btn btn-ghost", name: nil do %><%= icon(:search, size: 16) %> بحث<% end %>
 <% end %>
 
-<% if @devices.any? && current_admin.super_admin? %>
-  <%= bulk_bar("devices-bulk") do %>
-    <%= bulk_button "حذف المحدد", bulk_destroy_admin_devices_path, :trash, method: :delete, danger: true,
-          confirm: "حذف الأجهزة المحددة؟" %>
-  <% end %>
+<% if @devices.any? %>
+  <%= model_bulk_bar(:devices, "devices-bulk", deleted: params[:deleted] == "only") %>
 <% end %>
 
 <div class="tbl">
   <table>
     <thead>
       <tr>
-        <% if current_admin.super_admin? %>
-          <th><%= bulk_check_all("devices-bulk") %></th>
-        <% end %>
+        <th><%= bulk_check_all("devices-bulk") %></th>
         <th>المستخدم</th><th>رمز الاشعارات</th><th>الإصدار</th><th>آخر ظهور</th><th>إجراءات</th>
       </tr>
     </thead>
     <tbody>
       <% @devices.each do |device| %>
         <tr>
-          <% if current_admin.super_admin? %>
-            <td><%= bulk_check(device, "devices-bulk", label: device.user&.name || "زائر") %></td>
-          <% end %>
+          <td><%= bulk_check(device, "devices-bulk", label: device.user&.name || "زائر") %></td>
           <td><%= device.user ? link_to(device.user.name, admin_user_path(device.user)) : badge("زائر") %></td>
           <td class="rtl"><%= truncate(device.token, length: 32) %></td>
           <td><%= device.app_version.presence || "—" %></td>
@@ -51,6 +44,6 @@
       <% end %>
     </tbody>
   </table>
-  <%= empty_state("لا توجد أجهزة مسجلة.") if @devices.none? %>
+  <%= empty_state("لا توجد أجهزة مسجلة") if @devices.none? %>
 </div>
 <%= render "admin/shared/pagination", pagy: @pagy %>

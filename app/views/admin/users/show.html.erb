@@ -7,7 +7,7 @@
       <% end %>
       <% unless @user == current_admin %>
         <%= button_to destroy_fully_admin_user_path(@user), method: :delete, class: "btn btn-danger",
-              form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع عن هذا الإجراء!" } } do %>
+              form: { data: { confirm: "حذف المستخدم نهائيًا؟", confirm_detail: "لا يمكن التراجع عن هذا الإجراء" } } do %>
           <%= icon(:trash, size: 16) %> حذف نهائي
         <% end %>
       <% end %>
@@ -31,147 +31,106 @@
 <% end %>
 
 <% if @user.deleted? %>
-  <div class="card mb-4 border-r-4 border-bad bg-bad/10 p-4 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <span class="badge badge-red text-xs">حساب محذوف</span>
-      <span class="text-xs">تم حذف هذا المستخدم بتاريخ <%= fmt_time(@user.deleted_at) %> (<%= time_ago_in_words(@user.deleted_at) %>).</span>
-    </div>
-    <% if current_admin.super_admin? %>
-      <div class="flex items-center gap-2">
-        <%= button_to restore_admin_user_path(@user), method: :patch, class: "btn btn-sm" do %>
-          <%= icon(:restore, size: 14) %> استعادة الحساب
-        <% end %>
-        <% unless @user == current_admin %>
-          <%= button_to destroy_fully_admin_user_path(@user), method: :delete, class: "btn btn-sm btn-danger",
-                form: { data: { confirm: "هل أنت متأكد من الحذف النهائي للمستخدم؟ لا يمكن التراجع عن هذا الإجراء!" } } do %>
-            <%= icon(:trash, size: 14) %> حذف نهائي
-          <% end %>
-        <% end %>
-      </div>
-    <% end %>
+  <div class="deleted-note" role="status">
+    <%= badge("حساب محذوف", "red") %>
+    <span>حُذف في <span class="tabular-nums"><%= fmt_time(@user.deleted_at) %></span> (منذ <%= time_ago_in_words(@user.deleted_at) %>)</span>
   </div>
 <% end %>
 
-<section class="card">
-  <div class="card-header"><h2>البيانات الشخصية</h2></div>
-  <dl class="details">
-    <dt>الهاتف</dt><dd class="ltr"><%= @user.phone %></dd>
-    <dt>البريد</dt><dd class="ltr"><%= @user.email.presence || "—" %></dd>
-    <dt>تاريخ التسجيل</dt><dd><%= fmt_time(@user.created_at) %></dd>
-    <% if @user.deleted? %>
-      <dt>تاريخ الحذف</dt><dd class="text-bad"><%= fmt_time(@user.deleted_at) %> (<%= time_ago_in_words(@user.deleted_at) %>)</dd>
-    <% end %>
-  </dl>
-</section>
-
-<section class="card mt">
-  <div class="card-header">
-    <h2>الأنشطة التابعة</h2>
-    <span class="text-[10px] text-muted">
-      <%= @firm_count %> نشاط
-    </span>
-  </div>
-
-  <% if @firms.any? %>
-    <div class="tbl">
-      <table>
-        <thead>
-          <tr>
-            <th>النشاط</th>
-            <th>التصنيف</th>
-            <th>الحالة</th>
-            <th>ظاهر</th>
-            <% if current_admin.super_admin? %>
-              <th>نقل إلى مالك آخر</th>
-            <% end %>
-          </tr>
-        </thead>
-        <tbody>
-          <% @firms.each do |firm| %>
-            <tr class="<%= "opacity-75 bg-bad/5" if firm.deleted? %>">
-              <td>
-                <%= link_to firm.name, admin_firm_path(firm), class: "cell-main" %>
-                <% if firm.deleted? %><span class="cell-sub text-bad">محذوف</span><% end %>
-              </td>
-              <td><%= firm.category.name %></td>
-              <td>
-                <% if firm.deleted? %>
-                  <%= badge("محذوف", "red") %>
-                <% else %>
-                  <%= enum_badge(Firm, :status, firm.status) %>
-                <% end %>
-              </td>
-              <td><% visible = !firm.deleted? && @visible_ids.include?(firm.id) %><%= check_mark(visible, label: visible ? "ظاهر" : "غير ظاهر") %></td>
-              <% if current_admin.super_admin? %>
-                <td>
-                  <% unless firm.deleted? %>
-                    <%= form_with url: admin_user_firm_path(@user, firm), method: :delete,
-                          class: "flex gap-1 items-center" do |f| %>
-                      <%= f.select :new_owner_id,
-                            options_from_collection_for_select(@owners, :id, :name),
-                            { include_blank: "المالك الجديد" },
-                            { class: "w-40", "aria-label": "المالك الجديد لـ #{firm.name}" } %>
-                      <%= f.submit "نقل", class: "btn btn-ghost btn-sm" %>
-                    <% end %>
-                  <% else %>
-                    <span class="text-xs text-muted">استعد النشاط أولاً لنقله</span>
-                  <% end %>
-                </td>
-              <% end %>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <%= empty_state("لا توجد أنشطة.") %>
+<%= record_tabs do |t| %>
+  <% t.tab :details, "التفاصيل" do %>
+    <section class="card">
+      <dl class="details">
+        <dt>الهاتف</dt><dd class="ltr"><%= @user.phone %></dd>
+        <dt>البريد</dt><dd class="ltr"><%= @user.email.presence || "—" %></dd>
+        <dt>الصلاحية</dt><dd><%= enum_badge(User, :role, @user.role) %></dd>
+        <dt>التوثيق</dt><dd><%= yes_no_badge(@user.verified?) %></dd>
+        <% if @user.reviewer? %>
+          <dt>التحقق بخطوتين</dt><dd><%= yes_no_badge(@user.totp_enabled?) %></dd>
+        <% end %>
+        <dt>الصورة</dt>
+        <dd>
+          <% if @user.avatar.attached? %>
+            <%= image_tag rails_storage_proxy_path(@user.avatar), alt: "", class: "w-16 h-16 rounded-full object-cover border border-line" %>
+          <% else %>—<% end %>
+        </dd>
+        <dt>تاريخ التسجيل</dt><dd class="tabular-nums"><%= fmt_time(@user.created_at) %></dd>
+        <dt>آخر تعديل</dt><dd class="tabular-nums"><%= fmt_time(@user.updated_at) %></dd>
+        <% if @user.deleted? %>
+          <dt>تاريخ الحذف</dt><dd class="text-bad tabular-nums"><%= fmt_time(@user.deleted_at) %></dd>
+        <% end %>
+      </dl>
+    </section>
   <% end %>
-  <%= render "admin/shared/pagination", pagy: @firms_pagy %>
 
-  <% if current_admin.super_admin? %>
-    <% unless @user.deleted? %>
-      <div class="form-actions">
-        <%= form_with url: admin_user_firms_path(@user), method: :post,
-              class: "flex gap-2 items-center flex-wrap" do |f| %>
-          <%= f.select :firm_id,
-                options_from_collection_for_select(@attachable_firms, :id,
-                  ->(firm) { "#{firm.name} — #{firm.owner.name}" }),
-                { include_blank: "اختر نشاطًا قائمًا" },
-                { class: "w-72", "aria-label": "نشاط لضمه" } %>
-          <%= f.submit "ضم إلى هذا المستخدم", class: "btn btn-sm" %>
+  <% t.tab :firms, "الأنشطة", count: @firms_pagy.count do %>
+    <%# The firms bar (approve, delete) plus this page's move: check firms, pick one owner, one click. %>
+    <% transfer = nil %>
+    <% if current_admin.super_admin? %>
+      <% transfer = capture do %>
+        <%= label_tag "bulk_new_owner", "نقل إلى", class: "sr-only" %>
+        <%# Not `required`: the bar's approve and delete buttons submit this same form. %>
+        <%= select_tag :new_owner_id, options_from_collection_for_select(@owners, :id, :name),
+              include_blank: "نقل إلى مالك جديد", id: "bulk_new_owner", class: "w-64" %>
+        <%= bulk_button "نقل المحدد", transfer_admin_user_firms_path(@user), :restore, method: :patch,
+              confirm: "نقل الأنشطة المحددة إلى المالك المختار؟" %>
+      <% end %>
+    <% end %>
+    <%= render "admin/shared/tabs/firms", firms: @firms, pagy: @firms_pagy, tab: :firms, visible_ids: @visible_ids,
+               show_owner: false, bar_extra: transfer %>
+
+    <% if current_admin.super_admin? && !@user.deleted? %>
+      <section class="card mt-4">
+        <div class="card-header"><h2>ضم أنشطة قائمة</h2></div>
+        <%= form_with url: admin_user_firms_path(@user), method: :post, class: "flex gap-2 items-start flex-wrap" do |f| %>
+          <%= label_tag "attach_firm_ids", "الأنشطة", class: "sr-only" %>
+          <%= select_tag "firm_ids[]",
+                options_from_collection_for_select(@attachable_firms, :id, ->(firm) { "#{firm.name} — #{firm.owner.name}" }),
+                multiple: true, id: "attach_firm_ids", class: "flex-1 min-w-72",
+                data: { placeholder: "ابحث واختر نشاطًا أو أكثر" } %>
+          <%= f.submit "ضم إلى #{@user.name}", class: "btn", name: nil,
+                data: { confirm: "ضم الأنشطة المختارة إلى #{@user.name}؟", confirm_tone: "neutral" } %>
+          <%= link_to new_admin_firm_path(owner_id: @user.id), class: "btn btn-ghost" do %>
+            <%= icon(:plus, size: 14) %> نشاط جديد
+          <% end %>
         <% end %>
-        <%= link_to new_admin_firm_path(owner_id: @user.id), class: "btn btn-ghost btn-sm" do %>
-          <%= icon(:plus, size: 14) %> نشاط جديد
-        <% end %>
-      </div>
+      </section>
     <% end %>
   <% end %>
-</section>
 
-<section class="card mt">
-  <div class="card-header">
-    <h2>أجهزة المستخدم</h2>
-    <span class="text-[10px] text-muted"><%= @device_count %> جهاز</span>
-  </div>
-  <% if @devices.any? %>
-    <div class="tbl">
-      <table>
-        <thead><tr><th>المنصة</th><th>الإصدار</th><th>اللغة</th><th>آخر ظهور</th><th></th></tr></thead>
-        <tbody>
-          <% @devices.each do |device| %>
-            <tr>
-              <td><%= link_to device.platform, admin_device_path(device), class: "cell-main" %></td>
-              <td><%= device.app_version.presence || "—" %></td>
-              <td><%= device.locale.presence || "—" %></td>
-              <td><%= fmt_time(device.last_seen_at) %></td>
-              <td class="actions"><%= link_to admin_device_path(device), class: "btn btn-ghost btn-sm", title: "عرض" do %><%= icon(:eye, size: 14) %><% end %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <%= empty_state("لا توجد أجهزة لهذا المستخدم.") %>
+  <% t.tab :articles, "الأخبار والمقالات", count: @articles_pagy.count do %>
+    <%= render "admin/shared/tabs/articles", articles: @articles, pagy: @articles_pagy, tab: :articles %>
   <% end %>
-  <%= render "admin/shared/pagination", pagy: @devices_pagy %>
-</section>
+
+  <% t.tab :listings, "سوق أجهور", count: @listings_pagy.count do %>
+    <%= render "admin/shared/tabs/listings", listings: @listings, pagy: @listings_pagy, tab: :listings %>
+  <% end %>
+
+  <% t.tab :devices, "الأجهزة", count: @devices_pagy.count do %>
+    <%= render "admin/shared/tabs/devices", devices: @devices, pagy: @devices_pagy, tab: :devices %>
+  <% end %>
+
+  <% t.tab :notifications, "الإشعارات", count: @notifications_pagy.count do %>
+    <%= render "admin/shared/tabs/notifications", notifications: @notifications, pagy: @notifications_pagy, tab: :notifications %>
+  <% end %>
+
+  <% t.tab :topics, "المواضيع", count: @subscriptions_pagy.count do %>
+    <%= render "admin/shared/tabs/subscriptions", subscriptions: @subscriptions, pagy: @subscriptions_pagy, tab: :topics %>
+  <% end %>
+
+  <% t.tab :favorites, "المفضلة", count: @favorites_pagy.count do %>
+    <%= render "admin/shared/tabs/favorites", favorites: @favorites, pagy: @favorites_pagy, tab: :favorites, side: :target %>
+  <% end %>
+
+  <% t.tab :reactions, "التفاعلات", count: @reactions_pagy.count do %>
+    <%= render "admin/shared/tabs/reactions", reactions: @reactions, pagy: @reactions_pagy, tab: :reactions, side: :target %>
+  <% end %>
+
+  <% t.tab :comments, "التعليقات", count: @comments_pagy.count do %>
+    <%= render "admin/shared/tabs/comments", comments: @comments, pagy: @comments_pagy, tab: :comments, side: :target %>
+  <% end %>
+
+  <% t.tab :reports, "البلاغات", count: @reports_pagy.count do %>
+    <%= render "admin/shared/tabs/reports", reports: @reports, pagy: @reports_pagy, tab: :reports, side: :target %>
+  <% end %>
+<% end %>

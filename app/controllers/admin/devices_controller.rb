@@ -16,8 +16,8 @@ module Admin
     end
 
     def show
-      @topics = @device.topics.order(:name)
-      @subscriptions = @device.topic_subscriptions.includes(:topic).order(created_at: :desc)
+      @subscriptions_pagy, @subscriptions = tab_pagy(@device.topic_subscriptions.includes(:topic).order(created_at: :desc), :topics)
+      @notifications_pagy, @notifications = tab_pagy(@device.notifications.order(created_at: :desc, id: :desc), :notifications)
     end
 
     def new

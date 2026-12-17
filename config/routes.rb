@@ -48,6 +48,7 @@ Rails.application.routes.draw do
       collection do
         patch :bulk_approve
         delete :bulk_destroy
+        patch :bulk_restore
       end
       member do
         patch :toggle_verified
@@ -61,13 +62,26 @@ Rails.application.routes.draw do
     resources :firm_owner_roles, only: %i[ index create ] # single-firm owners become firm admins (Users::PromoteSingleFirmOwners)
     resources :firm_phones, only: %i[ index create ] # rewrite old firm phones (Firms::NormalizePhones)
     resources :categories do
+      collection do
+        patch :bulk_activate
+        patch :bulk_deactivate
+        delete :bulk_destroy
+      end
       member do
         patch :toggle
       end
     end
-    resources :home_banners, except: :show
-    resources :firm_advertisements, except: :show
+    resources :home_banners, except: :show do
+      delete :bulk_destroy, on: :collection
+    end
+    resources :firm_advertisements, except: :show do
+      delete :bulk_destroy, on: :collection
+    end
     resources :listings, only: %i[index show destroy] do
+      collection do
+        patch :bulk_approve
+        delete :bulk_destroy
+      end
       member do
         patch :approve
         patch :reject
@@ -77,6 +91,7 @@ Rails.application.routes.draw do
       collection do
         patch :bulk_approve
         delete :bulk_destroy
+        patch :bulk_restore
       end
       member do
         patch :approve
@@ -86,27 +101,46 @@ Rails.application.routes.draw do
       end
     end
     resources :users do
-      delete :bulk_destroy, on: :collection
+      collection do
+        delete :bulk_destroy
+        patch :bulk_restore
+      end
       member do
         patch :toggle_verified
         patch :restore
         delete :destroy_fully
       end
-      resources :firms, only: %i[ create destroy ], controller: "user_firms"
+      resources :firms, only: %i[ create destroy ], controller: "user_firms" do
+        patch :transfer, on: :collection
+      end
     end
     resource :app_settings, only: %i[ show update ]
     resources :feature_flags, except: :show do
+      collection do
+        patch :bulk_enable
+        patch :bulk_disable
+        delete :bulk_destroy
+      end
       patch :toggle, on: :member
     end
-    resources :emergency_numbers, except: :show
+    resources :emergency_numbers, except: :show do
+      delete :bulk_destroy, on: :collection
+    end
     resources :notifications, only: %i[ index show new create destroy ] do
       delete :bulk_destroy, on: :collection
     end
     resources :notification_campaigns, only: %i[ index show new create ] do
+      patch :bulk_cancel, on: :collection
       patch :cancel, on: :member
     end
     resources :topics do
-      resources :members, only: %i[ create destroy ], controller: "topic_members"
+      delete :bulk_destroy, on: :collection
+      resources :members, only: %i[ create destroy ], controller: "topic_members" do
+        collection do
+          post :bulk_create
+          delete :bulk_destroy
+        end
+      end
     end
     resources :devices do
       delete :bulk_destroy, on: :collection

@@ -10,7 +10,10 @@ module Admin
       @campaigns, @meta = paginate(scope)
     end
 
-    def show; end
+    def show
+      @topics = @campaign.topics.order(:name)
+      @notifications_pagy, @notifications = tab_pagy(@campaign.notifications.includes(:user).order(created_at: :desc, id: :desc), :notifications)
+    end
 
     def new
       @campaign = NotificationCampaign.new(screen: "none", topic_ids: [ Topic.everyone.id ])
@@ -32,6 +35,16 @@ module Admin
       redirect_to admin_notification_campaign_path(@campaign), notice: "تم إلغاء الحملة."
     rescue ActiveRecord::RecordInvalid
       redirect_to admin_notification_campaign_path(@campaign), alert: "لا يمكن إلغاء حملة ليست مجدولة."
+    end
+
+    # Only scheduled campaigns can be canceled; the rest count as skipped.
+    def bulk_cancel
+      bulk_apply(NotificationCampaign.all, label: "إلغاء", fallback: admin_notification_campaigns_path) do |campaign|
+        campaign.cancel!("ألغاها #{current_admin.name}")
+        true
+      rescue ActiveRecord::RecordInvalid
+        false
+      end
     end
 
     private

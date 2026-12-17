@@ -1,13 +1,18 @@
 <%= page_header "أرقام الطوارئ", subtitle: "دليل الطوارئ في التطبيق بأقسامه، والمختار منها يظهر في الشاشة الرئيسية. التغيير يوصل للتطبيق خلال دقائق" do %>
   <%= link_to new_admin_emergency_number_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة رقم<% end %>
 <% end %>
+<% if @numbers.any? %>
+  <%= model_bulk_bar(:emergency_numbers, "emergency_numbers-bulk") %>
+<% end %>
+
 <div class="tbl">
   <% if @numbers.any? %>
     <table>
-      <thead><tr><th>الترتيب</th><th>الاسم</th><th>الرقم</th><th>القسم</th><th>الفلاتر</th><th>الرئيسية</th><th></th></tr></thead>
+      <thead><tr><th class="w-8"><%= bulk_check_all("emergency_numbers-bulk") %></th><th>الترتيب</th><th>الاسم</th><th>الرقم</th><th>القسم</th><th>الفلاتر</th><th>الرئيسية</th><th></th></tr></thead>
       <tbody>
         <% @numbers.each do |number| %>
           <tr>
+            <td><%= bulk_check(number, "emergency_numbers-bulk", label: number.name) %></td>
             <td class="ltr"><%= number.position %></td>
             <td class="cell-main"><%= number.name %></td>
             <td class="ltr"><%= number.number %><% if number.alternative_number %><br><small class="cell-sub"><%= number.alternative_number %></small><% end %></td>
@@ -24,6 +29,6 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد أرقام بعد.") %>
+    <%= empty_state("لا توجد أرقام بعد") %>
   <% end %>
 </div>

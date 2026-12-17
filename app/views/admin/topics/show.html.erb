@@ -1,63 +1,124 @@
 <%= page_header @topic.name, subtitle: @topic.description do %>
-  <%= link_to admin_topics_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> كل المواضيع<% end %>
-  <% if current_admin.super_admin? %>
-    <% unless @topic.system? %>
-      <%= link_to edit_admin_topic_path(@topic), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
-    <% end %>
+  <%= link_to admin_topics_path, class: "btn btn-ghost" do %><%= icon(:arrow_back, size: 16) %> كل المواضيع<% end %>
+  <% if current_admin.super_admin? && !@topic.system? %>
+    <%= link_to edit_admin_topic_path(@topic), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
   <% end %>
 <% end %>
 
-<% if @topic.system? %>
-  <section class="card"><p>هذا الموضوع يضم كل جهاز مسجّل تلقائيًا، بما فيها أجهزة الزوار. لا يمكن تعديل أعضائه.</p></section>
-<% else %>
-  <% if current_admin.super_admin? %>
+<%= record_tabs do |t| %>
+  <% t.tab :details, "التفاصيل" do %>
     <section class="card">
-      <%= form_with url: admin_topic_path(@topic), method: :get, class: "flex gap-2 items-center" do |f| %>
-        <%= f.search_field :q, value: params[:q], placeholder: "ابحث عن مستخدم بالاسم أو الهاتف لإضافته...", class: "w-72 input", "aria-label": "بحث" %>
-        <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "بحث" do %><%= icon(:search, size: 16) %><% end %>
+      <dl class="details">
+        <dt>الاسم</dt><dd class="font-medium"><%= @topic.name %></dd>
+        <dt>المفتاح</dt><dd class="ltr font-mono text-xs"><%= @topic.key %></dd>
+        <dt>الوصف</dt><dd><%= @topic.description.presence || "—" %></dd>
+        <dt>موضوع النظام</dt><dd><%= yes_no_badge(@topic.system?) %></dd>
+        <dt>تاريخ الإنشاء</dt><dd class="tabular-nums"><%= fmt_time(@topic.created_at) %></dd>
+      </dl>
+      <% if @topic.system? %>
+        <p class="mt-3 mb-0"><small>هذا الموضوع يضم كل جهاز مسجّل تلقائيًا، بما فيها أجهزة الزوار، ولا يمكن تعديل أعضائه</small></p>
       <% end %>
-      <% if @candidates %>
-        <div class="tbl mt-3">
+    </section>
+  <% end %>
+
+  <% unless @topic.system? %>
+    <% t.tab :members, "الأعضاء", count: @members_pagy.count do %>
+      <% if current_admin.super_admin? %>
+        <section class="card mb-4">
+          <%= form_with url: admin_topic_path(@topic), method: :get, class: "flex gap-2 items-center" do |f| %>
+            <%= hidden_field_tag :tab, "members", id: nil %>
+            <%= f.search_field :q, value: params[:q], placeholder: "اسم المستخدم أو هاتفه", class: "w-72 input", "aria-label": "ابحث عن مستخدم لإضافته" %>
+            <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "بحث" do %><%= icon(:search, size: 16) %><% end %>
+          <% end %>
+          <% if @candidates %>
+            <% if @candidates.any? %>
+              <div class="mt-3">
+                <%= model_bulk_bar(:users, "topic-candidates-bulk") do %>
+                  <%= bulk_button "إضافة المحدد إلى الموضوع", bulk_create_admin_topic_members_path(@topic), :plus,
+                        method: :post, confirm: "إضافة المستخدمين المحددين إلى الموضوع؟" %>
+                <% end %>
+              </div>
+              <div class="tbl">
+                <table>
+                  <thead><tr><th class="w-8"><%= bulk_check_all("topic-candidates-bulk") %></th><th>المستخدم</th><th>الهاتف</th><th></th></tr></thead>
+                  <tbody>
+                    <% @candidates.each do |user| %>
+                      <tr>
+                        <td><%= bulk_check(user, "topic-candidates-bulk", label: user.name) %></td>
+                        <td class="cell-main"><%= user.name %></td>
+                        <td class="ltr"><%= user.phone %></td>
+                        <td class="actions">
+                          <%= button_to admin_topic_members_path(@topic), params: { user_id: user.id }, class: "btn btn-sm" do %><%= icon(:plus, size: 16) %> إضافة<% end %>
+                        </td>
+                      </tr>
+                    <% end %>
+                  </tbody>
+                </table>
+              </div>
+            <% else %>
+              <%= empty_state("لا يوجد مستخدم مطابق") %>
+            <% end %>
+          <% end %>
+        </section>
+      <% end %>
+
+      <% if @members.any? %>
+        <%= model_bulk_bar(:topic_members, "tab-members-bulk", topic: @topic) %>
+        <div class="tbl">
           <table>
+            <thead><tr><th class="w-8"><%= bulk_check_all("tab-members-bulk") %></th><th>العضو</th><th>الهاتف</th><th>الأجهزة</th><th></th></tr></thead>
             <tbody>
-              <% @candidates.each do |user| %>
+              <% @members.each do |user| %>
                 <tr>
-                  <td class="cell-main"><%= user.name %></td>
-                  <td dir="ltr"><%= user.phone %></td>
+                  <td><%= bulk_check(user, "tab-members-bulk", label: user.name) %></td>
+                  <td><%= link_to user.name, admin_user_path(user), class: "cell-main" %></td>
+                  <td class="ltr"><%= user.phone %></td>
+                  <td class="tabular-nums"><%= @device_counts.fetch(user.id, 0) %></td>
                   <td class="actions">
-                    <%= button_to admin_topic_members_path(@topic), params: { user_id: user.id }, class: "btn btn-sm" do %><%= icon(:plus, size: 16) %> إضافة<% end %>
+                    <% if current_admin.super_admin? %>
+                      <%= button_to admin_topic_member_path(@topic, user), method: :delete, class: "btn btn-ghost btn-sm", title: "إزالة",
+                            "aria-label": "إزالة #{user.name}",
+                            form: { data: { confirm: "إزالة #{user.name} من الموضوع؟" } } do %><%= icon(:trash, size: 16) %><% end %>
+                    <% end %>
                   </td>
                 </tr>
               <% end %>
             </tbody>
           </table>
-          <%= empty_state("لا يوجد مستخدم مطابق.") if @candidates.none? %>
         </div>
+        <%= tab_pagination(@members_pagy, :members) %>
+      <% else %>
+        <%= empty_state("لا يوجد أعضاء بعد") %>
       <% end %>
-    </section>
+    <% end %>
+
+    <% t.tab :guests, "أجهزة الزوار", count: @guests_pagy.count do %>
+      <%= render "admin/shared/tabs/devices", devices: @guest_devices, pagy: @guests_pagy, tab: :guests %>
+    <% end %>
   <% end %>
 
-  <p class="cell-sub">أجهزة زوار مشتركة بنفسها: <%= @guest_devices %></p>
-  <div class="tbl">
-    <table>
-      <thead><tr><th>العضو</th><th>الهاتف</th><th>الأجهزة</th><th></th></tr></thead>
-      <tbody>
-        <% @members.each do |user| %>
-          <tr>
-            <td class="cell-main"><%= link_to user.name, admin_user_path(user) %></td>
-            <td dir="ltr"><%= user.phone %></td>
-            <td><%= @device_counts.fetch(user.id, 0) %></td>
-            <td class="actions">
-              <% if current_admin.super_admin? %>
-                <%= button_to admin_topic_member_path(@topic, user), method: :delete, class: "btn btn-ghost btn-sm", title: "إزالة",
-                      form: { data: { confirm: "إزالة #{user.name} من الموضوع؟" } } do %><%= icon(:trash, size: 16) %><% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-    <%= empty_state("لا يوجد أعضاء بعد.") if @members.none? %>
-  </div>
-  <%= render "admin/shared/pagination", pagy: @pagy %>
+  <% t.tab :campaigns, "الحملات", count: @campaigns_pagy.count do %>
+    <% if @campaigns.any? %>
+      <%= model_bulk_bar(:notification_campaigns, "tab-campaigns-bulk") %>
+      <div class="tbl">
+        <table>
+          <thead><tr><th class="w-8"><%= bulk_check_all("tab-campaigns-bulk") %></th><th>الحملة</th><th>الحالة</th><th>وقت الإرسال</th><th>المستلمون</th></tr></thead>
+          <tbody>
+            <% @campaigns.each do |campaign| %>
+              <tr>
+                <td><%= bulk_check(campaign, "tab-campaigns-bulk", label: campaign.title) %></td>
+                <td><%= link_to campaign.title, admin_notification_campaign_path(campaign), class: "cell-main" %></td>
+                <td><%= enum_badge(NotificationCampaign, :status, campaign.status) %></td>
+                <td class="tabular-nums"><%= fmt_time(campaign.scheduled_at) %></td>
+                <td class="tabular-nums"><%= campaign.recipients_count || "—" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= tab_pagination(@campaigns_pagy, :campaigns) %>
+    <% else %>
+      <%= empty_state("لم تُرسل حملات إلى هذا الموضوع") %>
+    <% end %>
+  <% end %>
 <% end %>

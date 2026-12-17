@@ -1,0 +1,22 @@
+<%# Topic subscriptions inside a show-page tab. Locals: subscriptions, pagy, tab. %>
+<% if subscriptions.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:subscriptions, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="w-8"><%= bulk_check_all(form_id) %></th><th>الموضوع</th><th>تاريخ الاشتراك</th></tr></thead>
+      <tbody>
+        <% subscriptions.each do |subscription| %>
+          <tr>
+            <td><%= bulk_check(subscription, form_id, label: subscription.topic.name) %></td>
+            <td><%= link_to subscription.topic.name, admin_topic_path(subscription.topic), class: "cell-main" %></td>
+            <td class="tabular-nums"><%= fmt_time(subscription.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد اشتراكات في مواضيع") %>
+<% end %>

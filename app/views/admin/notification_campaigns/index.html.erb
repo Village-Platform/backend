@@ -6,13 +6,18 @@
 
 <div class="mb-4"><%= filter_tabs :status, enum_options(NotificationCampaign, :status) %></div>
 
+<% if @campaigns.any? %>
+  <%= model_bulk_bar(:notification_campaigns, "notification_campaigns-bulk") %>
+<% end %>
+
 <div class="tbl">
   <% if @campaigns.any? %>
     <table>
-      <thead><tr><th>العنوان</th><th>المواضيع</th><th>الحالة</th><th>وقت الإرسال</th><th>المستلمون</th></tr></thead>
+      <thead><tr><th class="w-8"><%= bulk_check_all("notification_campaigns-bulk") %></th><th>العنوان</th><th>المواضيع</th><th>الحالة</th><th>وقت الإرسال</th><th>المستلمون</th></tr></thead>
       <tbody>
         <% @campaigns.each do |campaign| %>
           <tr>
+            <td><%= bulk_check(campaign, "notification_campaigns-bulk", label: campaign.title) %></td>
             <td class="cell-main"><%= link_to campaign.title, admin_notification_campaign_path(campaign) %></td>
             <td><%= campaign.topics.map(&:name).join("، ") %></td>
             <td><%= enum_badge(NotificationCampaign, :status, campaign.status) %></td>
@@ -23,7 +28,7 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("لا توجد حملات بعد.") %>
+    <%= empty_state("لا توجد حملات بعد") %>
   <% end %>
 </div>
 <%= render "admin/shared/pagination", pagy: @pagy %>

@@ -3,10 +3,12 @@
     <%= button_to admin_notification_path(@notification), method: :delete, class: "btn btn-danger",
           form: { data: { confirm: "حذف هذا الإشعار؟" } } do %><%= icon(:trash, size: 16) %> حذف<% end %>
   <% end %>
-  <%= link_to admin_notifications_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> رجوع للإشعارات<% end %>
+  <%= link_to admin_notifications_path, class: "btn btn-ghost" do %><%= icon(:arrow_back, size: 16) %> رجوع للإشعارات<% end %>
 <% end %>
 
-<div class="grid grid-2 mb-4">
+<%= record_tabs do |t| %>
+  <% t.tab :details, "التفاصيل" do %>
+<div class="grid grid-2">
   <section class="card">
     <div class="card-header"><h2>بيانات الإشعار</h2></div>
     <dl class="details">
@@ -34,7 +36,7 @@
   <section class="card">
     <div class="card-header"><h2>نص الإشعار</h2></div>
     <div class="p-3 bg-surface2 rounded-lg mb-3">
-      <h3 class="font-bold text-sm mb-1"><%= @notification.title %></h3>
+      <h3 class="font-medium text-sm mb-1"><%= @notification.title %></h3>
       <p class="text-xs leading-relaxed text-ink"><%= @notification.body %></p>
     </div>
     <% if @notification.data.present? && @notification.data.any? %>
@@ -43,3 +45,9 @@
     <% end %>
   </section>
 </div>
+  <% end %>
+
+  <% t.record :user, "المستلم", @notification.user, empty: "إشعار لجهاز زائر" %>
+  <% t.record :device, "الجهاز", @notification.device, empty: "إشعار لحساب، لا لجهاز بعينه" %>
+  <% t.record :campaign, "الحملة", @notification.campaign, empty: "إشعار فردي، ليس من حملة" %>
+<% end %>

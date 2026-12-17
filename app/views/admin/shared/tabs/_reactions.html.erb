@@ -1,0 +1,23 @@
+<%# Reactions inside a show-page tab. Locals: reactions, pagy, tab; side: :user or :target. %>
+<% if reactions.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:reactions, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="w-8"><%= bulk_check_all(form_id) %></th><th><%= side == :user ? "المستخدم" : "العنصر" %></th><th>التفاعل</th><th>التاريخ</th></tr></thead>
+      <tbody>
+        <% reactions.each do |reaction| %>
+          <tr>
+            <td><%= bulk_check(reaction, form_id, label: "#{reaction.id}") %></td>
+            <td><%= side == :user ? record_link(reaction.user) : record_link(reaction.reactable) %></td>
+            <td><%= enum_label(Reaction, :kind, reaction.kind) %></td>
+            <td class="tabular-nums"><%= fmt_time(reaction.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد تفاعلات") %>
+<% end %>

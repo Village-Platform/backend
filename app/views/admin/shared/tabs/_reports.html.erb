@@ -1,0 +1,24 @@
+<%# Marketplace reports inside a show-page tab. Locals: reports, pagy, tab; side: :user (reporter) or :target (listing). %>
+<% if reports.any? %>
+  <% form_id = "tab-#{tab}-bulk" %>
+  <%= model_bulk_bar(:reports, form_id) %>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="w-8"><%= bulk_check_all(form_id) %></th><th><%= side == :user ? "المُبلِّغ" : "الإعلان" %></th><th>السبب</th><th>ملاحظة</th><th>التاريخ</th></tr></thead>
+      <tbody>
+        <% reports.each do |report| %>
+          <tr>
+            <td><%= bulk_check(report, form_id, label: "#{report.id}") %></td>
+            <td><%= side == :user ? record_link(report.reporter) : record_link(report.listing) %></td>
+            <td><%= enum_label(ListingReport, :reason, report.reason) %></td>
+            <td class="whitespace-normal"><%= report.note.presence || "—" %></td>
+            <td class="tabular-nums"><%= fmt_time(report.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= tab_pagination(pagy, tab) %>
+<% else %>
+  <%= empty_state("لا توجد بلاغات") %>
+<% end %>

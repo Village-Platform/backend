@@ -552,6 +552,143 @@
     @apply bg-primary text-onprimary font-medium border-primary hover:text-onprimary;
   }
 
+  /* Show-page tabs (Admin::TabsHelper): the record's fields, then one tab per association.
+     An underline row, so it never reads as the filter pills above (.tabs). The count is
+     quiet mono; gold only when the tab holds something waiting for a reviewer. */
+  .rtabs {
+    @apply flex gap-1 overflow-x-auto border-b border-line mb-4;
+    scrollbar-width: none;
+  }
+  .rtab {
+    @apply inline-flex items-center gap-2 h-10 px-3 -mb-px border-b-2 border-transparent
+           text-sm text-muted whitespace-nowrap no-underline transition-colors hover:text-ink;
+  }
+  .rtab[aria-selected="true"] {
+    @apply text-ink font-medium border-primary;
+  }
+  .rtab-count {
+    @apply inline-grid place-items-center min-w-5 h-5 px-1.5 rounded-md bg-surface2
+           font-mono text-[11px] tabular-nums text-muted;
+  }
+  .rtab-count.is-waiting {
+    @apply bg-gold/20 text-goldink;
+  }
+  .rpanel:focus-visible {
+    @apply outline-offset-4;
+  }
+  .rpanel > .card + .card,
+  .rpanel > .card + .tbl,
+  .rpanel > .tbl + .card {
+    @apply mt-4;
+  }
+  /* A soft-deleted record: one quiet line under the header. The restore / delete-for-good
+     buttons stay in the header's actions row, not repeated here. */
+  .deleted-note {
+    @apply flex items-center gap-3 flex-wrap mb-4 px-4 py-3 rounded-xl border border-bad/25
+           bg-bad/5 text-xs text-ink;
+  }
+  /* The count line above a list inside a tab. */
+  .panel-meta {
+    @apply flex items-center justify-between gap-3 flex-wrap mb-3 text-xs text-muted;
+  }
+
+  /* ---------- searchable select (admin_select.js) ----------
+     The native select stays underneath, invisible, so required-field messages anchor to it. */
+  .combo {
+    @apply relative w-full;
+  }
+  .combo-native {
+    @apply absolute inset-0 w-full h-full opacity-0 pointer-events-none;
+  }
+  .combo .combo-input {
+    @apply pe-8 cursor-text text-ellipsis;
+  }
+  .combo-input::placeholder {
+    @apply text-muted;
+  }
+  .combo-chevron {
+    @apply absolute inset-y-0 end-0 w-8 grid place-items-center text-muted cursor-pointer;
+  }
+  .combo-chevron .icon {
+    @apply transition-transform duration-150;
+  }
+  .combo.is-open .combo-chevron .icon {
+    @apply rotate-180;
+  }
+  .combo.is-disabled {
+    @apply opacity-60;
+  }
+  .combo-list {
+    @apply fixed z-[60] m-0 p-1 list-none overflow-y-auto rounded-xl border border-line
+           bg-surface shadow-lg;
+  }
+  .combo-list[hidden] {
+    display: none;
+  }
+  .combo-option {
+    @apply flex items-center justify-between gap-3 min-h-9 px-3 py-1.5 rounded-lg
+           text-sm text-ink cursor-pointer;
+  }
+  .combo-option[aria-selected="true"] {
+    @apply bg-surface2;
+  }
+  .combo-option.is-current {
+    @apply text-brand font-medium;
+  }
+  .combo-option.is-blank {
+    @apply text-muted;
+  }
+  .combo-option small {
+    @apply text-xs text-muted shrink-0;
+  }
+  /* Multiple: the picks sit as chips inside the field, the typing caret after them. */
+  .combo-box {
+    @apply flex flex-wrap items-center gap-1 min-h-[38px] w-full ps-1.5 pe-8 py-1
+           border border-line bg-surface2 rounded-lg cursor-text;
+  }
+  .combo.is-focused .combo-box {
+    @apply border-primary;
+  }
+  .combo-box .combo-input {
+    @apply flex-1 min-w-28 w-auto h-7 p-0 px-1.5 border-0 bg-transparent rounded-none;
+  }
+  .combo-box .combo-input:focus {
+    @apply outline-none;
+  }
+  .combo-chip {
+    @apply inline-flex items-center gap-1 h-7 ps-2.5 pe-1 rounded-md border border-line
+           bg-surface text-xs text-ink max-w-64;
+  }
+  .combo-chip > span {
+    @apply truncate;
+  }
+  .combo-chip-remove {
+    @apply w-5 h-5 grid place-items-center rounded text-muted cursor-pointer
+           transition-colors hover:text-ink hover:bg-surface2;
+  }
+  /* In a multiple list each row carries a checkbox, filled for the picks. */
+  .combo-list[aria-multiselectable] .combo-option {
+    @apply justify-start;
+  }
+  .combo-list[aria-multiselectable] .combo-option::before {
+    content: "";
+    @apply shrink-0 w-4 h-4 rounded border border-line bg-surface2;
+  }
+  .combo-list[aria-multiselectable] .combo-option.is-current::before {
+    @apply border-primary bg-primary;
+    box-shadow: inset 0 0 0 3px rgb(var(--surface));
+  }
+  .combo-list[aria-multiselectable] .combo-option small {
+    @apply ms-auto;
+  }
+  .combo-empty,
+  .combo-more {
+    @apply px-3 py-2 text-xs text-muted;
+  }
+  .combo-more {
+    @apply mt-1 border-t border-line;
+  }
+
   /* ---------- buttons ---------- */
   .btn {
     @apply inline-flex items-center justify-center gap-1.5 text-sm font-medium

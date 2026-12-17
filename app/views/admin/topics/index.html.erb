@@ -3,12 +3,17 @@
     <%= link_to new_admin_topic_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة موضوع<% end %>
   <% end %>
 <% end %>
+<% if @topics.any? %>
+  <%= model_bulk_bar(:topics, "topics-bulk") %>
+<% end %>
+
 <div class="tbl">
   <table>
-    <thead><tr><th>الموضوع</th><th>المفتاح</th><th>يظهر في التطبيق</th><th>الأعضاء</th><th></th></tr></thead>
+    <thead><tr><th class="w-8"><%= bulk_check_all("topics-bulk") %></th><th>الموضوع</th><th>المفتاح</th><th>يظهر في التطبيق</th><th>الأعضاء</th><th></th></tr></thead>
     <tbody>
       <% @topics.each do |topic| %>
         <tr>
+          <td><%= topic.system? ? tag.span("—", class: "text-muted") : bulk_check(topic, "topics-bulk", label: topic.name) %></td>
           <td class="cell-main"><%= link_to topic.name, admin_topic_path(topic) %></td>
           <td><code dir="ltr"><%= topic.key %></code></td>
           <td><%= topic.system? ? badge("النظام", "gold") : yes_no_badge(topic.public?) %></td>
@@ -27,5 +32,5 @@
       <% end %>
     </tbody>
   </table>
-  <%= empty_state("لا توجد مواضيع بعد.") if @topics.none? %>
+  <%= empty_state("لا توجد مواضيع بعد") if @topics.none? %>
 </div>

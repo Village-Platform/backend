@@ -11,7 +11,7 @@ module Admin
     end
 
     def show
-      @firms, @meta = paginate(@category.firms.with_deleted.includes(:owner).order(:name))
+      @firms_pagy, @firms = tab_pagy(@category.firms.with_deleted.includes(:owner).order(:name), :firms)
       @visible_ids = Firm.visible.where(id: @firms.map(&:id)).pluck(:id).to_set
     end
 
@@ -46,6 +46,18 @@ module Admin
 
     def destroy
       destroy_and_redirect(@category, admin_categories_path)
+    end
+
+    def bulk_activate
+      bulk_apply(Category.all, label: "تفعيل", fallback: admin_categories_path) { _1.update(active: true) }
+    end
+
+    def bulk_deactivate
+      bulk_apply(Category.all, label: "تعطيل", fallback: admin_categories_path) { _1.update(active: false) }
+    end
+
+    def bulk_destroy
+      bulk_destroy_in(Category.all, fallback: admin_categories_path)
     end
 
     private

@@ -1,5 +1,5 @@
 <%= page_header "إرسال إشعار لمستخدم", subtitle: "يصل لصندوق المستخدم ولكل أجهزته" do %>
-  <%= link_to admin_notifications_path, class: "btn btn-ghost" do %><%= icon(:arrow_left, size: 16) %> رجوع للإشعارات<% end %>
+  <%= link_to admin_notifications_path, class: "btn btn-ghost" do %><%= icon(:arrow_back, size: 16) %> رجوع للإشعارات<% end %>
 <% end %>
 
 <section class="card">
@@ -24,7 +24,7 @@
     <div class="field">
       <%= f.label "notification[body]", "نص الإشعار" %>
       <%= text_area_tag "notification[body]", params.dig(:notification, :body),
-            rows: 4, class: "input w-full", placeholder: "اكتب رسالة الإشعار بالتفصيل...", required: true %>
+            rows: 4, class: "input w-full", placeholder: "اكتب رسالة الإشعار بالتفصيل", required: true %>
     </div>
 
     <%= render "admin/notification_campaigns/destination_fields", scope: "notification",

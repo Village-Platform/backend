@@ -23,8 +23,8 @@ module Admin
 
     # A menu entry that changes something (approve, suspend, delete). `confirm` opens the shared
     # dialog first; `danger` paints it red there and in the menu.
-    def row_button(label, path, icon_name, method:, confirm: nil, danger: false)
-      form_options = confirm ? { data: { confirm: } } : {}
+    def row_button(label, path, icon_name, method:, confirm: nil, confirm_detail: nil, danger: false)
+      form_options = confirm ? { data: { confirm:, confirm_detail: }.compact } : {}
       button_to path, method:, class: [ "row-menu-item", ("is-danger" if danger) ],
                       form: form_options do
         safe_join([ icon(icon_name, size: 16), label ])
@@ -37,6 +37,10 @@ module Admin
       tag.form(id:, action: request.path, method: "post", class: "bulk-bar",
                data: { bulk_bar: true }) do
         safe_join([
+          # A disabled first submit button: Enter in a field of the bar (the owner picker) must not
+          # submit it, since the form's own action is just this page and every real action is a
+          # button's formaction.
+          button_tag("", type: "submit", disabled: true, hidden: true, "aria-hidden": true, tabindex: -1),
           hidden_field_tag(:authenticity_token, form_authenticity_token, id: nil),
           tag.span(safe_join([ tag.span("0", data: { bulk_count: true }), " محدد" ]),
                    class: "bulk-count"),

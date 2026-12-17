@@ -9,13 +9,18 @@
   <% end %>
 <% end %>
 
+<% if @changes.any? %>
+  <%= model_bulk_bar(:firms, "phone-changes-firms-bulk") %>
+<% end %>
+
 <div class="tbl">
   <% if @changes.any? %>
     <table>
-      <thead><tr><th>النشاط</th><th>الرقم الحالي</th><th>بعد التوحيد</th></tr></thead>
+      <thead><tr><th class="w-8"><%= bulk_check_all("phone-changes-firms-bulk") %></th><th>النشاط</th><th>الرقم الحالي</th><th>بعد التوحيد</th></tr></thead>
       <tbody>
         <% @changes.each do |change| %>
           <tr>
+            <td><%= change.firm.deleted? ? tag.span("—", class: "text-muted") : bulk_check(change.firm, "phone-changes-firms-bulk", label: change.firm.name) %></td>
             <td class="cell-main">
               <%= link_to change.firm.name, admin_firm_path(change.firm) %>
               <%= badge("محذوف", "red") if change.firm.deleted? %>
@@ -27,7 +32,7 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("كل أرقام الأنشطة موحّدة. مفيش حاجة محتاجة تتغير.") %>
+    <%= empty_state("كل أرقام الأنشطة موحّدة. مفيش حاجة محتاجة تتغير") %>
   <% end %>
 </div>
 
@@ -36,10 +41,13 @@
   أنشطة شايلة نفس الرقم (المحذوفة مش محسوبة). كل رقم لازم يفضل على نشاط واحد بس: عدّل رقم الباقي أو احذفهم،
   قبل ما نمنع تكرار الرقم نهائياً.
 </p>
+<% if @duplicates.any? %>
+  <%= model_bulk_bar(:firms, "phone-duplicates-firms-bulk") %>
+<% end %>
 <div class="tbl">
   <% if @duplicates.any? %>
     <table>
-      <thead><tr><th>الرقم</th><th>النشاط</th><th>التصنيف</th><th>المالك</th><th>الحالة</th><th>أضيف</th><th></th></tr></thead>
+      <thead><tr><th>الرقم</th><th class="w-8"><%= bulk_check_all("phone-duplicates-firms-bulk") %></th><th>النشاط</th><th>التصنيف</th><th>المالك</th><th>الحالة</th><th>أضيف</th><th></th></tr></thead>
       <tbody>
         <% @duplicates.each do |group| %>
           <% group.firms.each_with_index do |firm, index| %>
@@ -49,6 +57,7 @@
                   <%= group.phone %> <%= badge(group.firms.size, "red") %>
                 </td>
               <% end %>
+              <td><%= bulk_check(firm, "phone-duplicates-firms-bulk", label: firm.name) %></td>
               <td class="cell-main"><%= link_to firm.name, admin_firm_path(firm) %></td>
               <td><%= firm.category&.name %></td>
               <td><%= firm.owner&.name %></td>
@@ -65,6 +74,6 @@
       </tbody>
     </table>
   <% else %>
-    <%= empty_state("مفيش أرقام مكررة.") %>
+    <%= empty_state("مفيش أرقام مكررة") %>
   <% end %>
 </div>
