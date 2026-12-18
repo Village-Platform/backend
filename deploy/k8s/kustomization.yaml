@@ -17,4 +17,4 @@ resources:
 # newTag here is not what runs: bin/deploy sets it on the `production` branch, which Argo CD applies.
 images:
   - name: village-platform
-    newTag: "fd5535d"
+    newTag: "be357c5"

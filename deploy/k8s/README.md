@@ -32,7 +32,9 @@ Keys: `SECRET_KEY_BASE`, `CRON_SECRET`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_PASSWO
 order food (`docs/food-ordering.md`; without them nobody can order). Make a pair with
 `bin/rails dorfsys:token_key`, put the private key on **one line** with `\n` for each line break (an env
 file holds no multi-line values), and give DorfSys the public key under that key id
-(`bin/rails dorfsys:token_public_key` prints it again). To rotate, give DorfSys the new public key beside
+(`bin/rails dorfsys:token_public_key` prints it again). `deploy/k8s/setup-dorfsys-keys.sh production` (or
+`staging`) does all of it from your laptop: key pair and webhook secret into the Secret and
+`/root/village-secrets.env`, a web restart, and the values for DorfSys. To rotate, give DorfSys the new public key beside
 the old one first, then change ours. `DORFSYS_WEBHOOK_SECRET` checks the order events DorfSys posts to
 `/api/v1/dorfsys/events`: at least 32 random characters (`openssl rand -hex 32`), the same value as
 DorfSys's `AGHOUR_EVENTS_SECRET`. Without it every event is refused with `401` and DorfSys retries for
