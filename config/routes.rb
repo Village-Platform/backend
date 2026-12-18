@@ -195,6 +195,9 @@ Rails.application.routes.draw do
         resources :wanted_requests, only: :index, controller: "my_wanted_requests" do
           post :close, on: :member
         end
+        resources :saved_searches, only: %i[index create update destroy] do
+          post :open, on: :member
+        end
         resources :favorites, only: :index, controller: "my_favorites" # listings (the first kind; kept as is)
         get "favorites/firms", to: "my_favorites#firms"
         get "favorites/articles", to: "my_favorites#articles"

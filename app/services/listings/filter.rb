@@ -1,5 +1,6 @@
 module Listings
-  # The market's filters, from GET /api/v1/listings.
+  # The market's filters, from GET /api/v1/listings and saved searches alike, so a saved search
+  # finds exactly what the same filters show in the app.
   #
   #   category_id     a category; a parent (عقارات وأراضي) covers its sub-types
   #   sub_type        real estate sub-type keys, comma-separated (flat,house)
