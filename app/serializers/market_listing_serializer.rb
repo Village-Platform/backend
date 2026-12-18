@@ -13,10 +13,10 @@ class MarketListingSerializer
       price_type: listing.price_type,
       condition: listing.condition,
       cover_thumb_url: cover && ListingSerializer.variant_path(cover, :thumb),
-      category: { id: listing.category.id, name: listing.category.name, icon: listing.category.icon },
+      category: ListingSerializer.category(listing.category),
       location_note: listing.location_note,
       created_at: listing.created_at,
       is_favorite: favorite_ids.include?(listing.id)
-    }
+    }.merge(ListingSerializer.real_estate(listing))
   end
 end

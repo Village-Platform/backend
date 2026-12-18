@@ -28,6 +28,29 @@ ar:
       invalid_hours: "مواعيد العمل لازم تكون بالشكل ده: 10:00 أو 23:30، واليوم من 0 (السبت) لـ 6 (الجمعة)."
       listing_limit_reached: "وصلت للحد الأقصى %{count} إعلانات. بيع أو امسح إعلان الأول."
       listing_daily_limit: "وصلت للحد الأقصى %{count} إعلانات جديدة في اليوم. جرّب تاني بكرة."
+      listing_not_for_rent: "الإعلان ده للبيع مش للإيجار"
+      listing_for_rent: "الإعلان ده للإيجار: علّمه «اتأجر» بدل «اتباع»"
+      listing_not_rented: "الإعلان ده مش متأجر"
+  # Errors on a listing's real estate fields and attributes (RealEstate::Specs,
+  # ListingAttributeDefinition). The API puts each under "attributes.<key>" or the field name.
+  listing_attributes:
+    errors:
+      unknown: "الحقل ده مش موجود في القسم ده"
+      required: "لازم تحدد %{label}"
+      required_field: "لازم تحدد %{label}"
+      choice: "%{label}: اختار من الاختيارات المتاحة"
+      choices: "%{label}: اختار من الاختيارات المتاحة بس"
+      whole_number: "%{label} لازم يكون رقم صحيح من %{min} لـ %{max}"
+      number: "%{label} لازم يكون رقم من %{min} لـ %{max}"
+      text: "%{label} لازم ميزيدش عن %{max} حرف"
+      bool: "%{label} لازم يكون أيوه أو لأ"
+      deal_only_rent: "%{label} للإيجار بس"
+      deal_only_sale: "%{label} للبيع بس"
+      pick_sub_type: "اختار نوع العقار (شقة، بيت، أرض…)"
+      not_for_category: "مش متاح في القسم ده"
+      price_required: "العقار لازم يكون له سعر"
+      rent_only: "مدة الإيجار للإيجار بس"
+      price_unit: "اختار السعر بـ: %{units}"
   account_deletions:
     invalid: "رقم الهاتف أو كلمة المرور غير صحيحة."
     super_admin: "لا يمكن حذف حساب مدير النظام من هنا. تواصل مع مدير آخر."
@@ -222,6 +245,7 @@ ar:
         rejected: "مرفوض"
         sold: "اتباع"
         expired: "منتهي"
+        rented: "اتأجر"
       price_type:
         fixed: "سعر محدد"
         negotiable: "قابل للتفاوض"
@@ -230,6 +254,22 @@ ar:
         new: "جديد"
         like_new: "كالجديد"
         used: "مستعمل"
+      deal_type:
+        sale: "البيع"
+        rent: "الإيجار"
+      rent_period:
+        monthly: "شهري"
+        yearly: "سنوي"
+        season: "موسم"
+      advertiser_type:
+        owner: "المالك"
+        broker: "سمسار"
+      price_unit:
+        total: "إجمالي"
+        per_m2: "المتر"
+        per_qirat: "القيراط"
+        per_feddan_year: "الفدان في السنة"
+        per_month: "الشهر"
     listing_report:
       reason:
         fraud: "احتيال"
@@ -237,6 +277,8 @@ ar:
         wrong_info: "معلومات غلط"
         duplicate: "مكرر"
         other: "أخرى"
+        already_closed: "اتأجر/اتباع خلاص"
+        fake: "إعلان وهمي"
     notification:
       kind:
         system_announcement: "إعلان إداري"

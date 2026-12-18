@@ -5,6 +5,10 @@ The contract between the backend and the Android app for the marketplace. Paths 
 from `POST /auth/guest`). **user** below means a signed-in user's token: a guest token gets
 `401 unauthorized`.
 
+Real estate (عقارات وأراضي) listings are marketplace listings with a sub-type, a deal and attributes,
+plus the `rented` status: see
+`docs/real-estate-api.md`.
+
 Lists answer `{ "data": [...], "meta": { "page", "per_page", "total", "total_pages" } }` and take
 `page` and `per_page` (max 100). Errors are always
 `{ "error": { "code", "message", "details"? } }`, with `message` in Arabic and ready to show.

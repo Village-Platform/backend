@@ -76,13 +76,16 @@ RSpec.describe "db/seeds.rb" do
     end
   end
 
-  it "seeds the eight marketplace categories in order" do
+  it "seeds the eight marketplace categories in order, then real estate with its five sub-types" do
     seed!
 
-    expect(ListingCategory.active.ordered.pluck(:name)).to eq(
-      %w[ موبايلات\ وأجهزة أجهزة\ منزلية أثاث عربيات\ وموتوسيكلات مواشي\ وطيور مستلزمات\ زراعية ملابس أخرى ]
+    expect(ListingCategory.roots.active.ordered.pluck(:name)).to eq(
+      %w[ موبايلات\ وأجهزة أجهزة\ منزلية أثاث عربيات\ وموتوسيكلات مواشي\ وطيور مستلزمات\ زراعية ملابس أخرى عقارات\ وأراضي ]
     )
-    expect(ListingCategory.pluck(:icon)).to all(match(/\A[a-z]+\z/))
+    real_estate = ListingCategory.find_by!(key: "real_estate")
+    expect(real_estate.children.pluck(:key)).to eq(%w[ flat house farm_land building_plot shop ])
+    expect(ListingAttributeDefinition.where(category: real_estate.children).count).to be > 20
+    expect(ListingCategory.pluck(:icon)).to all(match(/\A[a-z_]+\z/))
   end
 
   it "seeds the everyone topic and a public news topic, once" do

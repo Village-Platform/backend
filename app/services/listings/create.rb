@@ -2,12 +2,14 @@ module Listings
   # Creates a listing with its photos (uploaded files, in order; the first is the cover). Every new
   # listing waits for review, whoever posts it, within the owner's limits (Listings::Limits).
   class Create
-    def self.call(owner:, attributes:, images:) = new(owner:, attributes:, images:).call
+    def self.call(owner:, attributes:, images:, specs: nil) = new(owner:, attributes:, images:, specs:).call
 
-    def initialize(owner:, attributes:, images:)
+    # specs: the sub-type's fields (rooms, furnishing, …), checked by the listing's validation.
+    def initialize(owner:, attributes:, images:, specs: nil)
       @owner = owner
       @attributes = attributes
       @images = images
+      @specs = specs
     end
 
     def call
@@ -26,6 +28,7 @@ module Listings
 
     def build
       listing = @owner.listings.build(@attributes)
+      listing.attributes_input = @specs if @specs
       listing.status = :pending
       @images.each_with_index { |file, position| listing.images.build(file:, position:) }
       Screening.call(listing)

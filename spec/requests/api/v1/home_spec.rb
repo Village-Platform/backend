@@ -140,7 +140,7 @@ RSpec.describe "Home API", type: :request do
       expect(json["data"]).to eq(
         "businesses" => { "pending" => 1, "published" => 1, "rejected" => 1, "suspended" => 1, "total" => 4 },
         "news" => { "pending" => 2, "published" => 1, "rejected" => 1, "total" => 4 },
-        "listings" => { "pending" => 1, "published" => 1, "rejected" => 1, "sold" => 1, "expired" => 0, "total" => 4 }
+        "listings" => { "pending" => 1, "published" => 1, "rejected" => 1, "sold" => 1, "expired" => 0, "rented" => 0, "total" => 4 }
       )
     end
 

@@ -1,5 +1,8 @@
 class ListingPolicy < ApplicationPolicy
-  ATTRIBUTES = %i[ category_id title description price price_type condition location_note ].freeze
+  # The sub-type's fields come separately, as listing[attributes] (ListingAttributesParam).
+  # is_inspected is set by reviewers only (Admin::ListingsController, the admin API).
+  ATTRIBUTES = %i[ category_id title description price price_type condition location_note
+                   deal_type rent_period advertiser_type price_unit location_area ].freeze
 
   def index?   = true
   def show?    = true

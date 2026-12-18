@@ -8,7 +8,7 @@ module Api
       before_action :authenticate_user!
 
       def index
-        records, meta = page_of(Listing.visible.includes(:category, images: { file_attachment: :blob }),
+        records, meta = page_of(Listing.visible.includes(*Listing::SERIALIZER_INCLUDES),
                                 per_page: ListingsController::PER_PAGE)
         favorite_ids = records.map(&:id).to_set
         render json: { data: records.map { MarketListingSerializer.render(_1, favorite_ids:) }, meta: }

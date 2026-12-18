@@ -16,7 +16,9 @@ RSpec.describe "Marketplace browsing API", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(ids).to eq([ first.id, second.id ])
-      expect(json["data"].first.keys).to contain_exactly("id", "name", "icon", "position")
+      # The keys old app versions read are all still there; real estate added the rest.
+      expect(json["data"].first.keys).to include("id", "name", "icon", "position")
+      expect(json["data"].first.keys - %w[ id name icon position ]).to contain_exactly("key", "parent_id", "max_images", "sub_types")
     end
   end
 
@@ -52,8 +54,11 @@ RSpec.describe "Marketplace browsing API", type: :request do
       get "/api/v1/listings", headers: auth_headers(user)
 
       item = json["data"].sole
-      expect(item.keys).to contain_exactly("id", "title", "price", "price_type", "condition", "cover_thumb_url",
-                                           "category", "location_note", "created_at", "is_favorite")
+      expect(item.keys).to include("id", "title", "price", "price_type", "condition", "cover_thumb_url",
+                                   "category", "location_note", "created_at", "is_favorite")
+      # Added for real estate; empty or null outside it (total_price is the price).
+      expect(item).to include("deal_type" => nil, "facts" => [], "area_display" => [], "total_price" => 1500,
+                              "price_text" => "١٬٥٠٠ ج", "is_inspected" => false)
       expect(item["category"]["name"]).to eq(listing.category.name)
       expect(item["cover_thumb_url"]).to start_with("/rails/active_storage/representations/proxy/")
       expect(response.body).not_to include(listing.owner.phone)

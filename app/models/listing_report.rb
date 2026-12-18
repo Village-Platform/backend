@@ -22,7 +22,8 @@
 # A user's report of a listing. One per user and listing, enforced by a unique index. Kept when
 # the listing is soft-deleted or the reporter deletes their account, for moderation history.
 class ListingReport < ApplicationRecord
-  enum :reason, { fraud: 0, prohibited: 1, wrong_info: 2, duplicate: 3, other: 4 }, validate: true
+  # already_closed (اتأجر/اتباع خلاص) and fake (إعلان وهمي) came with real estate.
+  enum :reason, { fraud: 0, prohibited: 1, wrong_info: 2, duplicate: 3, other: 4, already_closed: 5, fake: 6 }, validate: true
 
   belongs_to :listing, inverse_of: :reports, with_deleted: true
   belongs_to :reporter, class_name: "User", inverse_of: :listing_reports, with_deleted: true

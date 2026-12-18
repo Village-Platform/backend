@@ -85,6 +85,7 @@ Rails.application.routes.draw do
       member do
         patch :approve
         patch :reject
+        patch :inspection
       end
     end
     resources :articles do
@@ -177,6 +178,8 @@ Rails.application.routes.draw do
           member do
             post :sold
             post :renew
+            post :rented
+            post :available
           end
         end
         resources :favorites, only: :index, controller: "my_favorites" # listings (the first kind; kept as is)
@@ -184,7 +187,9 @@ Rails.application.routes.draw do
         get "favorites/articles", to: "my_favorites#articles"
       end
 
-      resources :listing_categories, only: :index
+      resources :listing_categories, only: :index do
+        get :attributes, on: :member
+      end
       resources :listings, only: %i[index show create], concerns: :favoritable do
         resource :report, only: :create, controller: "listing_reports"
       end
@@ -231,6 +236,7 @@ Rails.application.routes.draw do
           member do
             patch :approve
             patch :reject
+            patch :inspection
           end
         end
         resources :users, only: %i[index update]

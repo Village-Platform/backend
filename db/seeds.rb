@@ -56,6 +56,9 @@ end
   end
 end
 
+# The real estate section (عقارات وأراضي): its sub-types and their fields (RealEstate::Catalog).
+RealEstate::Catalog.sync!
+
 Article.find_or_create_by!(title: "مرحباً بكم في تطبيق أجهور الكبرى") do |a|
   a.author = admin
   a.kind = :announcement

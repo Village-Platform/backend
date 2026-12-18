@@ -7,20 +7,23 @@ module Listings
   #
   # Whether the edit needs review:
   # - a rejected listing goes back to review on any change (resubmitted, the old reason cleared);
-  # - an active or expired listing goes back to review when its title, price or price type
-  #   changes, or a photo is added. Removing or reordering photos adds nothing unseen, and the
+  # - an active, expired or rented listing goes back to review when its title, price or price
+  #   type changes, or (real estate) its deal, price unit, rent period or any attribute, or a photo
+  #   is added. Removing or reordering photos adds nothing unseen, and the
   #   other fields are not reviewed again (as decided for the marketplace MVP). An expired listing
   #   edited this way is reviewed instead of renewed, so a renewal never publishes unseen changes;
-  # - a pending listing stays pending. A sold listing cannot be edited.
+  # - a pending listing stays pending. A sold listing cannot be edited. A rented one edited without
+  #   any of those changes stays rented; it goes back on the market with Listings::MarkAvailable.
   class Update
-    REVIEWED_FIELDS = %w[ title price price_type ].freeze
+    REVIEWED_FIELDS = %w[ title price price_type deal_type rent_period price_unit specs ].freeze
 
-    def self.call(listing:, attributes: {}, images: nil) = new(listing:, attributes:, images:).call
+    def self.call(listing:, attributes: {}, images: nil, specs: nil) = new(listing:, attributes:, images:, specs:).call
 
-    def initialize(listing:, attributes:, images:)
+    def initialize(listing:, attributes:, images:, specs: nil)
       @listing = listing
       @attributes = attributes
       @images = images
+      @specs = specs
     end
 
     def call
@@ -31,8 +34,9 @@ module Listings
         raise StateError, "listing_sold" if @listing.sold?
 
         @listing.assign_attributes(@attributes)
+        @listing.attributes_input = @specs if @specs
         apply_images unless @images.nil?
-        reopening = @listing.rejected? || @listing.expired?
+        reopening = @listing.rejected? || @listing.expired? || @listing.rented?
         if (submitted = needs_review?)
           @listing.status = :pending
           @listing.rejection_reason = nil
@@ -72,7 +76,7 @@ module Listings
     def needs_review?
       if @listing.rejected?
         @listing.changed? || @images_added || @images_changed
-      elsif @listing.active? || @listing.expired?
+      elsif @listing.active? || @listing.expired? || @listing.rented?
         (@listing.changed & REVIEWED_FIELDS).any? || @images_added
       else
         false
