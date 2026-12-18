@@ -28,7 +28,8 @@ end
   { name: "مواصلات",      position: 8, icon: "transport",  description: "مواقف ومكاتب نقل وتوصيل" },
   { name: "مساجد",        position: 9, icon: "mosque",     description: "مساجد وزوايا القرية" },
   { name: "رياضة وشباب",  position: 10, icon: "sports",    description: "مركز الشباب والجيم والملاعب" },
-  { name: "خدمات عامة",   position: 11, icon: "services",  description: "البريد والمصالح الحكومية" }
+  { name: "خدمات عامة",   position: 11, icon: "services",  description: "البريد والمصالح الحكومية" },
+  { name: "مدرسون",       position: 12, icon: "teacher",   description: "مدرسون ودروس خصوصية ومجموعات تقوية" }
 ].each do |attrs|
   category = Category.find_or_initialize_by(name: attrs[:name])
   category.position = attrs[:position] if category.new_record?

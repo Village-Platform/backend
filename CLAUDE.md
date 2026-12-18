@@ -292,7 +292,7 @@ image. Preload with `with_attached_icon_image` / `includes(category: { icon_imag
 ## Seeds
 
 - `db/seeds.rb` is the base data every environment needs and must stay idempotent: the super admin
-  (from `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`), the 11 categories and a welcome article. Each category gets its default image (`Category#attach_default_icon!`,
+  (from `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`), the 12 categories and a welcome article. Each category gets its default image (`Category#attach_default_icon!`,
   `db/seeds/category_icons/<icon>.png`) only if it has none; production backfills existing rows with
   `bin/rails categories:attach_default_icons`.
 - `db/seeds/demo.rb` is loaded only in development or with `SEED_DEMO=1`. It imports the real

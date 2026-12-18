@@ -17,7 +17,7 @@ RSpec.describe "db/seeds.rb" do
     seed!
 
     expect(Firm.visible.count).to eq(79)
-    Category.where.not(name: [ "مواصلات" ]).find_each do |category|
+    Category.where.not(name: [ "مواصلات", "مدرسون" ]).find_each do |category|
       expect(Firm.visible.where(category:)).to exist, "no visible firm in #{category.name}"
     end
     expect(Firm.pending).to be_empty
@@ -69,7 +69,7 @@ RSpec.describe "db/seeds.rb" do
   it "attaches the default icon image to every seeded category" do
     seed!
 
-    expect(Category.count).to eq(11)
+    expect(Category.count).to eq(12)
     Category.find_each do |category|
       expect(category.icon_image).to be_attached, "#{category.name} has no icon image"
       expect(category.icon_image.filename.to_s).to eq("#{category.icon}.png")

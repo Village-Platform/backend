@@ -151,7 +151,7 @@ files get large or numerous.
 ## Seeds
 
 - `db/seeds.rb` is the base data every environment needs and must stay idempotent: the super admin
-  (from `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`), the 11 categories — whose `icon` keys the
+  (from `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`), the 12 categories — whose `icon` keys the
   Android app maps to symbols — and a welcome article.
 - `db/seeds/demo.rb` is loaded only in development or with `SEED_DEMO=1`. It imports the real
   Aghour Al Kubra places from `db/seeds/aghour_al_kubra_places.json`, mapping the source's detailed

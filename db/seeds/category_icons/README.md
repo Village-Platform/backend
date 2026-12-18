@@ -21,6 +21,7 @@ dark app backgrounds.
 | mosque | mosque | `#3C8C56` |
 | sports | trophy | `#D94F5C` |
 | services | apartment | `#536D8C` |
+| teacher | co_present | `#3F51B5` |
 
 Replacing a file here changes nothing for a category that already has an image:
 `attach_default_icon!` skips those on purpose, so dashboard uploads are never overwritten.

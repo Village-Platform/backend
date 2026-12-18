@@ -60,7 +60,7 @@ Seeded super admin: `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD` from `.env`.
 `db/seeds.rb` is safe to run in every environment, and running it again creates nothing new:
 
 - The super admin.
-- 11 categories, each with its default icon image (`db/seeds/category_icons/`).
+- 12 categories, each with its default icon image (`db/seeds/category_icons/`).
 - A welcome article.
 - The push topics `all` and `news`.
 
