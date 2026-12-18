@@ -46,10 +46,15 @@ module Devices
 
     # Blocks the takeovers described above. An install also never changes platform: a mismatch is
     # one surface reaching for another's row (the mobile API naming a dashboard browser's
-    # installation_id, which would let any signed-in user claim it).
+    # installation_id, which would let any signed-in user claim it). The PWA's "ios" and "web" are one
+    # surface: a browser registered as "ios" by an older PWA comes back as "web".
     def authorize!(device)
       raise OwnershipError if @user.nil? && device.user_id.present? && device.token != @token
-      raise OwnershipError if device.persisted? && device.platform != @platform
+      raise OwnershipError if device.persisted? && !same_surface?(device.platform, @platform)
+    end
+
+    def same_surface?(stored, sent)
+      stored == sent || (Device::PWA_PLATFORMS.include?(stored) && Device::PWA_PLATFORMS.include?(sent))
     end
   end
 end

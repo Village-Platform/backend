@@ -9,7 +9,7 @@
 #   user_ids:        [1, 42]       signed-in users with these ids (ids, never phone numbers: this is git)
 #   percent:         10            0-100 of signed-in users, sticky: raising it only adds people
 #   min_app_version: "10.1.0"      the app's versionName, quoted; dev builds (10.1.0-dev) count as 10.1.0
-#   platforms:       [android]     android, ios, web
+#   platforms:       [android]     android (the app), ios (the PWA on iPhone/iPad), web (the PWA elsewhere)
 #   everyone:        true          everyone, guests included
 # Version and platform come from headers the app sets (or its device registration), so use them for
 # compatibility, never to keep someone out. user_ids and percent come from the token.

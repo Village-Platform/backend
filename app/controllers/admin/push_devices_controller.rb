@@ -1,5 +1,5 @@
 module Admin
-  # Registers this browser for web push. The browser becomes a Device (platform "web") of the
+  # Registers this browser for web push. The browser becomes a Device (platform "dashboard") of the
   # signed-in admin, so the existing Notifier → PushNotificationJob path delivers to it: the admin
   # gets the same pushes as their inbox, e.g. a submission waiting for review.
   class PushDevicesController < BaseController
@@ -11,7 +11,7 @@ module Admin
         installation_id: params.require(:installation_id),
         token: params.require(:token),
         user: current_admin,
-        platform: "web",
+        platform: "dashboard",
         locale: "ar"
       )
       # Logout removes the row (SessionsController#destroy), so the next person at a shared

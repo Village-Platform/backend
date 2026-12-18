@@ -52,7 +52,7 @@ module Admin
     # can only name the browser that registered it.
     def forget_push_device
       installation_id = session[:push_installation_id] or return
-      Device.where(platform: "web", installation_id:).destroy_all
+      Device.where(platform: "dashboard", installation_id:).destroy_all
     end
 
     def use_arabic(&action)
