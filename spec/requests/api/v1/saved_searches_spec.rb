@@ -166,6 +166,61 @@ RSpec.describe "Saved searches", type: :request do
       perform_enqueued_jobs(only: SavedSearchMatchJob) { SavedSearchMatchJob.perform_later(listing.id) }
 
       expect(pushes.count).to eq(1)
+      expect(user.saved_searches.first.pending_since).to be_nil
+    end
+
+    it "ignores an edited listing approved again: no push, the hour is not used up, not counted twice" do
+      listing = matching_flat(title: "أول شقة")
+      approve(listing)
+      search = user.saved_searches.first
+      pushed_at = search.reload.last_notified_at
+
+      travel_to(30.minutes.from_now) do
+        listing.update!(status: :pending) # edited, back to review
+        approve(listing)
+      end
+
+      expect(search.reload).to have_attributes(last_notified_at: pushed_at, pending_since: nil)
+      expect(enqueued_jobs.count { _1["job_class"] == "SavedSearchDigestJob" }).to eq(0)
+      get "/api/v1/me/saved_searches", headers: auth_headers(user)
+      expect(json.dig("data", 0, "new_matches_count")).to eq(1)
+    end
+
+    it "keeps the matches that waited when the search is switched off and on again" do
+      search = user.saved_searches.first
+      approve(matching_flat(title: "أول شقة"))
+      travel_to(10.minutes.from_now) { approve(matching_flat(title: "تاني شقة")) }
+      travel_to(20.minutes.from_now) { search.reload.update!(is_enabled: false) }
+      expect(search.reload.pending_since).to be_nil
+
+      travel_to(40.minutes.from_now) do
+        search.update!(is_enabled: true)
+        approve(matching_flat(title: "تالت شقة"))
+      end
+      travel_to(61.minutes.from_now) { perform_enqueued_jobs(only: SavedSearchDigestJob) }
+
+      expect(pushes.last.body).to eq("إعلان جديد يناسب تنبيه «شقة للإيجار»: تالت شقة")
+    end
+
+    it "sends the waiting matches with the next one when the digest runs late" do
+      approve(matching_flat(title: "أول شقة"))
+      travel_to(10.minutes.from_now) { approve(matching_flat(title: "تاني شقة")) }
+      clear_enqueued_jobs # the digest never ran
+
+      travel_to(70.minutes.from_now) { approve(matching_flat(title: "تالت شقة")) }
+
+      expect(pushes.map(&:body)).to eq([
+        "إعلان جديد يناسب تنبيه «شقة للإيجار»: أول شقة",
+        "إعلانين جداد تناسب تنبيه «شقة للإيجار»"
+      ])
+    end
+
+    it "stops with the account" do
+      Users::DeleteAccount.call(user:)
+      approve(matching_flat)
+
+      expect(SavedSearch.where(user:)).to be_empty
+      expect(Notification.where(kind: "saved_search_match")).to be_empty
     end
   end
 end

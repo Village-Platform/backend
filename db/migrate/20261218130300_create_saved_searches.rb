@@ -14,5 +14,9 @@ class CreateSavedSearches < ActiveRecord::Migration[8.1]
     end
     add_index :saved_searches, %i[ user_id created_at ]
     add_index :saved_searches, :category_id, where: "is_enabled", name: "index_saved_searches_enabled_on_category_id"
+
+    # Saved searches match a listing once, on its first approval; approved_at moves on every re-review.
+    add_column :listings, :first_approved_at, :datetime
+    up_only { execute "UPDATE listings SET first_approved_at = approved_at WHERE approved_at IS NOT NULL" }
   end
 end

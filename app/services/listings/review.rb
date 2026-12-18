@@ -3,7 +3,8 @@ module Listings
   #
   # approve: pending or rejected -> active for Listing#duration from now (60 days for real estate).
   #          Clears the flag, and reports made before it stop counting (Listings::Report counts
-  #          from approved_at). A real estate listing is then matched against saved searches.
+  #          from approved_at). A real estate listing is then matched against saved searches, on its
+  #          first approval only (first_approved_at).
   # reject:  pending, or active to take it out of the market, -> rejected with a reason the owner
   #          sees; the owner edits it and it comes back for review (Listings::Update).
   # remove:  soft-deletes it, whatever its status, for what must never come back.
@@ -25,11 +26,16 @@ module Listings
 
     def approve
       now = Time.current
+      first_time = nil
       decide(:active, rejection_reason: nil, approved_at: now, expires_at: now + @listing.duration) do
         raise Submissions::ReviewError, "Listing is not waiting for review" unless @listing.pending? || @listing.rejected?
+
+        first_time = @listing.first_approved_at.nil?
+        @listing.first_approved_at ||= now
       end
       announce("approved")
-      SavedSearchMatchJob.perform_later(@listing.id) if @listing.real_estate?
+      # Only once: an edited listing approved again is not news to the saved searches.
+      SavedSearchMatchJob.perform_later(@listing.id) if first_time && @listing.real_estate?
       notify_owner(:listing_approved)
     end
 

@@ -46,6 +46,9 @@ class SavedSearch < ApplicationRecord
   validate :category_is_real_estate
 
   before_validation :default_label
+  # A digest waiting when the search is switched off would never be sent, and would keep the
+  # matches after it from scheduling another (SavedSearches::Notify).
+  before_save -> { self.pending_since = nil }, unless: :is_enabled
 
   # Raw filters (params), normalized and checked; a bad value raises ActionController::ParameterMissing.
   def filters_input=(raw)
@@ -57,7 +60,7 @@ class SavedSearch < ApplicationRecord
 
   def matches?(listing) = listings.exists?(listing.id)
 
-  def new_matches_count = listings.where(approved_at: (last_opened_at || created_at)..).count
+  def new_matches_count = listings.where(first_approved_at: (last_opened_at || created_at)..).count
 
   # The line under the label: "٢–٣ أوض · لحد ٢٬٥٠٠ ج".
   def summary = SavedSearches::Summary.for(self)

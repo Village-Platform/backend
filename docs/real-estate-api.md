@@ -417,8 +417,9 @@ A user's alerts on the real estate market: the `GET /listings` filters saved und
 
 ### The push
 
-When a reviewer approves a real estate listing, every enabled saved search it matches (in its
-sub-type or the whole section) gets a push, except the listing owner's own:
+When a reviewer approves a real estate listing for the first time (approving an edited one again
+sends nothing), every enabled saved search it matches (in its sub-type or the whole section) gets a
+push, except the listing owner's own:
 
 - "إعلان جديد يناسبك" / "إعلان جديد يناسب تنبيه «شقة للإيجار»: شقة أوضتين للإيجار" (kind
   `saved_search_match`);

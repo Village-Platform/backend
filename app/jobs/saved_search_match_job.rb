@@ -9,7 +9,8 @@ class SavedSearchMatchJob < ApplicationJob
     return unless listing&.real_estate?
 
     SavedSearch.enabled.where(category_id: [ listing.category_id, listing.category.parent_id ].compact)
-               .where.not(user_id: listing.owner_id).includes(:user).find_each do |search|
+               .where.not(user_id: listing.owner_id).where(user_id: User.where(deleted_at: nil).select(:id))
+               .includes(:user).find_each do |search|
       SavedSearches::Notify.call(search, listing) if search.matches?(listing)
     rescue StandardError => e
       Rails.logger.error("[SavedSearchMatchJob] search_id=#{search.id} listing_id=#{listing_id} #{e.class}: #{e.message}")

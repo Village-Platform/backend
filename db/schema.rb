@@ -313,6 +313,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_130300) do
     t.decimal "area_m2", precision: 14, scale: 2
     t.bigint "total_price"
     t.datetime "rented_at"
+    t.datetime "first_approved_at"
     t.index "translate(lower((((COALESCE(title, ''::character varying))::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_listings_on_search_text_trigram", using: :gin
     t.index ["category_id", "total_price"], name: "index_listings_active_on_category_and_total_price", where: "(status = 1)"
     t.index ["category_id"], name: "index_listings_on_category_id"

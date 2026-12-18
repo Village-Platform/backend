@@ -13,11 +13,17 @@ module SavedSearches
 
     def call(search, listing)
       search.with_lock do
-        if search.last_notified_at.nil? || search.last_notified_at <= SavedSearch::PUSH_GAP.ago
-          push_one(search, listing)
-        elsif search.pending_since.nil?
-          search.update!(pending_since: listing.approved_at || Time.current)
+        next if Notification.exists?(dedupe_key: listing_key(search, listing))
+
+        if inside_gap?(search)
+          next if search.pending_since
+
+          search.update!(pending_since: listing.first_approved_at || Time.current)
           SavedSearchDigestJob.set(wait_until: search.last_notified_at + SavedSearch::PUSH_GAP).perform_later(search.id)
+        elsif search.pending_since
+          flush(search) # a digest that ran late: this match goes out with the ones waiting
+        else
+          push_one(search, listing)
         end
       end
     end
@@ -26,27 +32,32 @@ module SavedSearches
     def digest(search)
       search.with_lock do
         next if search.pending_since.nil?
+        next SavedSearchDigestJob.set(wait_until: search.last_notified_at + SavedSearch::PUSH_GAP).perform_later(search.id) if inside_gap?(search)
 
-        if search.last_notified_at && search.last_notified_at > SavedSearch::PUSH_GAP.ago
-          next SavedSearchDigestJob.set(wait_until: search.last_notified_at + SavedSearch::PUSH_GAP).perform_later(search.id)
-        end
-
-        matches = search.listings.where(approved_at: search.pending_since..).where.not(owner_id: search.user_id)
-        count = matches.count
-        if count == 1
-          push_one(search, matches.first)
-        elsif count > 1
-          notify(search, :saved_search_matches, "saved_search:#{search.id}:digest:#{search.pending_since.to_i}",
-                 count: count_text(count))
-        end
-        search.update!(pending_since: nil, last_notified_at: count.positive? ? Time.current : search.last_notified_at)
+        flush(search)
       end
     end
 
+    def inside_gap?(search) = search.last_notified_at.present? && search.last_notified_at > SavedSearch::PUSH_GAP.ago
+
+    def flush(search)
+      matches = search.listings.where(first_approved_at: search.pending_since..).where.not(owner_id: search.user_id)
+      count = matches.count
+      if count == 1
+        push_one(search, matches.first)
+      elsif count > 1
+        notify(search, :saved_search_matches, "saved_search:#{search.id}:digest:#{search.pending_since.to_i}",
+               count: count_text(count))
+      end
+      search.update!(pending_since: nil, last_notified_at: count.positive? ? Time.current : search.last_notified_at)
+    end
+
     def push_one(search, listing)
-      notify(search, :saved_search_match, "saved_search:#{search.id}:listing:#{listing.id}", name: listing.display_title)
+      notify(search, :saved_search_match, listing_key(search, listing), name: listing.display_title)
       search.update!(last_notified_at: Time.current, pending_since: nil)
     end
+
+    def listing_key(search, listing) = "saved_search:#{search.id}:listing:#{listing.id}"
 
     def notify(search, kind, dedupe_key, **interpolations)
       Notifier.notify(
