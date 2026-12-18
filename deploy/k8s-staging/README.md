@@ -1,5 +1,7 @@
 # Staging
 
+To build it again from nothing, step by step: `RUNBOOK.md`.
+
 `deploy/k8s` in its own namespace (`village-staging`): its own Postgres (5 Gi volume), secret and host,
 `aghour-staging.dorfsys.com`, on the same node as production. About 0.3 CPU and 1 GB of memory at rest.
 Nothing is shared with production except the node, so a bad migration here cannot touch production data.
@@ -54,28 +56,23 @@ app) and `FEATURE_FLAGS_ENV=staging`, which selects the `staging:` section of `c
 `food_ordering` is open to every signed-in user there (production's user ids mean someone else in staging's
 database). Production's rules are unchanged.
 
-The secret needs its own keys, **never production's**, and DorfSys staging must hold the matching halves:
+The secret needs its own keys, **never production's**, and DorfSys staging must hold the matching halves.
+One script does the Aghour side, from your laptop:
 
-1. Make a pair (anywhere with the repo): `bin/rails dorfsys:token_key`. It prints `DORFSYS_TOKEN_KEY_ID`, the
-   private key and the public key. Make a webhook secret: `openssl rand -hex 32`.
-2. Put these in the staging secret. Write the private key on **one line** with `\n` for each line break, in a
-   file on the node (mode 600, delete it afterwards):
+```bash
+deploy/k8s/setup-dorfsys-keys.sh staging      # DEPLOY_HOST=root@192.168.0.12 by default
+```
 
-   ```
-   DORFSYS_TOKEN_KEY_ID=aghour-YYYYMMDD
-   DORFSYS_TOKEN_PRIVATE_KEY=-----BEGIN EC PRIVATE KEY-----\n...\n-----END EC PRIVATE KEY-----\n
-   DORFSYS_WEBHOOK_SECRET=<the hex>
-   ```
+It makes a key pair and a webhook secret, patches `DORFSYS_TOKEN_KEY_ID`, `DORFSYS_TOKEN_PRIVATE_KEY` and
+`DORFSYS_WEBHOOK_SECRET` into `village-staging/village-env` over ssh, restarts `web`, and prints what
+DorfSys needs. The private key never reaches your terminal. It refuses to run if staging already has a key
+(`ROTATE=1` overrides; give DorfSys the new public key beside the old one first). `DRY_RUN=1` shows the
+output without touching the node.
 
-   ```bash
-   kubectl -n village-staging create secret generic village-env --from-env-file=/root/staging-dorfsys.env \
-     --dry-run=client -o yaml | kubectl apply -f -   # adds these keys, keeps the others
-   kubectl -n village-staging rollout restart deploy/web
-   ```
-3. In **DorfSys staging**: the public key under that `kid` in `AGHOUR_TOKEN_PUBLIC_KEYS`, the same webhook
-   secret as `AGHOUR_EVENTS_SECRET`, and order events posted to
-   `https://aghour-staging.dorfsys.com/api/v1/dorfsys/events`.
-4. Check: sign in on staging, `POST /api/v1/dorfsys/token` answers `201` (not `403 feature_unavailable`), and
-   the token is accepted by `GET https://staging-api.dorfsys.com/aghour/me/orders`.
+Then, in **DorfSys staging**: the printed public key under that `kid` in `AGHOUR_TOKEN_PUBLIC_KEYS`, the
+printed secret as `AGHOUR_EVENTS_SECRET`, and order events posted to
+`https://aghour-staging.dorfsys.com/api/v1/dorfsys/events`. Check: sign in on staging, `POST
+/api/v1/dorfsys/token` answers `201` (not `403 feature_unavailable`), and that token is accepted by
+`GET https://staging-api.dorfsys.com/aghour/me/orders`.
 
 Contract and claims: `docs/food-ordering.md`.
