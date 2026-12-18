@@ -27,3 +27,11 @@ shared:
     rules:
       # Testers first. Widen later with e.g. `- percent: 10`, then `- everyone: true`.
       - user_ids: [157]
+
+# Staging (FEATURE_FLAGS_ENV=staging in deploy/k8s-staging/config.yaml) is wired to DorfSys staging, whose
+# test restaurants anyone signed in on staging may order from. The ids above are production's, and mean
+# someone else in staging's database. A section replaces a shared flag's rules whole.
+staging:
+  food_ordering:
+    rules:
+      - everyone: true

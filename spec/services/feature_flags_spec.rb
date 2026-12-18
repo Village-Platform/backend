@@ -17,6 +17,15 @@ RSpec.describe FeatureFlags do
       expect(described_class.new(Rails.configuration.x.feature_flags).keys).to include("food_ordering")
     end
 
+    it "has a staging section that opens ordering to every signed-in user, leaving production's rules alone" do
+      production = described_class.new(Rails.application.config_for(:feature_flags, env: "production"))
+      staging = described_class.new(Rails.application.config_for(:feature_flags, env: "staging"))
+
+      expect(production.allows?("food_ordering", context(user:))).to be(false)
+      expect(staging.allows?("food_ordering", context(user:))).to be(true)
+      expect(staging.allows?("food_browsing", context)).to be(true)
+    end
+
     it "turns a flag on when any rule matches, and needs every condition of that rule" do
       other = create(:user)
       flags = rollout([ { "user_ids" => [ user.id ] }, { "user_ids" => [ other.id ], "min_app_version" => "10.1.0" } ])
