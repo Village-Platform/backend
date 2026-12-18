@@ -1,8 +1,14 @@
 <%= page_header @listing.display_title, subtitle: "سوق أجهور — #{@listing.category.name}" do %>
   <%= enum_badge(Listing, :status, @listing.status) %>
   <% if @listing.flagged_at %><%= badge(@listing.flag_reason.presence || "مُعلَّم للمراجعة", "red") %><% end %>
+  <% if @listing.is_inspected %><%= badge("تمت المعاينة", "green") %><% end %>
   <% if @listing.pending? || @listing.rejected? %>
     <%= button_to approve_admin_listing_path(@listing), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> نشر في السوق<% end %>
+  <% end %>
+  <% if @listing.real_estate? %>
+    <%= button_to inspection_admin_listing_path(@listing), method: :patch, class: "btn btn-ghost" do %>
+      <%= icon(@listing.is_inspected ? :close : :check, size: 16) %> <%= @listing.is_inspected ? "إلغاء «تمت المعاينة»" : "تمت المعاينة" %>
+    <% end %>
   <% end %>
   <%= button_to admin_listing_path(@listing), method: :delete, class: "btn btn-danger",
         form: { data: { confirm: "حذف الإعلان من السوق نهائياً؟", confirm_detail: "لن يتمكن صاحبه من تعديله أو إعادة إرساله.", confirm_tone: "danger" } } do %>
@@ -15,7 +21,7 @@
     <div class="card-header"><h2><%= @listing.pending? ? "مراجعة الإعلان" : "إيقاف الإعلان" %></h2></div>
     <p><small>
       <% if @listing.pending? %>
-        النشر يُظهر الإعلان في السوق لمدة <%= Listing::DURATION.in_days.to_i %> يوماً ويرسل إشعاراً لصاحبه.
+        النشر يُظهر الإعلان في السوق لمدة <%= @listing.duration.in_days.to_i %> يوماً ويرسل إشعاراً لصاحبه.
       <% else %>
         الرفض يُخرج الإعلان من السوق ويرسل السبب لصاحبه ليعدّله ويعيد إرساله.
       <% end %>
@@ -40,7 +46,26 @@
   <dl class="details">
     <dt>رقم الإعلان</dt><dd class="ltr">#<%= @listing.id %></dd>
     <dt>السعر</dt><dd><%= listing_price(@listing) %></dd>
-    <dt>الحالة</dt><dd><%= enum_label(Listing, :condition, @listing.condition) %></dd>
+    <% if @listing.real_estate? %>
+      <dt>نوع العقار</dt><dd><%= @listing.category.name %></dd>
+      <dt>العرض</dt>
+      <dd>
+        <%= enum_label(Listing, :deal_type, @listing.deal_type) %>
+        <% if @listing.rent_period %> — <%= enum_label(Listing, :rent_period, @listing.rent_period) %><% end %>
+      </dd>
+      <dt>المعلن</dt><dd><%= enum_label(Listing, :advertiser_type, @listing.advertiser_type) %></dd>
+      <dt>السعر بالـ</dt><dd><%= enum_label(Listing, :price_unit, @listing.price_unit) %></dd>
+      <dt>المنطقة / الحوض</dt><dd><%= @listing.location_area.presence || "—" %></dd>
+      <% if @listing.area_display.any? %>
+        <dt>المساحة</dt><dd><%= @listing.area_display.join(" · ") %></dd>
+      <% end %>
+      <% @listing.attribute_rows.each do |row| %>
+        <% next if row[:key].in?(%w[ area_m2 area_sahm ]) %>
+        <dt><%= row[:label] %></dt><dd><%= row[:text] %></dd>
+      <% end %>
+    <% else %>
+      <dt>الحالة</dt><dd><%= enum_label(Listing, :condition, @listing.condition) %></dd>
+    <% end %>
     <dt>المكان التقريبي</dt><dd><%= @listing.location_note.presence || "—" %></dd>
     <dt>الوصف</dt><dd><%= simple_format(@listing.description.presence || "—") %></dd>
     <dt>البائع</dt>
@@ -59,6 +84,9 @@
     <% end %>
     <% if @listing.sold_at %>
       <dt>اتباع في</dt><dd><%= fmt_time(@listing.sold_at) %></dd>
+    <% end %>
+    <% if @listing.rented_at %>
+      <dt>اتأجر في</dt><dd><%= fmt_time(@listing.rented_at) %></dd>
     <% end %>
     <dt>تاريخ الإضافة</dt><dd><%= fmt_time(@listing.created_at) %></dd>
     <dt>آخر تعديل</dt><dd><%= fmt_time(@listing.updated_at) %></dd>

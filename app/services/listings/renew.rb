@@ -1,5 +1,5 @@
 module Listings
-  # The owner puts an expired listing back in the market for another Listing::DURATION, without
+  # The owner puts an expired listing back in the market for another Listing#duration, without
   # review: it was approved as it is. (An expired listing edited in a way that needs review turns
   # pending at the edit, Listings::Update, so it never reaches this.)
   class Renew
@@ -9,7 +9,7 @@ module Listings
 
         Limits.check_open!(listing.owner, except: listing)
 
-        listing.update!(status: :active, expires_at: Listing::DURATION.from_now)
+        listing.update!(status: :active, expires_at: listing.duration.from_now)
       end
       listing
     end

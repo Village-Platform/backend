@@ -72,7 +72,7 @@ module Home
     end
 
     def new_in_market
-      Listing.visible.latest_first.includes(images: { file_attachment: :blob }).limit(MARKET_ITEMS).map do |listing|
+      Listing.visible.latest_first.includes(*Listing::SERIALIZER_INCLUDES).limit(MARKET_ITEMS).map do |listing|
         cover = listing.images.first
         {
           id: listing.id,

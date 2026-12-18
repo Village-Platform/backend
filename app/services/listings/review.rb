@@ -1,8 +1,9 @@
 module Listings
   # A reviewer's decision on a marketplace listing, from the API and the dashboard alike.
   #
-  # approve: pending or rejected -> active for Listing::DURATION from now. Clears the flag, and
-  #          reports made before it stop counting (Listings::Report counts from approved_at).
+  # approve: pending or rejected -> active for Listing#duration from now (60 days for real estate).
+  #          Clears the flag, and reports made before it stop counting (Listings::Report counts
+  #          from approved_at).
   # reject:  pending, or active to take it out of the market, -> rejected with a reason the owner
   #          sees; the owner edits it and it comes back for review (Listings::Update).
   # remove:  soft-deletes it, whatever its status, for what must never come back.
@@ -10,7 +11,8 @@ module Listings
   # Approve and reject record who decided and tell the owner after the commit: a failed
   # notification never undoes a decision.
   class Review
-    PRESET_REASONS = [ "الصور مش واضحة", "ممنوع بيعه", "السعر أو البيانات غلط", "إعلان مكرر" ].freeze
+    PRESET_REASONS = [ "الصور مش واضحة", "ممنوع بيعه", "السعر أو البيانات غلط", "إعلان مكرر",
+                       "معلومات المساحة أو السعر غير منطقية", "إعلان وهمي" ].freeze
 
     def self.approve(listing:, reviewer:) = new(listing:, reviewer:).approve
     def self.reject(listing:, reviewer:, reason:) = new(listing:, reviewer:).reject(reason)
@@ -23,7 +25,7 @@ module Listings
 
     def approve
       now = Time.current
-      decide(:active, rejection_reason: nil, approved_at: now, expires_at: now + Listing::DURATION) do
+      decide(:active, rejection_reason: nil, approved_at: now, expires_at: now + @listing.duration) do
         raise Submissions::ReviewError, "Listing is not waiting for review" unless @listing.pending? || @listing.rejected?
       end
       announce("approved")

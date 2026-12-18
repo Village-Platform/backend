@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_130100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -230,6 +230,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.index ["active", "position"], name: "index_home_banners_on_active_and_position"
   end
 
+  create_table "listing_attribute_definitions", force: :cascade do |t|
+    t.bigint "category_id", null: false
+    t.string "key", null: false
+    t.string "value_type", null: false
+    t.string "label_ar", null: false
+    t.string "unit"
+    t.jsonb "options", default: [], null: false
+    t.boolean "required", default: false, null: false
+    t.integer "sort_order", default: 0, null: false
+    t.decimal "min_value", precision: 14, scale: 2
+    t.decimal "max_value", precision: 14, scale: 2
+    t.boolean "integer_only", default: true, null: false
+    t.integer "deal_type"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id", "key"], name: "index_listing_attribute_definitions_on_category_id_and_key", unique: true
+    t.check_constraint "value_type::text = ANY (ARRAY['number'::character varying, 'enum'::character varying, 'multi_enum'::character varying, 'text'::character varying, 'bool'::character varying]::text[])", name: "listing_attribute_definitions_value_type"
+  end
+
   create_table "listing_categories", force: :cascade do |t|
     t.string "name", null: false
     t.string "icon"
@@ -237,8 +256,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "parent_id"
+    t.string "key"
     t.index ["active", "position"], name: "index_listing_categories_on_active_and_position"
+    t.index ["key"], name: "index_listing_categories_on_key", unique: true, where: "(key IS NOT NULL)"
     t.index ["name"], name: "index_listing_categories_on_name", unique: true
+    t.index ["parent_id"], name: "index_listing_categories_on_parent_id"
   end
 
   create_table "listing_images", force: :cascade do |t|
@@ -266,7 +289,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.text "description"
     t.integer "price"
     t.integer "price_type", null: false
-    t.integer "condition", null: false
+    t.integer "condition"
     t.string "location_note"
     t.integer "status", default: 0, null: false
     t.text "rejection_reason"
@@ -280,7 +303,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.datetime "updated_at", null: false
     t.datetime "flagged_at"
     t.string "flag_reason"
+    t.integer "deal_type"
+    t.integer "rent_period"
+    t.integer "advertiser_type"
+    t.integer "price_unit"
+    t.boolean "is_inspected", default: false, null: false
+    t.string "location_area"
+    t.jsonb "specs", default: {}, null: false
+    t.decimal "area_m2", precision: 14, scale: 2
+    t.bigint "total_price"
+    t.datetime "rented_at"
     t.index "translate(lower((((COALESCE(title, ''::character varying))::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_listings_on_search_text_trigram", using: :gin
+    t.index ["category_id", "total_price"], name: "index_listings_active_on_category_and_total_price", where: "(status = 1)"
     t.index ["category_id"], name: "index_listings_on_category_id"
     t.index ["expires_at"], name: "index_listings_active_on_expires_at", where: "(status = 1)"
     t.index ["owner_id", "status"], name: "index_listings_on_owner_id_and_status"
@@ -576,6 +610,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   add_foreign_key "firms", "categories"
   add_foreign_key "firms", "users", column: "owner_id"
   add_foreign_key "firms", "users", column: "reviewed_by_id"
+  add_foreign_key "listing_attribute_definitions", "listing_categories", column: "category_id", on_delete: :cascade
+  add_foreign_key "listing_categories", "listing_categories", column: "parent_id"
   add_foreign_key "listing_images", "listings", on_delete: :cascade
   add_foreign_key "listing_reports", "listings", on_delete: :cascade
   add_foreign_key "listing_reports", "users", column: "reporter_id"

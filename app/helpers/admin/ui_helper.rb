@@ -59,6 +59,7 @@ module Admin
     # commas like every other figure on the dashboard (the chart prints 2,450).
     # Marketplace prices are whole pounds.
     def listing_price(listing)
+      return listing.price_text if listing.real_estate? # per unit and total, in Arabic
       return enum_label(Listing, :price_type, "free") if listing.price_free?
 
       price = "#{number_with_delimiter(listing.price, delimiter: ",")} ج.م"

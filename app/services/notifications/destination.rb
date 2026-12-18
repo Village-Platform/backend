@@ -4,8 +4,8 @@ module Notifications
   # app versions safe when a screen is added here (add it, then ship an app that handles it).
   class Destination
     SCREENS = %w[ none article firm category my_listing food_order ].freeze
-    # my_listing opens the recipient's own record, and food_order a DorfSys order by its tracking
-    # token: system notifications only.
+    # my_listing opens the recipient's own record, and food_order
+    # a DorfSys order by its tracking token: system notifications only.
     ADMIN_SCREENS = (SCREENS - %w[ my_listing food_order ]).freeze
 
     attr_reader :screen, :id

@@ -5,21 +5,31 @@ require "rails_helper"
 # Table name: listings
 #
 #  id               :bigint           not null, primary key
+#  advertiser_type  :integer
 #  approved_at      :datetime
-#  condition        :integer          not null
+#  area_m2          :decimal(14, 2)
+#  condition        :integer
+#  deal_type        :integer
 #  deleted_at       :datetime
 #  description      :text
 #  expires_at       :datetime
 #  flag_reason      :string
 #  flagged_at       :datetime
+#  is_inspected     :boolean          default(FALSE), not null
+#  location_area    :string
 #  location_note    :string
 #  price            :integer
 #  price_type       :integer          not null
+#  price_unit       :integer
 #  rejection_reason :text
+#  rent_period      :integer
+#  rented_at        :datetime
 #  reviewed_at      :datetime
 #  sold_at          :datetime
+#  specs            :jsonb            not null
 #  status           :integer          default("pending"), not null
 #  title            :string
+#  total_price      :bigint
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #  category_id      :bigint           not null
@@ -28,10 +38,11 @@ require "rails_helper"
 #
 # Indexes
 #
+#  index_listings_active_on_category_and_total_price        (category_id,total_price) WHERE (status = 1)
 #  index_listings_active_on_expires_at                      (expires_at) WHERE (status = 1)
 #  index_listings_on_category_id                            (category_id)
 #  index_listings_on_owner_id_and_status                    (owner_id,status)
-#  index_listings_on_search_text_trigram                    (translate(lower((((title)::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin
+#  index_listings_on_search_text_trigram                    (translate(lower((((COALESCE(title, ''::character varying))::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops) USING gin
 #  index_listings_on_status_and_category_id_and_created_at  (status,category_id,created_at)
 #
 # Foreign Keys

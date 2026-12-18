@@ -1,7 +1,7 @@
 module Admin
   class ListingsController < BaseController
-    before_action :set_listing, only: %i[show destroy approve reject]
-    allow_reviewers :index, :show, :destroy, :approve, :reject, :bulk_approve, :bulk_destroy
+    before_action :set_listing, only: %i[show destroy approve reject inspection]
+    allow_reviewers :index, :show, :destroy, :approve, :reject, :inspection, :bulk_approve, :bulk_destroy
 
     def index
       scope = Listing.includes(:category, :owner, images: { file_attachment: :blob }).order(created_at: :desc, id: :desc)
@@ -38,6 +38,13 @@ module Admin
       redirect_to admin_listing_path(@listing), notice: "تم رفض الإعلان وإشعار صاحبه."
     rescue Submissions::ReviewError
       redirect_to admin_listing_path(@listing), alert: "لا يمكن رفض الإعلان في حالته الحالية."
+    end
+
+    # تمت المعاينة: an admin saw the property; the apps show a badge.
+    def inspection
+      @listing.update!(is_inspected: !@listing.is_inspected)
+      redirect_back_or_to admin_listing_path(@listing),
+                          notice: @listing.is_inspected ? "تم تعليم الإعلان «تمت المعاينة»." : "تم إلغاء «تمت المعاينة»."
     end
 
     # The same review service as the row's "نشر" button; a listing not waiting is skipped.

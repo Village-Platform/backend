@@ -10,6 +10,9 @@ class MarketListingDetailsSerializer
       status: listing.status,
       expires_at: listing.expires_at,
       images: listing.images.map { |image| ListingSerializer.render_image(image) },
+      attributes: listing.specs,
+      # The filled-in attributes with Arabic labels and values, in the form's order.
+      attribute_rows: listing.attribute_rows,
       # Kept for old app versions; new ones read `can` (ListingPolicy) for the controls.
       mine: user.present? && listing.owner_id == user.id,
       can: ListingSerializer.can(listing, user),
