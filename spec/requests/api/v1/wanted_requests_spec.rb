@@ -208,4 +208,13 @@ RSpec.describe "Wanted requests", type: :request do
       expect(response.body).to include("مطلوب شقة إيجار لعريس")
     end
   end
+
+  it "takes a deleted account's requests down" do
+    request = create(:wanted_request, :active)
+    Users::DeleteAccount.call(user: request.owner)
+
+    expect(WantedRequest.exists?(request.id)).to be(false)
+    get "/api/v1/wanted_requests/#{request.id}/contact", headers: auth_headers(create(:user))
+    expect(response).to have_http_status(:not_found)
+  end
 end
