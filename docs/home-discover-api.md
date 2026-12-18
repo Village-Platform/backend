@@ -196,7 +196,7 @@ One call for the whole home screen. Public: a guest token gets `user: null`.
 | `user` | `null` for a guest. `first_name` is the first word of the name; `avatar_initial` its first letter, for the letter avatar when `avatar_url` is null. `unread_notifications_count` is the same count as `meta.unread_count` on `/notifications`. |
 | `categories` | the active categories in their dashboard order, same JSON as `/categories` (`icon` key + `icon_url`, Arabic `name`) |
 | `latest_news` | `featured`: the newest published article in full (the `/articles/:id` JSON plus `type_label`); `items`: the next 2, short. `type_label` is خبر / إعلان / مقال / وفاة. `featured` is `null` and `items` empty when nothing is published. |
-| `new_in_market` | the 6 newest active listings. `price_text` is ready to show: `٤٬٥٠٠ ج`, `٤٬٥٠٠ ج · قابل للتفاوض`, or `ببلاش`. |
+| `new_in_market` | the 6 newest active listings. `price_text` is ready to show: `٤٬٥٠٠ ج`, `٤٬٥٠٠ ج · قابل للتفاوض`, or `ببلاش`. `deal_type` (`sale` / `rent`) is set only on real estate, whose `price` is per unit (m², قيراط, month): show its `price_text`. Apps before real estate never get one (`docs/real-estate-api.md`). |
 | `featured_businesses` | up to 5 active firms with `is_featured: true`, picked at random, in the full firm JSON with `is_open_now` / `status_text` |
 | `emergency_numbers` | the Home shortcuts: numbers marked "show on Home" at `/admin/emergency_numbers`, in display order. `id`, `name`, `number` as before; `icon` and `home_label` (the short label, or the name) are additive. The whole directory is `GET /emergency_numbers` below. |
 

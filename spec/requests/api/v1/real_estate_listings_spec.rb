@@ -391,7 +391,10 @@ RSpec.describe "Real estate listings", type: :request do
       expect(json["data"].map { _1["key"] }).to include("real_estate")
 
       get "/api/v1/home", headers: new_app
-      expect(json.dig("data", "new_in_market").map { _1["id"] }).to contain_exactly(flat.id, phone.id)
+      market = json.dig("data", "new_in_market")
+      expect(market.map { _1["id"] }).to contain_exactly(flat.id, phone.id)
+      expect(market.find { _1["id"] == flat.id }).to include("deal_type" => "rent", "price_text" => flat.price_text)
+      expect(market.find { _1["id"] == phone.id }["deal_type"]).to be_nil
     end
   end
 

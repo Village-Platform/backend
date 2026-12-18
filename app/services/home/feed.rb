@@ -82,7 +82,9 @@ module Home
           price: listing.price,
           price_type: listing.price_type,
           price_text: listing.price_text,
-          created_at: listing.created_at
+          created_at: listing.created_at,
+          # Real estate only: price is then per unit, and price_text the one to show.
+          deal_type: listing.deal_type
         }
       end
     end
