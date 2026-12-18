@@ -31,6 +31,8 @@ ar:
       listing_not_for_rent: "الإعلان ده للبيع مش للإيجار"
       listing_for_rent: "الإعلان ده للإيجار: علّمه «اتأجر» بدل «اتباع»"
       listing_not_rented: "الإعلان ده مش متأجر"
+      wanted_limit_reached: "عندك %{count} طلبات مفتوحة. اقفل طلب الأول عشان تضيف واحد جديد."
+      wanted_request_not_open: "الطلب ده مش مفتوح"
   # Errors on a listing's real estate fields and attributes (RealEstate::Specs,
   # ListingAttributeDefinition). The API puts each under "attributes.<key>" or the field name.
   listing_attributes:
@@ -51,6 +53,9 @@ ar:
       price_required: "العقار لازم يكون له سعر"
       rent_only: "مدة الإيجار للإيجار بس"
       price_unit: "اختار السعر بـ: %{units}"
+      area_range: "أقل مساحة لازم تكون أصغر من أكبر مساحة"
+  wanted_requests:
+    whatsapp_message: "السلام عليكم، بخصوص طلبك «%{title}» على تطبيق أجهور الكبرى: عندي اللي بتدوّر عليه."
   account_deletions:
     invalid: "رقم الهاتف أو كلمة المرور غير صحيحة."
     super_admin: "لا يمكن حذف حساب مدير النظام من هنا. تواصل مع مدير آخر."
@@ -89,6 +94,12 @@ ar:
     listing_expired:
       title: "إعلانك خلص"
       body: "إعلانك «%{name}» خلص. جدّده لو لسه عايز تبيع."
+    wanted_request_approved:
+      title: "طلبك اتنشر"
+      body: "طلبك «%{name}» اتنشر في مطلوب، وهيظهر لأهل القرية ٣٠ يوم."
+    wanted_request_rejected:
+      title: "طلبك محتاج تعديل"
+      body: "طلبك «%{name}» متنشرش: %{reason}"
     # Status updates of a DorfSys food order (FoodOrders::StatusEvent); the text is per status.
     food_order_status:
       title: "%{title}"
@@ -279,6 +290,16 @@ ar:
         other: "أخرى"
         already_closed: "اتأجر/اتباع خلاص"
         fake: "إعلان وهمي"
+    wanted_request:
+      status:
+        pending: "قيد المراجعة"
+        active: "منشور"
+        rejected: "مرفوض"
+        closed: "مقفول"
+        expired: "منتهي"
+      deal_type:
+        buy: "شراء"
+        rent: "إيجار"
     notification:
       kind:
         system_announcement: "إعلان إداري"
@@ -293,6 +314,8 @@ ar:
         listing_expiring: "تنبيه قرب انتهاء إعلان"
         listing_expired: "انتهاء إعلان"
         food_order_status: "حالة طلب أكل"
+        wanted_request_approved: "نشر طلب مطلوب"
+        wanted_request_rejected: "رفض طلب مطلوب"
     notification_campaign:
       status:
         scheduled: "مجدولة"

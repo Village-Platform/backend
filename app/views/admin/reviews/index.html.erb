@@ -90,3 +90,31 @@
   <% end %>
 </section>
 
+<section class="card mt-4">
+  <div class="card-header">
+    <h2>طلبات «مطلوب» بانتظار النشر</h2>
+    <%= link_to "عرض الكل", admin_wanted_requests_path(status: "pending") %>
+  </div>
+  <% if @wanted_requests.any? %>
+    <%= model_bulk_bar(:wanted_requests, "review-wanted-bulk") %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th class="w-8"><%= bulk_check_all("review-wanted-bulk") %></th><th>الطلب</th><th>النوع</th><th>صاحب الطلب</th><th>منذ</th><th></th></tr></thead>
+        <tbody>
+          <% @wanted_requests.each do |request| %>
+            <tr>
+              <td><%= bulk_check(request, "review-wanted-bulk", label: request.title) %></td>
+              <td><%= link_to request.title, admin_wanted_request_path(request), class: "cell-main" %></td>
+              <td><%= request.category.name %></td>
+              <td><%= request.owner.name %></td>
+              <td><%= time_ago_in_words(request.created_at) %></td>
+              <td><%= button_to "نشر", approve_admin_wanted_request_path(request), method: :patch, class: "btn btn-sm" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <%= empty_state("لا توجد طلبات بانتظار المراجعة") %>
+  <% end %>
+</section>

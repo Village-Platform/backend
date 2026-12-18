@@ -116,7 +116,7 @@ module Admin
 
     # Firms, articles and marketplace listings waiting for a reviewer: the sidebar badge and the topbar bell.
     def pending_reviews_count
-      @pending_reviews_count ||= Firm.pending.count + Article.pending.count + Listing.pending.count
+      @pending_reviews_count ||= Firm.pending.count + Article.pending.count + Listing.pending.count + WantedRequest.pending.count
     end
 
     # Sidebar sections are a caption above their links; this keeps that markup in one place.

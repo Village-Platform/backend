@@ -2,7 +2,7 @@
 
 The real estate section of the market, for the Android app. Real estate listings **are** marketplace
 listings (`docs/marketplace-api.md`): same endpoints, statuses, photos, favorites, reports, review,
-expiry and notifications. They add a sub-type, a deal and structured attributes.
+expiry and notifications. They add a sub-type, a deal, structured attributes, and the "مطلوب" feature.
 
 Paths are under `/api/v1`. Every call carries `Authorization: Bearer <token>`; **user** means a
 signed-in user's token (a guest token gets `401`). Errors are always
@@ -24,7 +24,10 @@ Posting straight into the section answers `422` with "اختار نوع العق
 | listing JSON (all listing endpoints) | new fields (below); `condition` is `null` for real estate |
 | `POST /me/listings/:id/rented`, `POST /me/listings/:id/available` | **new** |
 | `POST /listings/:id/report` | new reasons `already_closed`, `fake` |
+| `GET/POST /wanted_requests`, `GET /wanted_requests/:id`, `GET /wanted_requests/:id/contact` | **new** (مطلوب) |
+| `GET /me/wanted_requests`, `POST /me/wanted_requests/:id/close` | **new** |
 | `PATCH /admin/listings/:id/inspection` | **new**, reviewers |
+| `GET /admin/wanted_requests`, `GET /admin/wanted_requests/:id`, `PATCH …/approve`, `PATCH …/reject` | **new**, reviewers |
 | `GET /me/summary` | `listings` gains a `rented` count |
 
 ## Sub-types and attributes
@@ -291,3 +294,90 @@ expiry work as for any listing.
   (`meta.rejection_reasons` of `GET /admin/listings`).
 - `PATCH /admin/listings/:id/inspection` `{ "is_inspected": true }` (reviewers) marks تمت المعاينة;
   `false` takes it off. Answers the admin listing JSON, which shows the attributes (`attribute_rows`).
+
+## مطلوب (wanted requests)
+
+What residents are looking for. Reviewed like listings, shown **30 days** after approval
+(`MARKETPLACE_WANTED_REQUEST_DAYS`), at most **3** open (pending or active) per user
+(`403 wanted_limit_reached`).
+
+Statuses: `pending`, `active`, `rejected` (with `rejection_reason`), `closed`, `expired`.
+
+### `POST /wanted_requests` (user)
+
+```json
+{
+  "wanted_request": {
+    "category_id": 10, "deal_type": "rent", "title": "مطلوب شقة إيجار لعريس",
+    "details": "أوضتين أو ٣، دور أول أو تاني", "budget_max": 2000,
+    "area_min": 90, "area_max": 140, "area_unit": "m2",
+    "attributes": { "rooms": "2", "furnishing": "empty" }
+  }
+}
+```
+
+- `category_id`: a real estate sub-type. `deal_type`: `buy` | `rent`. `title`: 5 to 80 characters.
+- `area_min` / `area_max` in `area_unit` (`m2` default, or `qirat`); stored in m².
+- `attributes`: the sub-type's fields, checked like a listing's, none required.
+- `budget_max`: in pounds (a month's rent for `rent`).
+
+`201`:
+
+```json
+{
+  "data": {
+    "id": 198, "title": "مطلوب شقة إيجار لعريس", "details": "أوضتين أو ٣، دور أول أو تاني",
+    "deal_type": "rent",
+    "category": { "id": 10, "name": "شقة", "icon": "flat", "key": "flat", "parent_id": 9 }, "sub_type": "flat",
+    "budget_max": 2000, "area_min_m2": 90.0, "area_max_m2": 140.0,
+    "attributes": { "rooms": 2, "furnishing": "empty" },
+    "facts": [ "من ٩٠ لـ ١٤٠ م²", "أوضتين", "فاضية", "لحد ٢٬٠٠٠ ج في الشهر" ],
+    "status": "pending", "rejection_reason": null,
+    "created_at": "2026-12-18T10:31:49.649+02:00", "approved_at": null, "expires_at": null, "closed_at": null,
+    "mine": true, "can": { "close": true, "contact": false, "review": false }
+  }
+}
+```
+
+### `GET /wanted_requests`
+
+Public. Active, unexpired requests, newest first, paginated. Filters: `category_id` (a sub-type or
+the whole section), `sub_type` (`flat,house`), `deal_type` (`buy` | `rent`). Never carries a phone.
+`GET /wanted_requests/:id` returns one (the requester also sees their own in any status).
+
+### `GET /wanted_requests/:id/contact` (user) — عندي اللي بيدوّر عليه
+
+For a signed-in user other than the requester (`403` for the requester), on an active request
+(`404` otherwise):
+
+```json
+{
+  "data": {
+    "phone": "01012345678",
+    "whatsapp_link": "https://wa.me/201012345678?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85…",
+    "message": "السلام عليكم، بخصوص طلبك «مطلوب شقة إيجار لعريس» على تطبيق أجهور الكبرى: عندي اللي بتدوّر عليه.",
+    "first_name": "أبو علي"
+  }
+}
+```
+
+Call `phone`, or open `whatsapp_link` (the message is already in it).
+
+### `GET /me/wanted_requests` and `POST /me/wanted_requests/:id/close` (user)
+
+All of the user's requests, newest first (`?status=pending,active` to filter). Close marks one
+`closed` (final); `422 wanted_request_not_open` if it is not pending or active.
+
+### Review (reviewers)
+
+`GET /admin/wanted_requests?status=pending` (with `meta.rejection_reasons` and the requester's
+phone), `GET /admin/wanted_requests/:id`, `PATCH /admin/wanted_requests/:id/approve`,
+`PATCH /admin/wanted_requests/:id/reject` `{ "reason": "…" }`. The requester gets a
+`wanted_request_approved` / `wanted_request_rejected` notification (screen `my_wanted_request`).
+On the dashboard: `/admin/wanted_requests` and the review queue.
+
+## Notifications
+
+New kinds (`docs/push-notifications.md`): `wanted_request_approved`, `wanted_request_rejected`
+(screen `my_wanted_request`).
+Older apps open the inbox for screens they do not know.

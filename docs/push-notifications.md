@@ -76,7 +76,7 @@ Every push has a `notification` block (title, body) and string `data`:
 
 | key | when | value |
 |---|---|---|
-| `screen` | always | `none`, `article`, `firm`, `category`, `subscription`, `my_listing`, `food_order` |
+| `screen` | always | `none`, `article`, `firm`, `category`, `subscription`, `my_listing`, `food_order`, `my_wanted_request` |
 | `id` | unless `screen` is `none` | the record id, as a string |
 | `notification_id` | push to one user | inbox id: mark it read (`PATCH /notifications/:id/read`) |
 | `kind` | push to one user | the inbox row's `kind` (`listing_approved`, …); informational, except that `my_listing` uses it to open the details of an approved listing |
@@ -93,6 +93,7 @@ handles them.
 | `category` | that category's firm list |
 | `subscription` | the subscription screen (`GET /subscriptions/:id`) |
 | `my_listing` | the user's own marketplace listing in "إعلاناتي" (`GET /me/listings`, then the listing with that id; `GET /listings/:id` opens it in any status for its owner) |
+| `my_wanted_request` | the user's own wanted request (مطلوب) in their requests (`GET /me/wanted_requests`; `GET /wanted_requests/:id` opens it in any status for its owner) |
 | `food_order` | the food order with that tracking token (`GET /aghour/orders/{id}` on DorfSys, `docs/food-ordering.md`); `id` is the token, not a number |
 | `none` / unknown | the inbox |
 

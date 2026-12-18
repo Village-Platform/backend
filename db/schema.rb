@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_130100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_130200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -595,6 +595,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_130100) do
     t.index ["role"], name: "index_users_on_role"
   end
 
+  create_table "wanted_requests", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.bigint "category_id", null: false
+    t.integer "deal_type", null: false
+    t.string "title", null: false
+    t.text "details"
+    t.bigint "budget_max"
+    t.decimal "area_min_m2", precision: 14, scale: 2
+    t.decimal "area_max_m2", precision: 14, scale: 2
+    t.jsonb "specs", default: {}, null: false
+    t.integer "status", default: 0, null: false
+    t.text "rejection_reason"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "approved_at"
+    t.datetime "expires_at"
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_wanted_requests_on_category_id"
+    t.index ["expires_at"], name: "index_wanted_requests_active_on_expires_at", where: "(status = 1)"
+    t.index ["owner_id", "status"], name: "index_wanted_requests_on_owner_id_and_status"
+    t.index ["status", "category_id", "created_at"], name: "index_wanted_requests_on_status_and_category_id_and_created_at"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "articles", "topics", column: "notify_topic_id", on_delete: :nullify
@@ -637,4 +662,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_130100) do
   add_foreign_key "topic_subscriptions", "topics"
   add_foreign_key "topic_subscriptions", "users"
   add_foreign_key "totp_credentials", "users", on_delete: :cascade
+  add_foreign_key "wanted_requests", "listing_categories", column: "category_id"
+  add_foreign_key "wanted_requests", "users", column: "owner_id"
+  add_foreign_key "wanted_requests", "users", column: "reviewed_by_id"
 end

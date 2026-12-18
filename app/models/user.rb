@@ -57,6 +57,7 @@ class User < ApplicationRecord
   has_many :firms, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
   has_many :articles, foreign_key: :author_id, inverse_of: :author, dependent: :restrict_with_error
   has_many :listings, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
+  has_many :wanted_requests, foreign_key: :owner_id, inverse_of: :owner, dependent: :restrict_with_error
   has_many :favorites, dependent: :delete_all
   has_many :reactions, dependent: :delete_all
   # Kept when the account is deleted, like its articles (the author shows as a tombstone).
