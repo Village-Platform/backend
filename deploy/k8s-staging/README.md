@@ -1,5 +1,7 @@
 # Staging
 
+To build it again from nothing, step by step: `RUNBOOK.md`.
+
 `deploy/k8s` in its own namespace (`village-staging`): its own Postgres (5 Gi volume), secret and host,
 `aghour-staging.dorfsys.com`, on the same node as production. About 0.3 CPU and 1 GB of memory at rest.
 Nothing is shared with production except the node, so a bad migration here cannot touch production data.
