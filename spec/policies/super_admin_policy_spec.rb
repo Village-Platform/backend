@@ -14,6 +14,7 @@ RSpec.describe "Super admin policies" do
       Category => create(:category, active: false),
       Firm => create(:firm, :pending, owner: create(:user, :firm_admin)),
       Listing => create(:listing, owner: someone),
+      WantedRequest => create(:wanted_request, owner: someone),
       User => someone
     }
   end

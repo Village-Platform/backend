@@ -89,8 +89,8 @@ RSpec.describe ListingExpiryJob, type: :job do
     first = run_at(Time.zone.local(2026, 12, 2, 3))
     second = run_at(Time.zone.local(2026, 12, 2, 3, 5))
 
-    expect(first).to eq(expired: 5, reminded: 0)
-    expect(second).to eq(expired: 0, reminded: 0)
+    expect(first).to eq(expired: 5, reminded: 0, wanted_expired: 0)
+    expect(second).to eq(expired: 0, reminded: 0, wanted_expired: 0)
     expect(listings.map { _1.reload.status }.uniq).to eq([ "expired" ])
     expect(notifications(:listing_expired).count).to eq(5)
   end
@@ -101,6 +101,6 @@ RSpec.describe ListingExpiryJob, type: :job do
 
     run_at(Time.zone.local(2026, 12, 2, 3))
 
-    expect(SlackActivity).to have_received(:listings_expired).with(expired: 1, reminded: 0)
+    expect(SlackActivity).to have_received(:listings_expired).with(expired: 1, reminded: 0, wanted_expired: 0)
   end
 end

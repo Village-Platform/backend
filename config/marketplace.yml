@@ -16,6 +16,9 @@ shared:
   # show a per-unit price as the whole price, so the server leaves real estate out of their market,
   # categories and home feed (RealEstate.supported?). Empty: every client.
   real_estate_min_app_version: "<%= ENV.fetch("MARKETPLACE_REAL_ESTATE_MIN_APP_VERSION", "10.1.0") %>"
+  # Wanted requests (مطلوب): how long an approved one stays, and how many one user may have open.
+  wanted_request_days: <%= ENV.fetch("MARKETPLACE_WANTED_REQUEST_DAYS", 30) %>
+  max_open_wanted_requests: <%= ENV.fetch("MARKETPLACE_MAX_OPEN_WANTED_REQUESTS", 3) %>
   # Items that may not be sold. A listing whose title or description contains one is flagged and
   # waits for review; it is not rejected automatically. Matched after Arabic folding
   # (أ/إ/آ -> ا, ة -> ه, ى -> ي), anywhere in a word.

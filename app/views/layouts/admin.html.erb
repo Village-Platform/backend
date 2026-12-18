@@ -29,6 +29,7 @@
           <%= nav_link "الأنشطة", admin_firms_path, :firms %>
           <%= nav_link "الأخبار والمقالات", admin_articles_path, :articles %>
           <%= nav_link "سوق أجهور", admin_listings_path, :market %>
+          <%= nav_link "مطلوب", admin_wanted_requests_path, :search %>
         <% end %>
         <%= nav_group "المراجعة" do %>
           <%= nav_link "طلبات المراجعة", admin_reviews_path, :check, count: pending_reviews_count %>

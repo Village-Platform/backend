@@ -2,7 +2,8 @@
 # bin/rails marketplace:expire_listings
 #
 # - an active listing whose expires_at is within REMIND_BEFORE gets one "listing_expiring" push;
-# - an active listing whose expires_at has passed turns expired and gets one "listing_expired" push.
+# - an active listing whose expires_at has passed turns expired and gets one "listing_expired" push;
+# - an active wanted request (مطلوب) whose expires_at has passed turns expired, without a push.
 #
 # Once per expiry cycle: the dedupe keys carry expires_at, and approving or renewing a listing sets
 # a new one, so the next cycle reminds again. Running the job twice sends nothing new. The market
@@ -17,9 +18,10 @@ class ListingExpiryJob < ApplicationJob
     now = Time.current
     reminded = send_reminders(now)
     expired = expire(now)
-    Rails.logger.info("[ListingExpiryJob] expired=#{expired} reminded=#{reminded}")
-    SlackActivity.listings_expired(expired:, reminded:)
-    { expired:, reminded: }
+    wanted_expired = WantedRequest.active.where(expires_at: ...now).update_all(status: WantedRequest.statuses[:expired], updated_at: now)
+    Rails.logger.info("[ListingExpiryJob] expired=#{expired} reminded=#{reminded} wanted_expired=#{wanted_expired}")
+    SlackActivity.listings_expired(expired:, reminded:, wanted_expired:)
+    { expired:, reminded:, wanted_expired: }
   end
 
   private
