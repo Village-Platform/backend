@@ -7,7 +7,7 @@ module Observability
   # contract has no callers left. Old app builds send no header, so a missing one is "unknown".
   module Requests
     SURFACES = { "Api" => "api", "Admin" => "admin", "Internal" => "internal" }.freeze
-    PLATFORMS = %w[ android ios ].freeze
+    PLATFORMS = %w[ android ios web ].freeze
     # The header is client input: keep major.minor only, so the label set stays bounded.
     APP_VERSION = /\A(\d{1,3})\.(\d{1,3})/
 

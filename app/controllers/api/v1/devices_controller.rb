@@ -12,7 +12,7 @@ module Api
       # PUT /api/v1/devices/:installation_id  { "token", "locale", "app_version", "platform" }
       def update
         attributes = params.permit(:locale, :app_version, :platform).to_h.symbolize_keys
-        # Browsers register through the dashboard (Admin::PushDevicesController), never here.
+        # Dashboard browsers register through Admin::PushDevicesController, never here.
         if attributes.key?(:platform) && Device::APP_PLATFORMS.exclude?(attributes[:platform])
           return render_error(:unprocessable_content, "validation_failed")
         end

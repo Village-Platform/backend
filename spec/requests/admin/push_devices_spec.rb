@@ -19,14 +19,14 @@ RSpec.describe "Admin web push", type: :request do
   end
 
   describe "registering a browser" do
-    it "stores it as a web device of the signed-in admin, outside every topic" do
+    it "stores it as a dashboard device of the signed-in admin, outside every topic" do
       admin = sign_in_admin
 
       expect { register_browser }.not_to change { fcm.subscribed.values.flatten.size }
       perform_enqueued_jobs
 
       expect(response).to have_http_status(:no_content)
-      expect(Device.sole).to have_attributes(installation_id: "web-1", token: "web-token", platform: "web", user: admin)
+      expect(Device.sole).to have_attributes(installation_id: "web-1", token: "web-token", platform: "dashboard", user: admin)
       expect(fcm.subscribed.values.flatten).to be_empty
     end
 
@@ -93,7 +93,7 @@ RSpec.describe "Admin web push", type: :request do
   end
 
   it "leaves a browser without a user out of campaigns" do
-    create(:device, platform: "web", user: nil)
+    create(:device, platform: "dashboard", user: nil)
 
     expect(Topic.recipient_guest_device_ids([ Topic.everyone ])).to be_empty
   end

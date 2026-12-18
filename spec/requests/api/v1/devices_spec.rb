@@ -69,15 +69,31 @@ RSpec.describe "Devices API", type: :request do
     expect(Device.sole.platform).to eq("android")
   end
 
-  it "refuses the web platform: browsers register through the dashboard" do
+  it "registers the PWA outside an iPhone as web, one of the apps" do
+    register(platform: "web", app_version: "1.3.0")
+
+    expect(response).to have_http_status(:ok)
+    expect(Device.sole).to have_attributes(platform: "web", app_version: "1.3.0")
+    expect(Device.app).to include(Device.sole)
+  end
+
+  it "moves a PWA install between ios and web (older PWAs sent ios everywhere)" do
+    register(platform: "ios")
     register(platform: "web")
+
+    expect(response).to have_http_status(:ok)
+    expect(Device.sole.platform).to eq("web")
+  end
+
+  it "refuses the dashboard platform: dashboard browsers register through the dashboard" do
+    register(platform: "dashboard")
 
     expect(response).to have_http_status(:unprocessable_content)
     expect(Device.count).to eq(0)
   end
 
   it "refuses to take over a dashboard browser, even signed in" do
-    browser = create(:device, installation_id: "web-1", platform: "web", user: create(:user, :super_admin))
+    browser = create(:device, installation_id: "web-1", platform: "dashboard", user: create(:user, :super_admin))
     register("web-1", token: "attacker", headers: auth_headers(user))
 
     expect(response).to have_http_status(:forbidden)

@@ -26,16 +26,19 @@
 
 # An app install that can receive pushes. Guests have no user.
 #
-# "android" is the native app. "ios" is the iPhone web app (the PWA, web push through FCM): it
-# registers through the mobile API like Android and joins topics, and app_version holds its
-# release version (the GitHub release tag).
+# "android" is the native app. "ios" and "web" are the web app (the PWA, web push through FCM): "ios"
+# on an iPhone or iPad, "web" in any other browser (an Android phone's Chrome, a computer). The PWA
+# registers through the mobile API like Android and joins topics, and app_version holds its release
+# version (the GitHub release tag).
 #
-# "web" is a dashboard browser (web push, Admin::PushDevicesController): it always belongs to an
-# admin, gets only that admin's personal pushes and never joins topics, so campaigns stay with the
-# apps. The mobile API accepts APP_PLATFORMS only.
+# "dashboard" is an admin dashboard browser (web push, Admin::PushDevicesController): it always
+# belongs to an admin, gets only that admin's personal pushes and never joins topics, so campaigns
+# stay with the apps. The mobile API accepts APP_PLATFORMS only.
 class Device < ApplicationRecord
-  PLATFORMS = %w[ android ios web ].freeze
-  APP_PLATFORMS = %w[ android ios ].freeze
+  PLATFORMS = %w[ android ios web dashboard ].freeze
+  APP_PLATFORMS = %w[ android ios web ].freeze
+  # The PWA's two names: one browser install may move between them (PWAs before "web" sent "ios").
+  PWA_PLATFORMS = %w[ ios web ].freeze
 
   scope :app, -> { where(platform: APP_PLATFORMS) }
 
@@ -49,7 +52,7 @@ class Device < ApplicationRecord
   validates :token, presence: true, length: { maximum: 4096 }
   validates :platform, inclusion: { in: PLATFORMS }
 
-  def web? = platform == "web"
+  def dashboard? = platform == "dashboard"
 
   # Topics the device belongs to, directly or through its user. The everyone topic is implicit.
   def topics

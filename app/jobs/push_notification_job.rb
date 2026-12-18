@@ -27,7 +27,7 @@ class PushNotificationJob < ApplicationJob
   # dashboard browser gets the page to open as well.
   def payload_for(notification, device)
     data = notification.data.merge("notification_id" => notification.id, "kind" => notification.kind)
-    data["admin_path"] = admin_path_for(notification) if device.web?
+    data["admin_path"] = admin_path_for(notification) if device.dashboard?
     Fcm::Message.payload(title: notification.title, body: notification.body, data:)
   end
 
