@@ -33,6 +33,7 @@ ar:
       listing_not_rented: "الإعلان ده مش متأجر"
       wanted_limit_reached: "عندك %{count} طلبات مفتوحة. اقفل طلب الأول عشان تضيف واحد جديد."
       wanted_request_not_open: "الطلب ده مش مفتوح"
+      saved_search_limit: "وصلت للحد الأقصى %{count} تنبيهات. امسح تنبيه الأول."
   # Errors on a listing's real estate fields and attributes (RealEstate::Specs,
   # ListingAttributeDefinition). The API puts each under "attributes.<key>" or the field name.
   listing_attributes:
@@ -54,6 +55,7 @@ ar:
       rent_only: "مدة الإيجار للإيجار بس"
       price_unit: "اختار السعر بـ: %{units}"
       area_range: "أقل مساحة لازم تكون أصغر من أكبر مساحة"
+      saved_search_category: "التنبيهات متاحة لقسم العقارات بس"
   wanted_requests:
     whatsapp_message: "السلام عليكم، بخصوص طلبك «%{title}» على تطبيق أجهور الكبرى: عندي اللي بتدوّر عليه."
   account_deletions:
@@ -100,6 +102,12 @@ ar:
     wanted_request_rejected:
       title: "طلبك محتاج تعديل"
       body: "طلبك «%{name}» متنشرش: %{reason}"
+    saved_search_match:
+      title: "إعلان جديد يناسبك"
+      body: "إعلان جديد يناسب تنبيه «%{label}»: %{name}"
+    saved_search_matches:
+      title: "إعلانات جديدة تناسبك"
+      body: "%{count} تناسب تنبيه «%{label}»"
     # Status updates of a DorfSys food order (FoodOrders::StatusEvent); the text is per status.
     food_order_status:
       title: "%{title}"
@@ -316,6 +324,8 @@ ar:
         food_order_status: "حالة طلب أكل"
         wanted_request_approved: "نشر طلب مطلوب"
         wanted_request_rejected: "رفض طلب مطلوب"
+        saved_search_match: "إعلان يناسب تنبيه"
+        saved_search_matches: "إعلانات تناسب تنبيه"
     notification_campaign:
       status:
         scheduled: "مجدولة"

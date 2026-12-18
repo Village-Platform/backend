@@ -2,7 +2,8 @@
 
 The real estate section of the market, for the Android app. Real estate listings **are** marketplace
 listings (`docs/marketplace-api.md`): same endpoints, statuses, photos, favorites, reports, review,
-expiry and notifications. They add a sub-type, a deal, structured attributes, and the "مطلوب" feature.
+expiry and notifications. They add a sub-type, a deal, structured attributes, and the "مطلوب" and
+"نبهني" features.
 
 Paths are under `/api/v1`. Every call carries `Authorization: Bearer <token>`; **user** means a
 signed-in user's token (a guest token gets `401`). Errors are always
@@ -26,6 +27,7 @@ Posting straight into the section answers `422` with "اختار نوع العق
 | `POST /listings/:id/report` | new reasons `already_closed`, `fake` |
 | `GET/POST /wanted_requests`, `GET /wanted_requests/:id`, `GET /wanted_requests/:id/contact` | **new** (مطلوب) |
 | `GET /me/wanted_requests`, `POST /me/wanted_requests/:id/close` | **new** |
+| `GET/POST /me/saved_searches`, `PATCH/DELETE /me/saved_searches/:id`, `POST /me/saved_searches/:id/open` | **new** (نبهني) |
 | `PATCH /admin/listings/:id/inspection` | **new**, reviewers |
 | `GET /admin/wanted_requests`, `GET /admin/wanted_requests/:id`, `PATCH …/approve`, `PATCH …/reject` | **new**, reviewers |
 | `GET /me/summary` | `listings` gains a `rented` count |
@@ -376,8 +378,59 @@ phone), `GET /admin/wanted_requests/:id`, `PATCH /admin/wanted_requests/:id/appr
 `wanted_request_approved` / `wanted_request_rejected` notification (screen `my_wanted_request`).
 On the dashboard: `/admin/wanted_requests` and the review queue.
 
+## نبهني (saved searches)
+
+A user's alerts on the real estate market: the `GET /listings` filters saved under a label. At most
+**10** per user (`403 saved_search_limit`).
+
+### `POST /me/saved_searches` (user)
+
+```json
+{ "saved_search": { "category_id": 10, "label": "شقة للإيجار", "filters": { "deal_type": "rent", "rooms": "2,3", "max_price": 2500 } } }
+```
+
+- `category_id`: عقارات وأراضي or a sub-type ("التنبيهات متاحة لقسم العقارات بس" otherwise).
+- `filters`: any of the `GET /listings` filters above (an unknown value is `400`).
+- `label` is optional: by default the sub-type and the deal ("أرض زراعية للبيع").
+
+`201`:
+
+```json
+{
+  "data": {
+    "id": 90, "label": "شقة للإيجار", "summary": "٢–٣ أوض · لحد ٢٬٥٠٠ ج",
+    "category": { "id": 10, "name": "شقة", "icon": "flat", "key": "flat", "parent_id": 9 },
+    "filters": { "deal_type": "rent", "max_price": "2500", "rooms": "2,3" },
+    "is_enabled": true, "new_matches_count": 0,
+    "last_opened_at": null, "last_notified_at": null, "created_at": "2026-12-18T10:31:49.671+02:00"
+  }
+}
+```
+
+- `GET /me/saved_searches`: the user's alerts, newest first, each with `new_matches_count` (matching
+  listings approved since it was last opened, for "إعلانين جداد يناسبوك ←").
+- `PATCH /me/saved_searches/:id` `{ "saved_search": { "is_enabled": false } }`: switch off or on;
+  `label` and `filters` can change too.
+- `DELETE /me/saved_searches/:id`: `204`.
+- `POST /me/saved_searches/:id/open`: call it when showing its results (`GET /listings` with
+  `category_id` and `filters`); `new_matches_count` starts again from 0.
+
+### The push
+
+When a reviewer approves a real estate listing for the first time (approving an edited one again
+sends nothing), every enabled saved search it matches (in its sub-type or the whole section) gets a
+push, except the listing owner's own:
+
+- "إعلان جديد يناسبك" / "إعلان جديد يناسب تنبيه «شقة للإيجار»: شقة أوضتين للإيجار" (kind
+  `saved_search_match`);
+- at most **one push per saved search per hour** (`MARKETPLACE_SAVED_SEARCH_PUSH_GAP_MINUTES`).
+  Matches inside the hour are sent together when it ends: "إعلانين جداد تناسب تنبيه «شقة للإيجار»"
+  (kind `saved_search_matches`), or the single listing if only one is left in the market.
+
+Both open screen `saved_search` with the search's id: show its results and call `open`.
+
 ## Notifications
 
 New kinds (`docs/push-notifications.md`): `wanted_request_approved`, `wanted_request_rejected`
-(screen `my_wanted_request`).
+(screen `my_wanted_request`), `saved_search_match`, `saved_search_matches` (screen `saved_search`).
 Older apps open the inbox for screens they do not know.

@@ -11,6 +11,7 @@
 #  deleted_at       :datetime
 #  description      :text
 #  expires_at       :datetime
+#  first_approved_at :datetime
 #  flag_reason      :string
 #  flagged_at       :datetime
 #  is_inspected     :boolean          default(FALSE), not null
