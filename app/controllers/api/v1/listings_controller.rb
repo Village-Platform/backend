@@ -14,7 +14,7 @@ module Api
 
       before_action :authenticate_user!, except: %i[index show]
 
-      # Filters: Listings::Filter.
+      # Filters: Listings::Filter (the same ones saved searches use).
       def index
         scope = policy_scope(Listing).visible.includes(*Listing::SERIALIZER_INCLUDES)
         scope = scope.without_real_estate unless real_estate_enabled?

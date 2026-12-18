@@ -3,7 +3,7 @@ module Listings
   #
   # approve: pending or rejected -> active for Listing#duration from now (60 days for real estate).
   #          Clears the flag, and reports made before it stop counting (Listings::Report counts
-  #          from approved_at).
+  #          from approved_at). A real estate listing is then matched against saved searches.
   # reject:  pending, or active to take it out of the market, -> rejected with a reason the owner
   #          sees; the owner edits it and it comes back for review (Listings::Update).
   # remove:  soft-deletes it, whatever its status, for what must never come back.
@@ -29,6 +29,7 @@ module Listings
         raise Submissions::ReviewError, "Listing is not waiting for review" unless @listing.pending? || @listing.rejected?
       end
       announce("approved")
+      SavedSearchMatchJob.perform_later(@listing.id) if @listing.real_estate?
       notify_owner(:listing_approved)
     end
 

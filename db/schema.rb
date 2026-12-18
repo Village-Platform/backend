@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_130200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_130300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -383,6 +383,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_130200) do
     t.index ["user_id"], name: "index_recovery_codes_on_user_id"
   end
 
+  create_table "saved_searches", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "category_id", null: false
+    t.string "label", null: false
+    t.jsonb "filters", default: {}, null: false
+    t.boolean "is_enabled", default: true, null: false
+    t.datetime "last_opened_at"
+    t.datetime "last_notified_at"
+    t.datetime "pending_since"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_saved_searches_enabled_on_category_id", where: "is_enabled"
+    t.index ["category_id"], name: "index_saved_searches_on_category_id"
+    t.index ["user_id", "created_at"], name: "index_saved_searches_on_user_id_and_created_at"
+  end
+
   create_table "solid_queue_batch_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.bigint "batch_id", null: false
@@ -650,6 +666,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_130200) do
   add_foreign_key "notifications", "users"
   add_foreign_key "reactions", "users", on_delete: :cascade
   add_foreign_key "recovery_codes", "users", on_delete: :cascade
+  add_foreign_key "saved_searches", "listing_categories", column: "category_id"
+  add_foreign_key "saved_searches", "users", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

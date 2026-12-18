@@ -6,7 +6,7 @@ from `POST /auth/guest`). **user** below means a signed-in user's token: a guest
 `401 unauthorized`.
 
 Real estate (عقارات وأراضي) listings are marketplace listings with a sub-type, a deal and attributes,
-plus the `rented` status and wanted requests (مطلوب): see
+plus the `rented` status, wanted requests (مطلوب) and saved searches (نبهني): see
 `docs/real-estate-api.md`.
 
 Lists answer `{ "data": [...], "meta": { "page", "per_page", "total", "total_pages" } }` and take

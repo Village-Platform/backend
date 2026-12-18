@@ -19,6 +19,9 @@ shared:
   # Wanted requests (مطلوب): how long an approved one stays, and how many one user may have open.
   wanted_request_days: <%= ENV.fetch("MARKETPLACE_WANTED_REQUEST_DAYS", 30) %>
   max_open_wanted_requests: <%= ENV.fetch("MARKETPLACE_MAX_OPEN_WANTED_REQUESTS", 3) %>
+  # Saved searches (نبهني): how many one user keeps, and the shortest gap between two pushes of one.
+  max_saved_searches: <%= ENV.fetch("MARKETPLACE_MAX_SAVED_SEARCHES", 10) %>
+  saved_search_push_gap_minutes: <%= ENV.fetch("MARKETPLACE_SAVED_SEARCH_PUSH_GAP_MINUTES", 60) %>
   # Items that may not be sold. A listing whose title or description contains one is flagged and
   # waits for review; it is not rejected automatically. Matched after Arabic folding
   # (أ/إ/آ -> ا, ة -> ه, ى -> ي), anywhere in a word.
