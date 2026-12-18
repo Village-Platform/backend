@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Run on the node: copies Aghour staging's DorfSys credentials into DorfSys staging's secret.
+# Copies Aghour staging's DorfSys credentials (made by deploy/k8s/setup-dorfsys-keys.sh staging) into
+# DorfSys staging's secret dorfsys-env as AGHOUR_TOKEN_PUBLIC_KEYS, AGHOUR_EVENTS_URL and AGHOUR_EVENTS_SECRET,
+# then restarts its api. Nothing is typed or printed: the values go from one secret to the other on the node.
+#
+#   ssh root@192.168.0.12 'bash -s' < deploy/k8s-staging/link-dorfsys-staging.sh
 set -euo pipefail
 SRC=village-staging; DST=dorfsys-staging
 get() { kubectl -n $SRC get secret village-env -o jsonpath="{.data.$1}" | base64 -d; }
