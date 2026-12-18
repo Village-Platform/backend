@@ -76,7 +76,7 @@ module Listings
     def price(scope, min, max)
       return scope unless min || max
 
-      scope.where("COALESCE(listings.total_price, 0) BETWEEN ? AND ?", (min || 0).to_i, (max || Listing::MAX_PRICE * 1000).to_i)
+      scope.where("#{Listing::WHOLE_PRICE_SQL} BETWEEN ? AND ?", (min || 0).to_i, (max || Listing::MAX_PRICE * 1000).to_i)
     end
 
     # In m², or قيراط converted (1 قيراط ≈ 175.03 m²). Listings without an area are left out.

@@ -8,8 +8,8 @@ module Api
       # Prices sort by the whole price (a real estate listing priced per m² or قيراط by its total).
       SORTS = {
         "newest" => [ { created_at: :desc, id: :desc } ],
-        "price_asc" => [ Arel.sql("COALESCE(listings.total_price, 0) ASC"), { id: :desc } ],
-        "price_desc" => [ Arel.sql("COALESCE(listings.total_price, 0) DESC"), { id: :desc } ]
+        "price_asc" => [ Arel.sql("#{Listing::WHOLE_PRICE_SQL} ASC"), { id: :desc } ],
+        "price_desc" => [ Arel.sql("#{Listing::WHOLE_PRICE_SQL} DESC"), { id: :desc } ]
       }.freeze
 
       before_action :authenticate_user!, except: %i[index show]
@@ -17,6 +17,7 @@ module Api
       # Filters: Listings::Filter.
       def index
         scope = policy_scope(Listing).visible.includes(*Listing::SERIALIZER_INCLUDES)
+        scope = scope.without_real_estate unless real_estate_enabled?
         scope = Listings::Filter.apply(scope, Listings::Filter.normalize(params))
         scope = scope.order(*SORTS.fetch(params[:sort].presence || "newest") { raise ActionController::ParameterMissing, :sort })
 

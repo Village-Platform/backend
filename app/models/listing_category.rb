@@ -40,6 +40,10 @@ class ListingCategory < ApplicationRecord
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, :id) }
   scope :roots, -> { where(parent_id: nil) }
+  scope :real_estate, -> {
+    root = where(key: RealEstate::Catalog::ROOT_KEY)
+    where(id: root.select(:id)).or(where(parent_id: root.select(:id)))
+  }
 
   validates :name, presence: true, uniqueness: { case_sensitive: false }, length: { maximum: 100 }
   validates :icon, length: { maximum: 50 }, format: { with: /\A[a-z0-9_]+\z/ }, allow_blank: true

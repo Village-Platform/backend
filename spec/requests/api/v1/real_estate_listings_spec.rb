@@ -352,4 +352,71 @@ RSpec.describe "Real estate listings", type: :request do
       expect(listing.reports.pluck(:reason)).to contain_exactly("already_closed", "fake")
     end
   end
+
+  describe "older apps" do
+    let(:old_app) { auth_headers(owner).merge("X-App-Version" => "10.0.3", "X-Platform" => "android") }
+    let(:new_app) { auth_headers(owner).merge("X-App-Version" => "10.1.0", "X-Platform" => "android") }
+    let!(:flat) { create(:listing, :flat, :active) }
+    let!(:phone) { create(:listing, :active) }
+
+    around do |example|
+      config = Rails.configuration.x.marketplace
+      config.real_estate_min_app_version = "10.1.0"
+      example.run
+    ensure
+      config.real_estate_min_app_version = ""
+    end
+
+    it "leaves real estate out of their market, categories and home feed" do
+      get "/api/v1/listings", headers: old_app
+      expect(json["data"].map { _1["id"] }).to eq([ phone.id ])
+
+      get "/api/v1/listing_categories", headers: old_app
+      expect(json["data"].map { _1["key"] }).not_to include("real_estate")
+
+      get "/api/v1/home", headers: old_app
+      expect(json.dig("data", "new_in_market").map { _1["id"] }).to eq([ phone.id ])
+    end
+
+    it "leaves it out for the PWA" do
+      get "/api/v1/listings", headers: auth_headers(owner).merge("X-App-Version" => "10.1.0", "X-Platform" => "web")
+      expect(json["data"].map { _1["id"] }).to eq([ phone.id ])
+    end
+
+    it "shows it to apps that read the price unit" do
+      get "/api/v1/listings", headers: new_app
+      expect(json["data"].map { _1["id"] }).to contain_exactly(flat.id, phone.id)
+
+      get "/api/v1/listing_categories", headers: new_app
+      expect(json["data"].map { _1["key"] }).to include("real_estate")
+
+      get "/api/v1/home", headers: new_app
+      expect(json.dig("data", "new_in_market").map { _1["id"] }).to contain_exactly(flat.id, phone.id)
+    end
+  end
+
+  describe "listings the previous release saved during the rollout" do
+    it "filters and sorts them by price, though total_price is missing or stale" do
+      missing = create(:listing, :active, price: 5000)
+      stale = create(:listing, :active, price: 800)
+      missing.update_columns(total_price: nil)
+      stale.update_columns(total_price: 9000)
+
+      get "/api/v1/listings", params: { min_price: 1000, sort: "price_desc" }, headers: auth_headers(owner)
+      expect(json["data"].map { _1["id"] }).to eq([ missing.id ])
+
+      get "/api/v1/listings", params: { sort: "price_desc" }, headers: auth_headers(owner)
+      expect(json["data"].map { _1["id"] }).to eq([ missing.id, stale.id ])
+      expect(json["data"].map { _1["total_price"] }).to eq([ 5000, 800 ])
+    end
+  end
+
+  describe "the catalog" do
+    it "adopts a category made in the dashboard under a sub-type's name" do
+      existing = create(:listing_category, name: "شقة")
+
+      expect { RealEstate::Catalog.sync! }.not_to raise_error
+      expect(existing.reload).to have_attributes(key: "flat", parent: ListingCategory.find_by!(key: "real_estate"))
+    end
+  end
 end

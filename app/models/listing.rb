@@ -83,6 +83,10 @@ class Listing < ApplicationRecord
   MAX_IMAGES = 5
   # Fits the integer column with room to spare; nothing sold in the village costs more.
   MAX_PRICE = 100_000_000
+  # The whole price for filters and sorting. Outside real estate it reads `price`, not
+  # `total_price`: the previous release did not write total_price, and its pod keeps serving after
+  # the backfill in AddRealEstateToMarketplace, so those rows can be missing or stale.
+  WHOLE_PRICE_SQL = "COALESCE(CASE WHEN listings.deal_type IS NULL THEN listings.price ELSE listings.total_price END, 0)"
   # Reports since the last approval that send an active listing back to review.
   REPORTS_TO_REVIEW = 3
 
@@ -128,6 +132,7 @@ class Listing < ApplicationRecord
 
   # What the market shows. Read public listings through this scope, so the rule stays in one place.
   scope :visible, -> { active.where(expires_at: Time.current..) }
+  scope :without_real_estate, -> { where.not(category_id: ListingCategory.real_estate.select(:id)) }
   scope :latest_first, -> { order(created_at: :desc, id: :desc) }
   # Every word of the term, anywhere in the title or description.
   scope :search, ->(term) {

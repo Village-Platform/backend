@@ -107,9 +107,13 @@ module RealEstate
       end
     end
 
+    # A category made in the dashboard under the same name is adopted (names are unique), so a
+    # clash cannot stop the data migration.
     def self.upsert_category(attrs, parent:, position:)
-      category = ListingCategory.find_by(key: attrs[:key]) || ListingCategory.new(key: attrs[:key], position:)
-      category.update!(name: attrs[:name], icon: attrs[:icon], parent:)
+      category = ListingCategory.find_by(key: attrs[:key]) ||
+        ListingCategory.where(key: nil).find_by("LOWER(name) = LOWER(?)", attrs[:name]) ||
+        ListingCategory.new(position:)
+      category.update!(key: attrs[:key], name: attrs[:name], icon: attrs[:icon], parent:)
       category
     end
 

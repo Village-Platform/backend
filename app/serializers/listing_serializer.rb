@@ -49,7 +49,7 @@ class ListingSerializer
       price_unit: listing.price_unit,
       location_area: listing.location_area,
       is_inspected: listing.is_inspected,
-      total_price: listing.total_price,
+      total_price: listing.real_estate? ? listing.total_price : listing.price,
       price_text: listing.price_text,
       area_display: listing.area_display,
       facts: listing.facts
