@@ -8,12 +8,12 @@ RSpec.describe "DorfSys token API", type: :request do
     previous = ENV.to_h.slice("DORFSYS_TOKEN_PRIVATE_KEY", "DORFSYS_TOKEN_KEY_ID")
     ENV["DORFSYS_TOKEN_PRIVATE_KEY"] = key.to_pem
     ENV["DORFSYS_TOKEN_KEY_ID"] = "aghour-test"
-    with_feature_rules("food_ordering" => { "rules" => [ { "user_ids" => [ user.id ] } ] }) { example.run }
+    example.run
   ensure
     %w[ DORFSYS_TOKEN_PRIVATE_KEY DORFSYS_TOKEN_KEY_ID ].each { |name| ENV[name] = previous[name] }
   end
 
-  before { create(:feature_flag, key: "food_ordering", enabled: true) }
+  before { create(:feature_flag, key: "food_ordering", enabled: true, allowed_phones: user.phone) }
 
   # What DorfSys does with the token: verify it with our public key alone.
   def verify(token)
@@ -72,7 +72,7 @@ RSpec.describe "DorfSys token API", type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "refuses a user outside the food_ordering rollout, so a patched app can't order either" do
+    it "refuses a user outside the food_ordering list, so a patched app can't order either" do
       post "/api/v1/dorfsys/token", headers: auth_headers(create(:user))
 
       expect(response).to have_http_status(:forbidden)

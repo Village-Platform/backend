@@ -144,6 +144,10 @@ ar:
   activerecord:
     errors:
       models:
+        feature_flag:
+          attributes:
+            allowed_phones:
+              invalid_lines: "أرقام غير صالحة: %{lines}"
         user:
           attributes:
             phone:
@@ -198,6 +202,11 @@ ar:
         key: "المفتاح"
         description: "الوصف"
         enabled: "مفعّلة"
+        for_everyone: "لجميع المستخدمين"
+        allowed_phones: "أرقام الهواتف المسموح لها"
+        percent: "النسبة"
+        min_app_version: "أقل إصدار للتطبيق"
+        platforms: "المنصات"
       listing_category:
         name: "اسم القسم"
         icon: "الأيقونة"

@@ -20,11 +20,11 @@ relays a menu, a cart or an order.
 
 ## What the user sees
 
-1. A **Food Delivery** tab in the bottom bar. Two flags, each the dashboard switch plus the rollout
-   rules in `config/feature_flags.yml`:
+1. A **Food Delivery** tab in the bottom bar. Two flags, each the dashboard switch plus its audience
+   (everyone, or a list of phones) at `/admin/feature_flags`:
    - `food_browsing` shows the tab, the restaurants and their menus (everyone, guests included).
-   - `food_ordering` adds the cart, checkout and my orders (testers by user id first, then a
-     percent of users). Without it the menu says ordering is coming soon.
+   - `food_ordering` adds the cart, checkout and my orders (testers' phone numbers first, then
+     everyone). Without it the menu says ordering is coming soon.
 
    Apps released before `food_browsing` know only `food_ordering`, and read it as "show the tab and
    allow ordering". So `food_ordering` keeps that meaning: never widen it to people who should only
@@ -44,9 +44,9 @@ relays a menu, a cart or an order.
 
 | Decision | Where |
 |---|---|
-| Whether the tab shows | Aghour: `food_browsing` or `food_ordering`, worked out per caller (`GET /api/v1/app_config`, `config/feature_flags.yml`) |
+| Whether the tab shows | Aghour: `food_browsing` or `food_ordering`, worked out per caller (`GET /api/v1/app_config`, `/admin/feature_flags`) |
 | Which DorfSys server the app talks to | Aghour: `dorfsys_api_url` in `app_config`, so it changes without an app release |
-| Who may order | Aghour: only a signed-in user inside the `food_ordering` rollout can get a DorfSys token |
+| Who may order | Aghour: only a signed-in user in the `food_ordering` audience can get a DorfSys token |
 | Which restaurants are listed | DorfSys: online ordering on, plus the restaurant's "show in Aghour" switch |
 | Menus, prices, opening hours, fees | DorfSys |
 | Accept, reject, expiry, limits, block list | DorfSys |

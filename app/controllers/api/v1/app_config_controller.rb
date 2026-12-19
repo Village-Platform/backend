@@ -11,9 +11,9 @@ module Api
       #             android: { min_version_code: },
       #             dorfsys_api_url: } }
       # Unset values are null; the apps hide what they would show. Phones are digits only.
-      # `features` is worked out for the caller (FeatureFlags: the dashboard switch and the rules in
-      # config/feature_flags.yml), from the token the app already sends. So the answer is cached for
-      # 5 minutes on the phone only (private), never by a shared cache, and Vary names what it reads.
+      # `features` is worked out for the caller (FeatureFlags: the dashboard switch, then everyone, the
+      # phone list or a percent, within the version/platform limits), from the token the app already sends. So the answer is cached for 5 minutes on
+      # the phone only (private), never by a shared cache, and Vary names what it reads.
       def show
         expires_in 5.minutes
         response.headers["Vary"] = "Authorization, X-App-Version, X-Platform, X-Installation-Id"

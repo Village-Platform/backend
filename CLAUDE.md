@@ -186,18 +186,19 @@ These are easy to break from a single file and are covered by request specs:
   `Articles::Review` from both the API and the dashboard.
 - **Races on unique indexes** are caught by `rescue_from ActiveRecord::RecordNotUnique` (`409 duplicate`).
 - **Feature flags fail closed, and are worked out per caller.** `GET /api/v1/app_config` returns
-  `FeatureFlags.resolve(feature_context)`. Two layers, both must say yes: the switch at
-  `/admin/feature_flags` (`FeatureFlag` rows over `FeatureFlag::DEFAULTS`; the master switch, instant)
-  and, for flags listed in `config/feature_flags.yml`, any matching rollout rule (`user_ids`, `percent`,
-  `min_app_version`, `platforms`, `everyone`; `FeatureFlags::Rollout` / `Rule`). A flag not in the YAML
-  file is on for everyone once switched on. The YAML file is parsed at boot and a bad rule stops the
-  app from starting. User and percent come from the token; version and platform come from client
-  headers (`X-App-Version`, `X-Platform`, else the `devices` row for `X-Installation-Id`), so never use
-  them to keep someone out. Because the answer depends on the caller, `app_config` is cached `private`
-  with `Vary`; keep it so. An endpoint a feature needs checks `FeatureFlags.enabled?` itself (as
-  `DorfsysTokensController` does), since hiding a screen keeps no one out. `key` is a contract with
-  the Android app — `attr_readonly`, never renamed; add new keys to `DEFAULTS`. Specs swap rules with
-  `with_feature_rules`.
+  `FeatureFlags.resolve(feature_context)`, all from the `feature_flags` table edited at
+  `/admin/feature_flags` (no deploy). A flag is on for a caller when its switch (`enabled`, the master
+  switch) is on AND the caller is in its audience: `for_everyone` (guests included), or a signed-in user
+  whose phone is in `allowed_phones` (one number per line, normalized on save with `PhoneNumber`, compared
+  with the user's phone normalized the same way), or a sticky `percent` of signed-in users (crc32 of
+  `key:user_id`; `FeatureFlag#on_for?`). `min_app_version` and `platforms` are limits on everyone, for
+  compatibility, never to keep someone out. A flag with no audience is on for nobody, even when switched
+  on. User and percent come from the token; version and platform from client headers (`X-App-Version`,
+  `X-Platform`, else the `devices` row for `X-Installation-Id`) and fail closed when unknown. Because the
+  answer depends on the caller, `app_config` is cached `private` with `Vary`; keep it so. An endpoint a feature needs
+  checks `FeatureFlags.enabled?` itself (as `DorfsysTokensController` does), since hiding a screen keeps no
+  one out. `key` is a contract with the Android app — `attr_readonly`, never renamed; add new keys to
+  `DEFAULTS`.
 - **`Notifier.notify` is idempotent** via `dedupe_key`. The daily marketplace job relies on this —
   running it twice must send nothing new.
 - **Push: the inbox is the source of truth, FCM only delivers.** `Notifier.notify` writes the
@@ -226,7 +227,7 @@ These are easy to break from a single file and are covered by request specs:
   never relays a menu, cart or order. It only signs a 15-minute ES256 token for signed-in users
   (`POST /api/v1/dorfsys/token`, `DorfsysToken`), which DorfSys verifies with our public key, and sends
   `dorfsys_api_url` in `app_config`. The token carries the user's id, name and phone: never add more
-  without changing the contract with DorfSys. The tab is behind the `food_ordering` flag (rolled out by user id in `config/feature_flags.yml`), and the token endpoint refuses users outside it (`403 feature_unavailable`). DorfSys posts each status change of an order back to `POST /api/v1/dorfsys/events` (no API token: `DorfsysWebhook` checks the HMAC signature with `DORFSYS_WEBHOOK_SECRET`), and `FoodOrders::StatusEvent` turns it into a `food_order_status` notification deduped by the event id; `preparing`/`ready` use `Notifier.notify(push: false)`.
+  without changing the contract with DorfSys. The tab is behind the `food_ordering` flag (tester phones in its list at `/admin/feature_flags`), and the token endpoint refuses users outside it (`403 feature_unavailable`). DorfSys posts each status change of an order back to `POST /api/v1/dorfsys/events` (no API token: `DorfsysWebhook` checks the HMAC signature with `DORFSYS_WEBHOOK_SECRET`), and `FoodOrders::StatusEvent` turns it into a `food_order_status` notification deduped by the event id; `preparing`/`ready` use `Notifier.notify(push: false)`.
 - **All Google calls go through `Fcm.client`** (`Fcm::Client`, a thin layer over the `fcm` gem that
   turns its status hashes into `Fcm::*` errors): `send_to_token(s)`, `send_to_topic(s)`,
   `send_to_condition`, and topic membership through the gem's `batch_topic_subscription`.
