@@ -98,7 +98,7 @@ ar:
       body: "إعلانك «%{name}» خلص. جدّده لو لسه عايز تبيع."
     wanted_request_approved:
       title: "طلبك اتنشر"
-      body: "طلبك «%{name}» اتنشر في مطلوب، وهيظهر لأهل القرية ٣٠ يوم."
+      body: "طلبك «%{name}» اتنشر في طلبات الشراء والإيجار، وهيظهر لأهل القرية %{days} يوم."
     wanted_request_rejected:
       title: "طلبك محتاج تعديل"
       body: "طلبك «%{name}» متنشرش: %{reason}"
@@ -331,8 +331,8 @@ ar:
         listing_expiring: "تنبيه قرب انتهاء إعلان"
         listing_expired: "انتهاء إعلان"
         food_order_status: "حالة طلب أكل"
-        wanted_request_approved: "نشر طلب مطلوب"
-        wanted_request_rejected: "رفض طلب مطلوب"
+        wanted_request_approved: "نشر طلب شراء أو إيجار"
+        wanted_request_rejected: "رفض طلب شراء أو إيجار"
         saved_search_match: "إعلان يناسب تنبيه"
         saved_search_matches: "إعلانات تناسب تنبيه"
     notification_campaign:

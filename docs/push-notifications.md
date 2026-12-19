@@ -93,7 +93,7 @@ handles them.
 | `category` | that category's firm list |
 | `subscription` | the subscription screen (`GET /subscriptions/:id`) |
 | `my_listing` | the user's own marketplace listing in "إعلاناتي" (`GET /me/listings`, then the listing with that id; `GET /listings/:id` opens it in any status for its owner) |
-| `my_wanted_request` | the user's own wanted request (مطلوب) in their requests (`GET /me/wanted_requests`; `GET /wanted_requests/:id` opens it in any status for its owner) |
+| `my_wanted_request` | the user's own wanted request (طلبات الشراء والإيجار) in their requests (`GET /me/wanted_requests`; `GET /wanted_requests/:id` opens it in any status for its owner) |
 | `saved_search` | one of the user's saved searches (نبهني): its results (`GET /listings` with its `category_id` and `filters`), then `POST /me/saved_searches/:id/open` |
 | `food_order` | the food order with that tracking token (`GET /aghour/orders/{id}` on DorfSys, `docs/food-ordering.md`); `id` is the token, not a number |
 | `none` / unknown | the inbox |

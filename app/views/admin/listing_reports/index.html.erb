@@ -1,0 +1,64 @@
+<%= page_header "بلاغات السوق", subtitle: "#{@meta[:total]} بلاغ — بعد #{ArabicText.digits(MarketSettings.reports_to_review)} بلاغات منذ آخر نشر يخرج الإعلان من السوق وينتظر المراجعة" %>
+
+<div class="flex flex-col gap-3 mb-4">
+  <%= filter_tabs :reason, enum_options(ListingReport, :reason), all_label: "كل الأسباب" %>
+  <div class="flex flex-wrap gap-2 items-center justify-between">
+    <%= filter_tabs :status, enum_options(Listing, :status), all_label: "كل حالات الإعلان" %>
+    <% if %i[ reason status q ].any? { params[_1].present? } %>
+      <%= link_to "إلغاء الفلاتر", admin_listing_reports_path, class: "btn btn-ghost btn-sm text-xs" %>
+    <% end %>
+  </div>
+  <%= form_with url: admin_listing_reports_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
+    <% %i[ reason status ].each do |key| %>
+      <%= f.hidden_field key, value: params[key] if params[key].present? %>
+    <% end %>
+    <%= f.search_field :q, value: params[:q], placeholder: "عنوان أو وصف الإعلان", class: "w-56", "aria-label": "بحث" %>
+    <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "بحث" do %><%= icon(:search, size: 16) %><% end %>
+  <% end %>
+</div>
+
+<% if @reports.any? %>
+  <%= model_bulk_bar(:listing_reports, "listing-reports-bulk") %>
+<% end %>
+
+<div class="tbl">
+  <% if @reports.any? %>
+    <table>
+      <thead>
+        <tr><th class="w-8"><%= bulk_check_all("listing-reports-bulk") %></th><th>الإعلان</th><th>السبب</th><th>ملاحظة</th><th>المُبلِّغ</th><th>التاريخ</th><th>إجراءات</th></tr>
+      </thead>
+      <tbody>
+        <% @reports.each do |report| %>
+          <% listing = report.listing %>
+          <tr>
+            <td><%= bulk_check(report, "listing-reports-bulk", label: "بلاغ #{report.id}") %></td>
+            <td>
+              <%= link_to listing.display_title, admin_listing_path(listing), class: "cell-main" %>
+              <span class="cell-sub">
+                <%= listing.category.name %> ·
+                <%= listing.deleted? ? "محذوف" : enum_label(Listing, :status, listing.status) %> ·
+                <%= ArabicText.digits(@listing_report_counts.fetch(listing.id, 0)) %> بلاغ
+              </span>
+            </td>
+            <td><%= badge(enum_label(ListingReport, :reason, report.reason), report.reason.in?(%w[ fraud prohibited fake ]) ? "red" : "gray") %></td>
+            <td class="whitespace-normal"><%= report.note.presence || "—" %></td>
+            <td><%= record_link(report.reporter) %></td>
+            <td class="tabular-nums"><%= fmt_time(report.created_at) %></td>
+            <td class="actions">
+              <%= row_actions do %>
+                <%= row_link "فتح الإعلان", admin_listing_path(listing), :eye %>
+                <% if current_admin.super_admin? %>
+                  <%= row_button "تجاهل البلاغ", admin_listing_report_path(report), :trash, method: :delete, danger: true,
+                        confirm: "تجاهل هذا البلاغ وحذفه؟" %>
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("لا توجد بلاغات") %>
+  <% end %>
+</div>
+<%= render "admin/shared/pagination", pagy: @pagy %>

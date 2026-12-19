@@ -1,0 +1,87 @@
+<%= page_header @category.name, subtitle: [ (@category.parent ? "نوع من «#{@category.parent.name}»" : "قسم في السوق"), "الترتيب: #{@category.position}" ].join(" · ") do %>
+  <% if current_admin.super_admin? %>
+    <%= button_to toggle_admin_listing_category_path(@category), method: :patch, class: "btn btn-ghost" do %>
+      <%= @category.active? ? "إخفاء من التطبيق" : "إظهار في التطبيق" %>
+    <% end %>
+    <%= link_to edit_admin_listing_category_path(@category), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
+    <% unless @category.known? %>
+      <%= button_to admin_listing_category_path(@category), method: :delete, class: "btn btn-danger",
+            form: { data: { confirm: "حذف هذا القسم؟", confirm_detail: "لا يمكن حذف قسم فيه إعلانات، أخفِه بدلاً من ذلك.", confirm_tone: "danger" } } do %>
+        <%= icon(:trash, size: 16) %> حذف
+      <% end %>
+    <% end %>
+  <% end %>
+  <%= link_to admin_listing_categories_path, class: "btn btn-ghost" do %><%= icon(:arrow_back, size: 16) %> أقسام السوق<% end %>
+<% end %>
+
+<%= record_tabs do |t| %>
+  <% t.tab :details, "التفاصيل" do %>
+    <section class="card">
+      <dl class="details">
+        <dt>الاسم</dt><dd class="font-medium"><%= @category.name %></dd>
+        <dt>الحالة</dt><dd><%= @category.active ? badge("ظاهر", "green") : badge("مخفي") %></dd>
+        <dt>الترتيب</dt><dd class="tabular-nums"><%= @category.position %></dd>
+        <dt>الأيقونة</dt><dd class="ltr"><%= @category.icon.presence || "—" %></dd>
+        <% if @category.known? %>
+          <dt>المفتاح</dt><dd class="ltr"><%= @category.key %></dd>
+        <% end %>
+        <dt>أقصى عدد صور</dt><dd class="tabular-nums"><%= ArabicText.digits(@category.max_images) %></dd>
+        <dt>مدة الإعلان</dt><dd><%= ArabicText.digits(@category.listing_duration.in_days.to_i) %> يوماً</dd>
+        <% if @category.known? %>
+          <dt>ملاحظة</dt><dd class="cell-sub">التطبيق يعتمد على هذا القسم: يمكن تغيير اسمه وترتيبه وإخفاؤه، لا حذفه.</dd>
+        <% end %>
+      </dl>
+    </section>
+  <% end %>
+
+  <% if @category.children.any? %>
+    <% t.tab :types, "الأنواع", count: @category.children.size do %>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>الترتيب</th><th>النوع</th><th>ظاهر</th></tr></thead>
+          <tbody>
+            <% @category.children.each do |child| %>
+              <tr>
+                <td class="tabular-nums"><%= child.position %></td>
+                <td><%= link_to child.name, admin_listing_category_path(child), class: "cell-main" %></td>
+                <td><%= check_mark(child.active, label: child.active ? "ظاهر" : "مخفي") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if @definitions.any? %>
+    <% t.tab :fields, "الحقول", count: @definitions.size do %>
+      <p class="cell-sub mb-2">ما يملؤه البائع في هذا القسم. يحددها كود التطبيق (RealEstate::Catalog).</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>الحقل</th><th>النوع</th><th>مطلوب</th><th>للعرض</th><th>الاختيارات / الحدود</th></tr></thead>
+          <tbody>
+            <% @definitions.each do |definition| %>
+              <tr>
+                <td><span class="cell-main"><%= definition.label_ar %></span><span class="cell-sub ltr"><%= definition.key %></span></td>
+                <td><span class="ltr text-muted text-sm"><%= definition.value_type %></span></td>
+                <td><%= check_mark(definition.required) %></td>
+                <td><%= definition.deal_type ? enum_label(Listing, :deal_type, definition.deal_type) : "الكل" %></td>
+                <td class="whitespace-normal text-sm">
+                  <% if definition.options.present? %>
+                    <%= definition.options.map { _1["label"] }.join("، ") %>
+                  <% elsif definition.value_type == "number" %>
+                    <%= [ definition.min_value, definition.max_value ].compact.map { ArabicText.digits(_1.to_i) }.join(" – ") %> <%= definition.unit %>
+                  <% else %>—<% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% t.tab :listings, "الإعلانات", count: @listings_pagy.count do %>
+    <%= render "admin/shared/tabs/listings", listings: @listings, pagy: @listings_pagy, tab: :listings %>
+  <% end %>
+<% end %>

@@ -1,0 +1,42 @@
+<%= page_header "تعديل: #{@listing.title_was.presence || "إعلان ##{@listing.id}"}", subtitle: "التعديل من هنا لا يعيد الإعلان للمراجعة ولا يرسل إشعاراً لصاحبه" %>
+<%= form_with model: [:admin, @listing], class: "form card" do |f| %>
+  <%= render "admin/shared/errors", record: @listing %>
+  <div class="form-grid">
+    <div class="field full"><%= f.label :title, "العنوان" %><%= f.text_field :title, maxlength: 80 %></div>
+    <div class="field full"><%= f.label :description, "الوصف" %><%= f.text_area :description, rows: 5, maxlength: 1000 %></div>
+    <div class="field">
+      <%= f.label :category_id, @listing.real_estate? ? "نوع العقار" : "القسم" %>
+      <%= f.collection_select :category_id, @categories, :id, :name %>
+      <% if @listing.real_estate? %><div class="hint">تغيير النوع قد يتطلب حقولاً لم يملأها البائع.</div><% end %>
+    </div>
+    <% unless @listing.real_estate? %>
+      <div class="field">
+        <%= f.label :condition, "حالة المنتج" %>
+        <%= f.select :condition, enum_options(Listing, :condition), {}, data: { plain: true } %>
+      </div>
+    <% end %>
+    <div class="field">
+      <%= f.label :price_type, "نوع السعر" %>
+      <%= f.select :price_type, enum_options(Listing, :price_type), {}, data: { plain: true } %>
+    </div>
+    <div class="field">
+      <%= f.label :price, "السعر (جنيه)" %>
+      <%= f.number_field :price, min: 1, step: 1, dir: "ltr" %>
+      <div class="hint">
+        <% if @listing.real_estate? %>
+          بالـ<%= enum_label(Listing, :price_unit, @listing.price_unit) %>. اتركه فارغاً مع «ببلاش».
+        <% else %>
+          اتركه فارغاً مع «ببلاش».
+        <% end %>
+      </div>
+    </div>
+    <% if @listing.real_estate? %>
+      <div class="field"><%= f.label :location_area, "المنطقة / الحوض" %><%= f.text_field :location_area, maxlength: 60 %></div>
+    <% end %>
+    <div class="field"><%= f.label :location_note, "المكان التقريبي" %><%= f.text_field :location_note, maxlength: 100 %></div>
+  </div>
+  <div class="form-actions">
+    <%= f.submit "حفظ", class: "btn" %>
+    <%= link_to "إلغاء", admin_listing_path(@listing), class: "btn btn-ghost" %>
+  </div>
+<% end %>

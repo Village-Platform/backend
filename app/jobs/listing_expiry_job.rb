@@ -3,7 +3,7 @@
 #
 # - an active listing whose expires_at is within REMIND_BEFORE gets one "listing_expiring" push;
 # - an active listing whose expires_at has passed turns expired and gets one "listing_expired" push;
-# - an active wanted request (مطلوب) whose expires_at has passed turns expired, without a push.
+# - an active wanted request (طلبات الشراء والإيجار) whose expires_at has passed turns expired, without a push.
 #
 # Once per expiry cycle: the dedupe keys carry expires_at, and approving or renewing a listing sets
 # a new one, so the next cycle reminds again. Running the job twice sends nothing new. The market

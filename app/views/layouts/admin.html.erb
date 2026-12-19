@@ -28,8 +28,14 @@
           <%= nav_link "إعلانات المحلات", admin_firm_advertisements_path, :firms %>
           <%= nav_link "الأنشطة", admin_firms_path, :firms %>
           <%= nav_link "الأخبار والمقالات", admin_articles_path, :articles %>
-          <%= nav_link "سوق أجهور", admin_listings_path, :market %>
-          <%= nav_link "مطلوب", admin_wanted_requests_path, :search %>
+        <% end %>
+        <%= nav_group "السوق" do %>
+          <%= nav_link "إعلانات السوق", admin_listings_path, :market %>
+          <%= nav_link "طلبات الشراء والإيجار", admin_wanted_requests_path, :search %>
+          <%= nav_link "بلاغات السوق", admin_listing_reports_path, :alert %>
+          <%= nav_link "نبهني", admin_saved_searches_path, :bell %>
+          <%= nav_link "أقسام السوق", admin_listing_categories_path, :categories %>
+          <%= nav_link "إعدادات السوق", admin_market_settings_path, :sliders %>
         <% end %>
         <%= nav_group "المراجعة" do %>
           <%= nav_link "طلبات المراجعة", admin_reviews_path, :check, count: pending_reviews_count %>

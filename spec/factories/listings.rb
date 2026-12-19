@@ -68,7 +68,7 @@ FactoryBot.define do
     trait :active do
       status { :active }
       approved_at { Time.current }
-      expires_at { Listing::DURATION.from_now }
+      expires_at { MarketSettings.listing_duration.from_now }
     end
 
     trait(:rejected) { status { :rejected }; rejection_reason { "الصور مش واضحة" } }

@@ -12,11 +12,11 @@ module Api
 
       # From the market's current filters: saved_search[category_id], [label] (optional: the
       # sub-type and deal by default) and [filters] (the GET /listings params). At most
-      # SavedSearch::MAX_PER_USER (403 saved_search_limit).
+      # MarketSettings.max_saved_searches (403 saved_search_limit).
       def create
         search = current_user.with_lock do
-          if current_user.saved_searches.count >= SavedSearch::MAX_PER_USER
-            raise Submissions::LimitError.new("saved_search_limit", count: ArabicText.digits(SavedSearch::MAX_PER_USER))
+          if current_user.saved_searches.count >= MarketSettings.max_saved_searches
+            raise Submissions::LimitError.new("saved_search_limit", count: ArabicText.digits(MarketSettings.max_saved_searches))
           end
 
           current_user.saved_searches.build(search_params).tap do |search|

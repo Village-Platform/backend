@@ -1,0 +1,82 @@
+<%= page_header "أقسام السوق", subtitle: "الأقسام التي يختار منها البائع ويتصفحها المشتري، بنفس الترتيب في التطبيق" do %>
+  <% if current_admin.super_admin? %>
+    <%= link_to new_admin_listing_category_path, class: "btn" do %><%= icon(:plus, size: 18) %> إضافة قسم<% end %>
+  <% end %>
+<% end %>
+
+<div class="flex flex-wrap gap-2 items-center justify-between mb-4">
+  <%= form_with url: admin_listing_categories_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
+    <%= f.search_field :q, value: params[:q], placeholder: "بحث", class: "w-56 input", "aria-label": "بحث" %>
+    <%= f.select :active, [["الكل", ""], ["الظاهرة", "true"], ["المخفية", "false"]], { selected: params[:active] }, { class: "w-36 select", "aria-label": "الحالة" } %>
+    <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "تصفية" do %><%= icon(:search, size: 16) %><% end %>
+    <% if params[:q].present? || params[:active].present? %>
+      <%= link_to "إلغاء الفلاتر", admin_listing_categories_path, class: "btn btn-ghost btn-sm text-xs" %>
+    <% end %>
+  <% end %>
+</div>
+
+<% if @categories.any? %>
+  <%= model_bulk_bar(:listing_categories, "listing-categories-bulk") %>
+<% end %>
+
+<div class="tbl">
+  <% if @categories.any? %>
+    <table>
+      <thead>
+        <tr><th class="w-8"><%= bulk_check_all("listing-categories-bulk") %></th>
+          <th>الترتيب</th>
+          <th>القسم</th>
+          <th>الأيقونة</th>
+          <th>الإعلانات</th>
+          <th>طلبات الشراء والإيجار</th>
+          <th>ظاهر</th>
+          <th>إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @categories.each do |category| %>
+          <% [ category, *category.children ].each do |row| %>
+            <% child = row.parent_id.present? %>
+            <% ids = child ? [ row.id ] : [ row.id, *category.children.map(&:id) ] %>
+            <tr class="<%= "bg-surface/40" if child %>">
+              <td><%= bulk_check(row, "listing-categories-bulk", label: row.name) %></td>
+              <td class="tabular-nums"><%= row.position %></td>
+              <td>
+                <%= link_to row.name, admin_listing_category_path(row), class: ["cell-main", ("ps-6" if child)] %>
+                <% if row.known? %>
+                  <span class="cell-sub"><%= child ? "نوع عقار" : "قسم العقارات" %></span>
+                <% end %>
+              </td>
+              <td><span class="ltr text-muted text-sm"><%= row.icon.presence || "—" %></span></td>
+              <td><%= link_to ids.sum { @listing_counts.fetch(_1, 0) }, admin_listings_path(listing_category_id: row.id), class: "badge badge-gray hover:text-ink" %></td>
+              <td class="tabular-nums"><%= row.real_estate? ? ids.sum { @wanted_counts.fetch(_1, 0) } : "—" %></td>
+              <td>
+                <% if current_admin.super_admin? %>
+                  <%= button_to toggle_admin_listing_category_path(row), method: :patch, class: "switch-btn", title: "إظهار أو إخفاء القسم" do %>
+                    <%= switch(row.active) %>
+                  <% end %>
+                <% else %>
+                  <%= check_mark(row.active, label: row.active ? "ظاهر" : "مخفي") %>
+                <% end %>
+              </td>
+              <td class="actions">
+                <%= row_actions do %>
+                  <%= row_link "عرض", admin_listing_category_path(row), :eye %>
+                  <% if current_admin.super_admin? %>
+                    <%= row_link "تعديل", edit_admin_listing_category_path(row), :edit %>
+                    <% unless row.known? %>
+                      <%= row_button "حذف", admin_listing_category_path(row), :trash, method: :delete, danger: true,
+                            confirm: "حذف القسم؟ لا يمكن حذف قسم فيه إعلانات، أخفِه بدلاً من ذلك." %>
+                    <% end %>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("لا توجد أقسام بعد") %>
+  <% end %>
+</div>

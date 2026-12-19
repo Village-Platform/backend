@@ -1,5 +1,5 @@
 module WantedRequests
-  # A resident's wanted request, always pending review, within WantedRequest::MAX_OPEN open (pending
+  # A resident's wanted request, always pending review, within MarketSettings.max_open_wanted_requests open (pending
   # or active) at once (403 wanted_limit_reached). The owner row is locked so two parallel creates
   # cannot both pass the count.
   class Create
@@ -14,8 +14,8 @@ module WantedRequests
     def call
       request = WantedRequest.transaction do
         @owner.lock!
-        if @owner.wanted_requests.where(status: WantedRequest::OPEN_STATUSES).count >= WantedRequest::MAX_OPEN
-          raise Submissions::LimitError.new("wanted_limit_reached", count: ArabicText.digits(WantedRequest::MAX_OPEN))
+        if @owner.wanted_requests.where(status: WantedRequest::OPEN_STATUSES).count >= MarketSettings.max_open_wanted_requests
+          raise Submissions::LimitError.new("wanted_limit_reached", count: ArabicText.digits(MarketSettings.max_open_wanted_requests))
         end
 
         @owner.wanted_requests.build(@attributes).tap do |request|

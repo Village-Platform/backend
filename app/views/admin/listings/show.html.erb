@@ -1,22 +1,54 @@
 <%= page_header @listing.display_title, subtitle: "سوق أجهور — #{@listing.category.name}" do %>
-  <%= enum_badge(Listing, :status, @listing.status) %>
-  <% if @listing.flagged_at %><%= badge(@listing.flag_reason.presence || "مُعلَّم للمراجعة", "red") %><% end %>
-  <% if @listing.is_inspected %><%= badge("تمت المعاينة", "green") %><% end %>
-  <% if @listing.pending? || @listing.rejected? %>
-    <%= button_to approve_admin_listing_path(@listing), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> نشر في السوق<% end %>
-  <% end %>
-  <% if @listing.real_estate? %>
-    <%= button_to inspection_admin_listing_path(@listing), method: :patch, class: "btn btn-ghost" do %>
-      <%= icon(@listing.is_inspected ? :close : :check, size: 16) %> <%= @listing.is_inspected ? "إلغاء «تمت المعاينة»" : "تمت المعاينة" %>
+  <% if @listing.deleted? %>
+    <%= badge("محذوف", "red") %>
+    <% if current_admin.super_admin? %>
+      <%= button_to restore_admin_listing_path(@listing), method: :patch, class: "btn",
+            form: { data: { confirm: "استعادة الإعلان؟", confirm_detail: "يرجع بنفس حالته قبل الحذف." } } do %>
+        <%= icon(:restore, size: 16) %> استعادة
+      <% end %>
     <% end %>
-  <% end %>
-  <%= button_to admin_listing_path(@listing), method: :delete, class: "btn btn-danger",
-        form: { data: { confirm: "حذف الإعلان من السوق نهائياً؟", confirm_detail: "لن يتمكن صاحبه من تعديله أو إعادة إرساله.", confirm_tone: "danger" } } do %>
-    <%= icon(:trash, size: 16) %> حذف
+  <% else %>
+    <%= enum_badge(Listing, :status, @listing.status) %>
+    <% if @listing.flagged_at %><%= badge(@listing.flag_reason.presence || "مُعلَّم للمراجعة", "red") %><% end %>
+    <% if @listing.is_inspected %><%= badge("تمت المعاينة", "green") %><% end %>
+    <% if @listing.pending? || @listing.rejected? %>
+      <%= button_to approve_admin_listing_path(@listing), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> نشر في السوق<% end %>
+    <% end %>
+    <% if @listing.real_estate? %>
+      <%= button_to inspection_admin_listing_path(@listing), method: :patch, class: "btn btn-ghost" do %>
+        <%= icon(@listing.is_inspected ? :close : :check, size: 16) %> <%= @listing.is_inspected ? "إلغاء «تمت المعاينة»" : "تمت المعاينة" %>
+      <% end %>
+    <% end %>
+    <% if current_admin.super_admin? %>
+      <%= link_to edit_admin_listing_path(@listing), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
+      <% if @listing.status.in?(%w[ active expired rented sold ]) %>
+        <% days = ArabicText.digits(@listing.duration.in_days.to_i) %>
+        <%= button_to republish_admin_listing_path(@listing), method: :patch, class: "btn btn-ghost",
+              form: { data: { confirm: "#{@listing.active? ? "تجديد" : "إعادة نشر"} الإعلان لمدة #{days} يوماً من الآن؟", confirm_detail: "بدون مراجعة وبدون إشعار لصاحبه." } } do %>
+          <%= icon(:restore, size: 16) %> <%= @listing.active? ? "تجديد المدة" : "إعادة النشر" %>
+        <% end %>
+      <% end %>
+      <% if @listing.active? || @listing.expired? %>
+        <%= button_to mark_closed_admin_listing_path(@listing), method: :patch, class: "btn btn-ghost",
+              form: { data: { confirm: @listing.for_rent? ? "تعليم الإعلان «اتأجر»؟" : "تعليم الإعلان «اتباع»؟" } } do %>
+          <%= icon(:check, size: 16) %> <%= @listing.for_rent? ? "اتأجر" : "اتباع" %>
+        <% end %>
+      <% end %>
+      <% if @listing.active? %>
+        <%= button_to expire_admin_listing_path(@listing), method: :patch, class: "btn btn-ghost",
+              form: { data: { confirm: "إنهاء الإعلان الآن؟", confirm_detail: "يخرج من السوق كأن مدته انتهت، ويقدر صاحبه يجدده." } } do %>
+          <%= icon(:clock, size: 16) %> إنهاء
+        <% end %>
+      <% end %>
+    <% end %>
+    <%= button_to admin_listing_path(@listing), method: :delete, class: "btn btn-danger",
+          form: { data: { confirm: "حذف الإعلان من السوق؟", confirm_detail: "لن يتمكن صاحبه من تعديله أو إعادة إرساله. يمكن لمدير النظام استعادته.", confirm_tone: "danger" } } do %>
+      <%= icon(:trash, size: 16) %> حذف
+    <% end %>
   <% end %>
 <% end %>
 
-<% if @listing.pending? || @listing.active? %>
+<% if !@listing.deleted? && (@listing.pending? || @listing.active?) %>
   <section class="card mb-4">
     <div class="card-header"><h2><%= @listing.pending? ? "مراجعة الإعلان" : "إيقاف الإعلان" %></h2></div>
     <p><small>

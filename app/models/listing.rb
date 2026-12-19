@@ -72,15 +72,9 @@ class Listing < ApplicationRecord
   acts_as_paranoid
   include Favoritable
 
-  # Set in config/marketplace.yml (and ENV): how long an approved or renewed listing stays in the
-  # market, the per-user limits (Listings::Limits), the reports that send a listing back to review,
-  # and the words that flag one (#blocked_words).
-  CONFIG = Rails.configuration.x.marketplace
-  DURATION = CONFIG.listing_days.days
-  MAX_OPEN = CONFIG.max_open_listings
-  MAX_PER_DAY = CONFIG.max_listings_per_day
-  REPORTS_TO_REVIEW = CONFIG.reports_to_review
-  BLOCKED_WORDS = CONFIG.blocked_words.to_a.freeze
+  # How long an approved or renewed listing stays, the per-user limits (Listings::Limits), the
+  # reports that send a listing back to review and the words that flag one (#blocked_words) are
+  # MarketSettings: set on the dashboard, else config/marketplace.yml.
   MAX_IMAGES = 5
   # Fits the integer column with room to spare; nothing sold in the village costs more.
   MAX_PRICE = 100_000_000
@@ -88,9 +82,6 @@ class Listing < ApplicationRecord
   # `total_price`: the previous release did not write total_price, and its pod keeps serving after
   # the backfill in AddRealEstateToMarketplace, so those rows can be missing or stale.
   WHOLE_PRICE_SQL = "COALESCE(CASE WHEN listings.deal_type IS NULL THEN listings.price ELSE listings.total_price END, 0)"
-  # Reports since the last approval that send an active listing back to review.
-  REPORTS_TO_REVIEW = 3
-
   # Arabic spellings people mix up, folded the same way on both sides of a search: أ إ آ ٱ -> ا,
   # ة -> ه, ى -> ي, and the diacritics and tatweel dropped. "تلاجه" finds "تلاجة".
   SEARCH_FOLD_FROM = ArabicText::FOLD_FROM
@@ -167,8 +158,8 @@ class Listing < ApplicationRecord
   def sub_type = category&.sub_type
 
   # How long an approval or a renewal keeps it in the market: 60 days for real estate, else 30
-  # (config/marketplace.yml).
-  def duration = category ? category.listing_duration : DURATION
+  # (MarketSettings).
+  def duration = category ? category.listing_duration : MarketSettings.listing_duration
   def max_images = category ? category.max_images : MAX_IMAGES
 
   # The attribute values from a request, merged over the stored ones at once (a blank value
@@ -234,7 +225,7 @@ class Listing < ApplicationRecord
   # The configured blocked words in the title or description, compared after Arabic folding.
   def blocked_words
     text = self.class.fold_search("#{title} #{description}")
-    BLOCKED_WORDS.select { |word| text.include?(self.class.fold_search(word)) }
+    MarketSettings.blocked_words.select { |word| text.include?(self.class.fold_search(word)) }
   end
 
   def days_left

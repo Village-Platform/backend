@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# مطلوب: residents say what property they are looking for; others who have it get in touch.
+# طلبات الشراء والإيجار: residents say what property they are looking for; others who have it get in touch.
 RSpec.describe "Wanted requests", type: :request do
   let(:owner) { create(:user, name: "أبو علي السيد", phone: "01012345678") }
   let(:neighbour) { create(:user) }

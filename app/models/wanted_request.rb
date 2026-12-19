@@ -35,8 +35,8 @@
 #  fk_rails_...  (owner_id => users.id)
 #  fk_rails_...  (reviewed_by_id => users.id)
 #
-# What a resident is looking for in the real estate section (مطلوب): "مطلوب شقة إيجار لعريس".
-# Reviewed like a listing (WantedRequests::Review), then shown to everyone for WantedRequest::DURATION.
+# What a resident is looking for in the real estate section (طلبات الشراء والإيجار): "شقة إيجار لعريس".
+# Reviewed like a listing (WantedRequests::Review), then shown to everyone for MarketSettings.wanted_request_days.
 # Another resident who has it taps "عندي اللي بيدوّر عليه" and gets the requester's contact.
 #
 # pending  -> submitted, waiting for review
@@ -48,8 +48,6 @@
 # `category` is a real estate sub-type. Areas are stored in m² (sent in m² or قيراط); `specs` holds
 # the sub-type's fields the requester cares about, checked like a listing's but none required.
 class WantedRequest < ApplicationRecord
-  DURATION = Listing::CONFIG.wanted_request_days.days
-  MAX_OPEN = Listing::CONFIG.max_open_wanted_requests
   OPEN_STATUSES = %w[ pending active ].freeze
   # What WantedRequestSerializer reads (the facts' option labels), for lists.
   SERIALIZER_INCLUDES = [ { category: [ :attribute_definitions, { parent: :attribute_definitions } ] } ].freeze

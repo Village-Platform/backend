@@ -1,6 +1,6 @@
 # A saved search (نبهني) as its owner sees it. `filters` are the market's (Listings::Filter): pass
 # them with category_id to GET /listings to show its results. new_matches_count runs one count
-# query per search (a user has at most SavedSearch::MAX_PER_USER).
+# query per search (a user has at most MarketSettings.max_saved_searches).
 class SavedSearchSerializer
   def self.render(search)
     {

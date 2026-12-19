@@ -20,7 +20,7 @@
          [ "أنشطة بانتظار الاعتماد", admin_firms_path(status: "pending"), :firms, @stats[:pending_firms] ],
          [ "مقالات بانتظار الاعتماد", admin_articles_path(review_status: "pending"), :articles, @stats[:pending_articles] ],
          [ "إعلانات السوق بانتظار المراجعة", admin_listings_path(status: "pending"), :market, @stats[:pending_listings] ],
-         [ "طلبات «مطلوب» بانتظار المراجعة", admin_wanted_requests_path(status: "pending"), :search, @stats[:pending_wanted] ]
+         [ "طلبات الشراء والإيجار بانتظار المراجعة", admin_wanted_requests_path(status: "pending"), :search, @stats[:pending_wanted] ]
        ] %>
     <ul class="todo">
       <% queue.each do |label, path, icon_name, count| %>
@@ -162,7 +162,7 @@
     <span class="value"><%= @real_estate[:rented] %></span>
   <% end %>
   <%= link_to admin_wanted_requests_path(status: "active"), class: "stat" do %>
-    <span class="label">طلبات «مطلوب» المنشورة</span>
+    <span class="label">طلبات الشراء والإيجار المنشورة</span>
     <span class="value"><%= @real_estate[:wanted] %></span>
     <% if @stats[:pending_wanted].positive? %>
       <span class="sub waiting"><%= @stats[:pending_wanted] %> بانتظار المراجعة</span>
