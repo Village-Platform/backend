@@ -21,11 +21,11 @@ fills before RAM does.
 
 | What | Where |
 |---|---|
-| Overlay on production's manifests | `deploy/k8s-staging/` (namespace, host, demo seeds, `DORFSYS_API_URL`, `FEATURE_FLAGS_ENV`) |
+| Overlay on production's manifests | `deploy/k8s-staging/` (namespace, host, demo seeds, `DORFSYS_API_URL`) |
 | Argo CD Application, follows the `staging` branch | `deploy/argocd/staging/` (applied only by `bin/deploy staging`) |
 | `bin/deploy staging` | builds HEAD, commits the overlay to the `staging` branch, applies the Application |
 | Deploy on every merge to main | `.github/workflows/deploy-staging.yml` (runner label `village-prod`, environment `staging`) |
-| Staging flag rules | `staging:` section of `config/feature_flags.yml` (`food_ordering` open to everyone) |
+| Staging flags | `/admin/feature_flags` on staging (`food_ordering`: tick "for everyone") |
 | DorfSys credentials script | `deploy/k8s/setup-dorfsys-keys.sh staging` |
 | Aghour → DorfSys link script | `deploy/k8s-staging/link-dorfsys-staging.sh` |
 
@@ -105,7 +105,7 @@ curl -s -w '\nHTTP %{http_code}\n' https://staging-api.dorfsys.com/aghour/me/ord
 
 Expect `{"orders":[],"next_before":null}` and `HTTP 200`. A `401` from DorfSys means it does not hold the
 public key under that `kid` (step 5) or its api was not restarted; `403 feature_unavailable` from the token
-endpoint means `FEATURE_FLAGS_ENV=staging` did not reach the pod.
+endpoint means `food_ordering` is not switched on, or not open to this user, at staging's `/admin/feature_flags`.
 
 ## 7. Cloudflare Access (browser)
 

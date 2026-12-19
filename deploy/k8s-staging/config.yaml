@@ -8,8 +8,6 @@ data:
   SEED_DEMO: "1"
   # Always DorfSys staging, never production's API (the app learns it from GET /api/v1/app_config).
   DORFSYS_API_URL: https://staging-api.dorfsys.com
-  # The staging section of config/feature_flags.yml: ordering for everyone signed in, not production's user ids.
-  FEATURE_FLAGS_ENV: staging
   # Real estate for every client, so debug builds before the version bump can test it.
   MARKETPLACE_REAL_ESTATE_MIN_APP_VERSION: ""
   # Staging telemetry stays apart from production's in Grafana.
