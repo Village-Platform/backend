@@ -26,7 +26,7 @@ shared:
     description: Ordering from DorfSys restaurants; on its own (apps before food_browsing) it also shows the tab (docs/food-ordering.md)
     rules:
       # Testers first. Widen later with e.g. `- percent: 10`, then `- everyone: true`.
-      - user_ids: [157]
+      - user_ids: [157, 5]
 
 # Staging (FEATURE_FLAGS_ENV=staging in deploy/k8s-staging/config.yaml) is wired to DorfSys staging, whose
 # test restaurants anyone signed in on staging may order from. The ids above are production's, and mean

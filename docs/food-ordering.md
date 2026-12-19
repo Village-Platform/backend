@@ -95,26 +95,25 @@ password and no one-time code. The restaurant still confirms every order, as for
 
 ## DorfSys routes the app uses
 
-Everything except the restaurant list already exists (`/public/*`, DorfSys #159–#161). Request and
-response bodies, error codes and the `Idempotency-Key` rules are DorfSys's, documented there; this
-section lists only what the app relies on and what is new.
+DorfSys removed every `/public/*` route on 2026-12-19 (its commit `573c9fd`): the app reads and cancels
+only through `/aghour/*`. There is no route for one restaurant; the app picks it out of the list.
+Request and response bodies, error codes and the `Idempotency-Key` rules are DorfSys's, documented
+there; this section lists only what the app relies on.
 
 | Route | Token | Status | Does |
 |---|---|---|---|
 | `GET /aghour/restaurants` | none | **new** | Restaurants listed in Aghour |
-| `GET /public/restaurants/{slug}` | none | exists | One restaurant: names, logo, hours, `open_now`, `accepting_orders`, fees |
-| `GET /public/restaurants/{slug}/menu` | none | exists | The menu, 60 s cache with `ETag`; unavailable items, sizes and extras left out |
+| `GET /aghour/restaurants/{slug}/menu` | none | exists | The menu, 60 s cache with `ETag`; unavailable items, sizes and extras left out |
 | `POST /aghour/restaurants/{slug}/orders` | required | **new** | Places a `pending` order for the token's user |
 | `GET /aghour/me/orders` | required | **new** | The user's orders, newest first |
-| `GET /aghour/orders/{tracking_token}` | required | **new** | One of the user's orders, the body of `GET /public/orders/{tracking_token}` |
-| `GET /public/orders/{tracking_token}` | none | exists | One order: status, `steps`, items, totals, restaurant phone (not used by the app) |
-| `POST /public/orders/{tracking_token}/cancel` | none | exists | Cancels while `pending` (`409 not_cancellable` after) |
+| `GET /aghour/orders/{tracking_token}` | required | exists | One of the user's orders: status, `steps`, items, totals, restaurant phone |
+| `POST /aghour/orders/{tracking_token}/cancel` | required | exists | Cancels one of the user's orders while `pending` (`409 not_cancellable` after) |
 | `GET /aghour/orders/{tracking_token}/tracking` | required | **new** | The driver's first name and latest position while the order is out for delivery |
 
 ### `GET /aghour/restaurants`
 
 The restaurants with online ordering on and the **show in Aghour** switch on, open now first, then by
-name. Each item has the fields of `GET /public/restaurants/{slug}` (`slug`, `name`, `name_ar`,
+name. Each item has (`slug`, `name`, `name_ar`,
 `logo_url`, `address`, `open_now`, `accepting_orders`, fees, `opening_hours`). Cached 60 s.
 Not paginated: a village has tens of restaurants.
 
@@ -161,9 +160,8 @@ the phone in their Aghour profile.
 
 ### `GET /aghour/orders/{tracking_token}`
 
-The same body as `GET /public/orders/{tracking_token}`, for the token user's own order only (another
-user's order answers `404`), for 90 days. The app opens orders with this route, because the public
-link stops working 48 hours after an order ends; that rule is for forwarded links.
+One order (status, `steps`, items, totals, restaurant phone), for the token user's own order only
+(another user's order answers `404`), for 90 days.
 
 DorfSys stores only a hash of the tracking token today. The token is derived from the order's
 `Idempotency-Key` and a server secret, so `GET /aghour/me/orders` can derive it again from the stored
