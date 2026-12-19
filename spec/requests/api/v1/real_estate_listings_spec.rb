@@ -378,8 +378,18 @@ RSpec.describe "Real estate listings", type: :request do
       expect(json.dig("data", "new_in_market").map { _1["id"] }).to eq([ phone.id ])
     end
 
-    it "leaves it out for the PWA" do
-      get "/api/v1/listings", headers: auth_headers(owner).merge("X-App-Version" => "10.1.0", "X-Platform" => "web")
+    it "shows it to the PWA, on any device" do
+      %w[web ios].each do |platform|
+        get "/api/v1/listings", headers: auth_headers(owner).merge("X-App-Version" => "1.0.0", "X-Platform" => platform)
+        expect(json["data"].map { _1["id"] }).to contain_exactly(flat.id, phone.id)
+
+        get "/api/v1/listing_categories", headers: auth_headers(owner).merge("X-Platform" => platform)
+        expect(json["data"].map { _1["key"] }).to include("real_estate")
+      end
+    end
+
+    it "leaves it out for a client that names no platform" do
+      get "/api/v1/listings", headers: auth_headers(owner)
       expect(json["data"].map { _1["id"] }).to eq([ phone.id ])
     end
 

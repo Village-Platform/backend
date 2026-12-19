@@ -18,7 +18,9 @@
     <h2 class="mb-3">تحتاج إجراءك</h2>
     <% queue = [
          [ "أنشطة بانتظار الاعتماد", admin_firms_path(status: "pending"), :firms, @stats[:pending_firms] ],
-         [ "مقالات بانتظار الاعتماد", admin_articles_path(review_status: "pending"), :articles, @stats[:pending_articles] ]
+         [ "مقالات بانتظار الاعتماد", admin_articles_path(review_status: "pending"), :articles, @stats[:pending_articles] ],
+         [ "إعلانات السوق بانتظار المراجعة", admin_listings_path(status: "pending"), :market, @stats[:pending_listings] ],
+         [ "طلبات «مطلوب» بانتظار المراجعة", admin_wanted_requests_path(status: "pending"), :search, @stats[:pending_wanted] ]
        ] %>
     <ul class="todo">
       <% queue.each do |label, path, icon_name, count| %>
@@ -137,6 +139,54 @@
       </div>
     <% else %>
       <%= empty_state("لا توجد أنشطة بانتظار الاعتماد") %>
+    <% end %>
+  </section>
+</div>
+
+<%# The market: سوق أجهور and عقارات وأراضي. %>
+<div class="stats">
+  <%= link_to admin_listings_path(section: "market", status: "active"), class: "stat" do %>
+    <span class="label">إعلانات السوق المنشورة</span>
+    <span class="value"><%= @real_estate[:market] %></span>
+  <% end %>
+  <%= link_to admin_listings_path(section: "real_estate", status: "active"), class: "stat" do %>
+    <span class="label">عقارات وأراضي منشورة</span>
+    <span class="value"><%= @real_estate[:live] %></span>
+    <span class="sub"><%= @real_estate[:for_sale] %> بيع · <%= @real_estate[:for_rent] %> إيجار</span>
+    <% if @real_estate[:pending].positive? %>
+      <span class="sub waiting"><%= @real_estate[:pending] %> بانتظار المراجعة</span>
+    <% end %>
+  <% end %>
+  <%= link_to admin_listings_path(section: "real_estate", status: "rented"), class: "stat" do %>
+    <span class="label">عقارات اتأجرت</span>
+    <span class="value"><%= @real_estate[:rented] %></span>
+  <% end %>
+  <%= link_to admin_wanted_requests_path(status: "active"), class: "stat" do %>
+    <span class="label">طلبات «مطلوب» المنشورة</span>
+    <span class="value"><%= @real_estate[:wanted] %></span>
+    <% if @stats[:pending_wanted].positive? %>
+      <span class="sub waiting"><%= @stats[:pending_wanted] %> بانتظار المراجعة</span>
+    <% end %>
+  <% end %>
+</div>
+
+<div class="grid grid-wide">
+  <section class="card">
+    <h2 class="mb-4">العقارات حسب النوع</h2>
+    <% if @real_estate[:by_type].any? %>
+      <% busiest_type = @real_estate[:by_type].first.last %>
+      <div class="bars">
+        <% @real_estate[:by_type].each do |name, count| %>
+          <div class="bar-row">
+            <div class="bar-head"><span><%= name %></span><b><%= count %></b></div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: <%= (count * 100.0 / busiest_type).round %>%"></div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <%= empty_state("لا توجد عقارات منشورة بعد") %>
     <% end %>
   </section>
 </div>

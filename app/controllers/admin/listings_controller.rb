@@ -4,8 +4,10 @@ module Admin
     allow_reviewers :index, :show, :destroy, :approve, :reject, :inspection, :bulk_approve, :bulk_destroy
 
     def index
-      scope = Listing.includes(:category, :owner, images: { file_attachment: :blob }).order(created_at: :desc, id: :desc)
+      scope = Listing.includes({ category: :parent }, :owner, images: { file_attachment: :blob })
+                     .order(created_at: :desc, id: :desc)
       scope = scope.where(status: params[:status]) if Listing.statuses.key?(params[:status])
+      scope = in_section(scope)
       scope = scope.where.not(flagged_at: nil) if params[:flagged].present?
       scope = scope.search(params[:q]) if params[:q].present?
 
@@ -65,6 +67,20 @@ module Admin
     end
 
     private
+
+    # عقارات وأراضي or the rest of the market, then one sub-type and the deal (real estate only).
+    def in_section(scope)
+      @real_estate_types = ListingCategory.real_estate.where.not(parent_id: nil).ordered
+      case params[:section]
+      when "real_estate"
+        scope = scope.where(category_id: ListingCategory.real_estate.select(:id))
+        scope = scope.where(category_id: params[:category_id]) if @real_estate_types.map { _1.id.to_s }.include?(params[:category_id])
+        scope = scope.where(deal_type: params[:deal_type]) if Listing.deal_types.key?(params[:deal_type])
+        scope
+      when "market" then scope.without_real_estate
+      else scope
+      end
+    end
 
     def set_listing
       @listing = Listing.find(params[:id])

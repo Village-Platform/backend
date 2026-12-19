@@ -34,4 +34,40 @@ RSpec.describe "Admin real estate listings", type: :request do
     expect(response.body).to include("شقة اتأجرت", "اتأجر")
     expect(response.body).not_to include("شقة لسه متاحة")
   end
+
+  it "splits the list into real estate and the rest of the market, by sub-type and deal" do
+    flat = create(:listing, :flat, :active, title: "شقة للإيجار")
+    land = create(:listing, :farm_land, :active, title: "أرض على الطريق")
+    create(:listing, :active, title: "موبايل مستعمل")
+
+    get "/admin/listings", params: { section: "real_estate" }
+    expect(response.body).to include("شقة للإيجار", "أرض على الطريق", "عقارات وأراضي")
+    expect(response.body).not_to include("موبايل مستعمل")
+
+    get "/admin/listings", params: { section: "real_estate", category_id: flat.category_id }
+    expect(response.body).to include("شقة للإيجار")
+    expect(response.body).not_to include("أرض على الطريق")
+
+    get "/admin/listings", params: { section: "real_estate", deal_type: land.deal_type }
+    expect(response.body).to include("أرض على الطريق")
+    expect(response.body).not_to include("شقة للإيجار")
+
+    get "/admin/listings", params: { section: "market" }
+    expect(response.body).to include("موبايل مستعمل")
+    expect(response.body).not_to include("شقة للإيجار", "أرض على الطريق")
+  end
+
+  it "shows the market and real estate on the dashboard" do
+    create(:listing, :flat, :active)
+    create(:listing, :farm_land)
+    create(:listing, :active)
+
+    get "/admin"
+
+    expect(response.body).to include("إعلانات السوق بانتظار المراجعة", "طلبات «مطلوب» بانتظار المراجعة",
+                                     "عقارات وأراضي منشورة", "عقارات اتأجرت", "العقارات حسب النوع", "شقة")
+    tile = Nokogiri::HTML(response.body).css(".stat").find { _1.at_css(".label").text == "عقارات وأراضي منشورة" }
+    expect(tile.at_css(".value").text).to eq("1")
+    expect(tile.text).to include("1 بانتظار المراجعة")
+  end
 end
