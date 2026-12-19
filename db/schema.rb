@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -158,8 +158,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.text "description"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "for_everyone", default: false, null: false
+    t.text "allowed_phones"
+    t.integer "percent"
+    t.string "min_app_version"
+    t.string "platforms", default: [], null: false, array: true
     t.index ["key"], name: "index_feature_flags_on_key", unique: true
     t.check_constraint "key::text ~ '^[a-z][a-z0-9_]*$'::text", name: "feature_flags_key_format"
+    t.check_constraint "percent IS NULL OR percent >= 0 AND percent <= 100", name: "feature_flags_percent_range"
   end
 
   create_table "firm_advertisements", force: :cascade do |t|

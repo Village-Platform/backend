@@ -52,9 +52,8 @@ Differences from production (`kustomization.yaml` and its patches): no `db-backu
 ## DorfSys: staging talks to DorfSys staging, always
 
 `config.yaml` sets `DORFSYS_API_URL=https://staging-api.dorfsys.com` (what `GET /api/v1/app_config` hands the
-app) and `FEATURE_FLAGS_ENV=staging`, which selects the `staging:` section of `config/feature_flags.yml`:
-`food_ordering` is open to every signed-in user there (production's user ids mean someone else in staging's
-database). Production's rules are unchanged.
+app). Flags live in each database, so staging has its own: tick "for everyone" on `food_ordering` at
+`/admin/feature_flags` there (production's testers are not copied).
 
 The secret needs its own keys, **never production's**, and DorfSys staging must hold the matching halves.
 One script does the Aghour side, from your laptop:

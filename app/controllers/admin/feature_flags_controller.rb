@@ -58,7 +58,7 @@ module Admin
     end
 
     def flag_params
-      params.require(:feature_flag).permit(:key, :description, :enabled)
+      params.require(:feature_flag).permit(:key, :description, :enabled, :for_everyone, :allowed_phones, :percent, :min_app_version, platforms: [])
     end
   end
 end

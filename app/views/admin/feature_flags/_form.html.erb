@@ -10,6 +10,31 @@
   </div>
   <div class="field full"><%= f.label :description, "الوصف" %><%= f.text_area :description, rows: 2 %></div>
   <div class="field checkbox full"><%= f.check_box :enabled %><%= f.label :enabled, "مفعّلة (تظهر في التطبيق)" %></div>
+  <div class="field checkbox full"><%= f.check_box :for_everyone %><%= f.label :for_everyone, "لجميع المستخدمين (بمن فيهم الزوار)" %></div>
+  <div class="field full">
+    <%= f.label :allowed_phones, "أرقام الهواتف المسموح لها" %>
+    <%= f.text_area :allowed_phones, rows: 6, dir: "ltr", placeholder: "01012345678\n01112345678" %>
+    <small class="cell-sub">رقم في كل سطر، بأي صيغة (+2010… أو 010…). يُتجاهل عند تفعيل «لجميع المستخدمين». لا تعمل إلا مع «مفعّلة».</small>
+  </div>
+  <div class="field">
+    <%= f.label :percent, "نسبة من المستخدمين المسجلين (٪)" %>
+    <%= f.number_field :percent, min: 0, max: 100, step: 1, dir: "ltr" %>
+    <small class="cell-sub">ثابتة: رفع النسبة يضيف مستخدمين ولا يُخرج أحدًا.</small>
+  </div>
+  <div class="field">
+    <%= f.label :min_app_version, "أقل إصدار للتطبيق" %>
+    <%= f.text_field :min_app_version, dir: "ltr", placeholder: "10.1.0" %>
+    <small class="cell-sub">قيد على الجميع، للتوافق فقط. اتركه فارغًا لأي إصدار.</small>
+  </div>
+  <div class="field full">
+    <%= f.label :platforms, "المنصات" %>
+    <div class="flex flex-wrap gap-4">
+      <%= f.collection_check_boxes :platforms, Device::PLATFORMS, :itself, :itself, include_hidden: true do |b| %>
+        <label class="inline-flex items-center gap-2"><%= b.check_box %> <span dir="ltr"><%= b.text %></span></label>
+      <% end %>
+    </div>
+    <small class="cell-sub">قيد على الجميع، للتوافق فقط. اترك الكل غير محدد لأي منصة.</small>
+  </div>
   </div>
   <div class="form-actions">
     <%= f.submit "حفظ", class: "btn" %>

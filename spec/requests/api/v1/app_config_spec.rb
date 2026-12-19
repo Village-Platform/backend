@@ -22,7 +22,7 @@ RSpec.describe "App config API", type: :request do
     end
 
     it "reflects the flags managed from the dashboard, without authentication" do
-      create(:feature_flag, key: "beta_feature", enabled: true)
+      create(:feature_flag, key: "beta_feature", enabled: true, for_everyone: true)
       create(:feature_flag, key: "reviews", enabled: false)
 
       get "/api/v1/app_config"
@@ -67,40 +67,31 @@ RSpec.describe "App config API", type: :request do
       expect(response.headers["Vary"]).to include("Authorization", "X-App-Version", "X-Platform", "X-Installation-Id")
     end
 
-    describe "features worked out for the caller (config/feature_flags.yml)" do
+    describe "features worked out for the caller" do
       let(:tester) { create(:user) }
+      let(:guest) { { "Authorization" => "Bearer #{JsonWebToken.encode({ typ: 'guest' })}" } }
 
-      around do |example|
-        with_feature_rules("food_ordering" => { "rules" => [ { "user_ids" => [ tester.id ] } ] }) { example.run }
-      end
+      before { create(:feature_flag, key: "food_ordering", enabled: true, allowed_phones: tester.phone) }
 
-      before { create(:feature_flag, key: "food_ordering", enabled: true) }
-
-      it "turns food ordering on for a listed user only, from the token the app already sends" do
+      it "turns food ordering on for a listed phone only, from the token the app already sends" do
         get "/api/v1/app_config", headers: auth_headers(tester)
         expect(json["data"]["features"]).to include("food_ordering" => true)
 
         get "/api/v1/app_config", headers: auth_headers(create(:user))
         expect(json["data"]["features"]).to include("food_ordering" => false)
 
-        get "/api/v1/app_config", headers: { "Authorization" => "Bearer #{JsonWebToken.encode({ typ: 'guest' })}" }
+        get "/api/v1/app_config", headers: guest
         expect(json["data"]["features"]).to include("food_ordering" => false)
       end
 
       it "shows the restaurants to everyone, guests included, while ordering stays with the testers" do
-        create(:feature_flag, key: "food_browsing", enabled: true)
+        create(:feature_flag, key: "food_browsing", enabled: true, for_everyone: true)
 
-        with_feature_rules("food_browsing" => { "rules" => [ { "everyone" => true } ] },
-                           "food_ordering" => { "rules" => [ { "user_ids" => [ tester.id ] } ] }) do
-          get "/api/v1/app_config", headers: auth_headers(create(:user))
-          expect(json["data"]["features"]).to include("food_browsing" => true, "food_ordering" => false)
+        get "/api/v1/app_config", headers: guest
+        expect(json["data"]["features"]).to include("food_browsing" => true, "food_ordering" => false)
 
-          get "/api/v1/app_config", headers: { "Authorization" => "Bearer #{JsonWebToken.encode({ typ: 'guest' })}" }
-          expect(json["data"]["features"]).to include("food_browsing" => true, "food_ordering" => false)
-
-          get "/api/v1/app_config", headers: auth_headers(tester)
-          expect(json["data"]["features"]).to include("food_browsing" => true, "food_ordering" => true)
-        end
+        get "/api/v1/app_config", headers: auth_headers(tester)
+        expect(json["data"]["features"]).to include("food_browsing" => true, "food_ordering" => true)
       end
 
       it "keeps it off for everyone when the dashboard switch is off" do

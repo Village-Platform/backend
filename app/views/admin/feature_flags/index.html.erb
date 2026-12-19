@@ -18,9 +18,12 @@
             <td class="cell-main"><code dir="ltr"><%= flag.key %></code></td>
             <td>
               <%= flag.description.presence || tag.span("—", class: "cell-sub") %>
-              <% if FeatureFlags.rollout.keys.include?(flag.key) %>
-                <div class="cell-sub">تشغيلها هنا يفعّلها فقط لمن تحددهم قواعد <code dir="ltr">config/feature_flags.yml</code></div>
-              <% end %>
+              <div class="cell-sub">
+                <%= flag.for_everyone? ? "لجميع المستخدمين" : "#{flag.phones.size} رقم مسموح" %>
+                <%= " · #{flag.percent}٪" if flag.percent %>
+                <%= " · ≥ #{flag.min_app_version}" if flag.min_app_version %>
+                <%= " · #{flag.platforms.join('، ')}" if flag.platforms.any? %>
+              </div>
             </td>
             <td>
               <% if current_admin.super_admin? %>
