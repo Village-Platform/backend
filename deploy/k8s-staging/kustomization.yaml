@@ -21,4 +21,4 @@ patches:
 # newTag here is not what runs: bin/deploy staging sets it on the `staging` branch, which Argo CD applies.
 images:
   - name: village-platform
-    newTag: "c7441f6"
+    newTag: "65e3f7e"

@@ -44,7 +44,7 @@ spec:
             failureThreshold: 24
           readinessProbe:
             httpGet: { path: /up, port: 3000 }
-            periodSeconds: 10
+            periodSeconds: 30
           livenessProbe:
             httpGet: { path: /up, port: 3000 }
             periodSeconds: 20
