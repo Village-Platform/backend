@@ -1,7 +1,23 @@
-<%= page_header @request.title, subtitle: "مطلوب — #{@request.category.name}" do %>
+<%= page_header @request.title, subtitle: "طلبات الشراء والإيجار — #{@request.category.name}" do %>
   <%= enum_badge(WantedRequest, :status, @request.status) %>
   <% if @request.pending? || @request.rejected? %>
     <%= button_to approve_admin_wanted_request_path(@request), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> نشر الطلب<% end %>
+  <% end %>
+  <% if current_admin.super_admin? %>
+    <%= link_to edit_admin_wanted_request_path(@request), class: "btn btn-ghost" do %><%= icon(:edit, size: 16) %> تعديل<% end %>
+    <% if @request.status.in?(%w[ active expired closed ]) %>
+      <% days = ArabicText.digits(MarketSettings.wanted_request_days) %>
+      <%= button_to republish_admin_wanted_request_path(@request), method: :patch, class: "btn btn-ghost",
+            form: { data: { confirm: "#{@request.active? ? "تجديد" : "إعادة نشر"} الطلب لمدة #{days} يوماً من الآن؟", confirm_detail: "بدون مراجعة وبدون إشعار لصاحبه." } } do %>
+        <%= icon(:restore, size: 16) %> <%= @request.active? ? "تجديد المدة" : "إعادة النشر" %>
+      <% end %>
+    <% end %>
+    <% if @request.pending? || @request.active? %>
+      <%= button_to mark_closed_admin_wanted_request_path(@request), method: :patch, class: "btn btn-ghost",
+            form: { data: { confirm: "قفل الطلب؟", confirm_detail: "يختفي من القائمة كأن صاحبه قفله." } } do %>
+        <%= icon(:close, size: 16) %> قفل الطلب
+      <% end %>
+    <% end %>
   <% end %>
   <%= button_to admin_wanted_request_path(@request), method: :delete, class: "btn btn-danger",
         form: { data: { confirm: "حذف الطلب نهائياً؟", confirm_tone: "danger" } } do %>
@@ -12,7 +28,7 @@
 <% if @request.pending? || @request.active? %>
   <section class="card mb-4">
     <div class="card-header"><h2><%= @request.pending? ? "مراجعة الطلب" : "إيقاف الطلب" %></h2></div>
-    <p><small>النشر يُظهر الطلب في «مطلوب» لمدة <%= WantedRequest::DURATION.in_days.to_i %> يوماً ويرسل إشعاراً لصاحبه.</small></p>
+    <p><small>النشر يُظهر الطلب في «طلبات الشراء والإيجار» لمدة <%= ArabicText.digits(MarketSettings.wanted_request_days) %> يوماً ويرسل إشعاراً لصاحبه.</small></p>
     <%= form_with url: reject_admin_wanted_request_path(@request), method: :patch, data: { confirm: "رفض هذا الطلب؟" } do |f| %>
       <div class="field">
         <%= f.label :preset, "سبب الرفض" %>
@@ -41,6 +57,7 @@
           <dt>سبب الرفض</dt><dd class="text-bad"><%= @request.rejection_reason %></dd>
         <% end %>
         <% if @request.expires_at %><dt>ينتهي في</dt><dd><%= fmt_time(@request.expires_at) %></dd><% end %>
+        <% if @request.closed_at %><dt>اتقفل في</dt><dd><%= fmt_time(@request.closed_at) %></dd><% end %>
         <dt>تاريخ الإضافة</dt><dd><%= fmt_time(@request.created_at) %></dd>
       </dl>
     </section>

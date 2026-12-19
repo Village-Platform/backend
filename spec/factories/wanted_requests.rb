@@ -46,7 +46,7 @@ FactoryBot.define do
     trait :active do
       status { :active }
       approved_at { Time.current }
-      expires_at { WantedRequest::DURATION.from_now }
+      expires_at { MarketSettings.wanted_request_duration.from_now }
     end
   end
 end

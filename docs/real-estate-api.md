@@ -2,7 +2,7 @@
 
 The real estate section of the market, for the Android app. Real estate listings **are** marketplace
 listings (`docs/marketplace-api.md`): same endpoints, statuses, photos, favorites, reports, review,
-expiry and notifications. They add a sub-type, a deal, structured attributes, and the "مطلوب" and
+expiry and notifications. They add a sub-type, a deal, structured attributes, and the "طلبات الشراء والإيجار" and
 "نبهني" features.
 
 Paths are under `/api/v1`. Every call carries `Authorization: Bearer <token>`; **user** means a
@@ -23,7 +23,7 @@ Posting straight into the section answers `422` with "اختار نوع العق
 | listing JSON (all listing endpoints) | new fields (below); `condition` is `null` for real estate |
 | `POST /me/listings/:id/rented`, `POST /me/listings/:id/available` | **new** |
 | `POST /listings/:id/report` | new reasons `already_closed`, `fake` |
-| `GET/POST /wanted_requests`, `GET /wanted_requests/:id`, `GET /wanted_requests/:id/contact` | **new** (مطلوب) |
+| `GET/POST /wanted_requests`, `GET /wanted_requests/:id`, `GET /wanted_requests/:id/contact` | **new** (طلبات الشراء والإيجار) |
 | `GET /me/wanted_requests`, `POST /me/wanted_requests/:id/close` | **new** |
 | `GET/POST /me/saved_searches`, `PATCH/DELETE /me/saved_searches/:id`, `POST /me/saved_searches/:id/open` | **new** (نبهني) |
 | `PATCH /admin/listings/:id/inspection` | **new**, reviewers |
@@ -295,7 +295,7 @@ expiry work as for any listing.
 - `PATCH /admin/listings/:id/inspection` `{ "is_inspected": true }` (reviewers) marks تمت المعاينة;
   `false` takes it off. Answers the admin listing JSON, which shows the attributes (`attribute_rows`).
 
-## مطلوب (wanted requests)
+## طلبات الشراء والإيجار (wanted requests)
 
 What residents are looking for. Reviewed like listings, shown **30 days** after approval
 (`MARKETPLACE_WANTED_REQUEST_DAYS`), at most **3** open (pending or active) per user
@@ -421,7 +421,7 @@ push, except the listing owner's own:
 
 - "إعلان جديد يناسبك" / "إعلان جديد يناسب تنبيه «شقة للإيجار»: شقة أوضتين للإيجار" (kind
   `saved_search_match`);
-- at most **one push per saved search per hour** (`MARKETPLACE_SAVED_SEARCH_PUSH_GAP_MINUTES`).
+- at most **one push per saved search per hour** (set on the dashboard's إعدادات السوق page).
   Matches inside the hour are sent together when it ends: "إعلانين جداد تناسب تنبيه «شقة للإيجار»"
   (kind `saved_search_matches`), or the single listing if only one is left in the market.
 

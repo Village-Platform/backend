@@ -1,6 +1,6 @@
 module SavedSearches
   # Tells a saved search's owner about a newly approved listing that matches it, at most one push
-  # per search per SavedSearch::PUSH_GAP:
+  # per search per MarketSettings.saved_search_push_gap:
   #
   # - outside the gap: a push for this listing now ("إعلان جديد يناسب تنبيه «…»: …");
   # - inside it: the match waits (pending_since) and SavedSearchDigestJob sends one push when the
@@ -19,7 +19,7 @@ module SavedSearches
           next if search.pending_since
 
           search.update!(pending_since: listing.first_approved_at || Time.current)
-          SavedSearchDigestJob.set(wait_until: search.last_notified_at + SavedSearch::PUSH_GAP).perform_later(search.id)
+          SavedSearchDigestJob.set(wait_until: search.last_notified_at + MarketSettings.saved_search_push_gap).perform_later(search.id)
         elsif search.pending_since
           flush(search) # a digest that ran late: this match goes out with the ones waiting
         else
@@ -32,13 +32,13 @@ module SavedSearches
     def digest(search)
       search.with_lock do
         next if search.pending_since.nil?
-        next SavedSearchDigestJob.set(wait_until: search.last_notified_at + SavedSearch::PUSH_GAP).perform_later(search.id) if inside_gap?(search)
+        next SavedSearchDigestJob.set(wait_until: search.last_notified_at + MarketSettings.saved_search_push_gap).perform_later(search.id) if inside_gap?(search)
 
         flush(search)
       end
     end
 
-    def inside_gap?(search) = search.last_notified_at.present? && search.last_notified_at > SavedSearch::PUSH_GAP.ago
+    def inside_gap?(search) = search.last_notified_at.present? && search.last_notified_at > MarketSettings.saved_search_push_gap.ago
 
     def flush(search)
       matches = search.listings.where(first_approved_at: search.pending_since..).where.not(owner_id: search.user_id)

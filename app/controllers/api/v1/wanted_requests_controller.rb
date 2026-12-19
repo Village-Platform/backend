@@ -1,6 +1,6 @@
 module Api
   module V1
-    # مطلوب: what residents are looking for in the real estate section.
+    # طلبات الشراء والإيجار: what residents are looking for in the real estate section.
     class WantedRequestsController < BaseController
       before_action :authenticate_user!, only: %i[create contact]
 

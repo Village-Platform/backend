@@ -1,4 +1,4 @@
-# A wanted request (مطلوب). Never carries the requester's phone: that comes only from
+# A wanted request (طلبات الشراء والإيجار). Never carries the requester's phone: that comes only from
 # GET /wanted_requests/:id/contact, for signed-in users. Expects
 # `category: [ :attribute_definitions, { parent: :attribute_definitions } ]` preloaded on lists.
 class WantedRequestSerializer

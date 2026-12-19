@@ -62,8 +62,8 @@ RSpec.describe "Marketplace limits and safety", type: :request do
       expect(listing.reload).to be_pending
     end
 
-    it "follows the configured number" do
-      stub_const("Listing::MAX_OPEN", 2)
+    it "follows the number set on the dashboard" do
+      AppSetting.create!(key: "market_max_open_listings", value: "2")
       create_list(:listing, 2, owner:)
 
       create_listing

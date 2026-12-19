@@ -9,7 +9,7 @@ module Admin
 
     def update
       submitted = params.fetch(:settings, {}).permit(*AppSetting::DEFINITIONS.keys).to_h
-      invalid = AppSetting.update_all_from(submitted)
+      invalid = AppSetting.update_all_from(submitted, AppSetting::GROUPS.keys)
       if invalid.empty?
         redirect_to admin_app_settings_path, notice: "تم حفظ الإعدادات. تصل للتطبيق خلال ٥ دقائق."
       else

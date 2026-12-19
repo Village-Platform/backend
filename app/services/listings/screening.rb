@@ -1,5 +1,5 @@
 module Listings
-  # Flags a listing whose title or description names a blocked item (config/marketplace.yml) for
+  # Flags a listing whose title or description names a blocked item (MarketSettings.blocked_words) for
   # the reviewers, without rejecting it: flagged_at and flag_reason are set, and an active listing
   # goes back to pending, out of the market until a reviewer looks. Call it before the save of a
   # create or an edit; the reviewer's decision clears the flag (Listings::Review).

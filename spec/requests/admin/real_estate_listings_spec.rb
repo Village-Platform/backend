@@ -64,7 +64,7 @@ RSpec.describe "Admin real estate listings", type: :request do
 
     get "/admin"
 
-    expect(response.body).to include("إعلانات السوق بانتظار المراجعة", "طلبات «مطلوب» بانتظار المراجعة",
+    expect(response.body).to include("إعلانات السوق بانتظار المراجعة", "طلبات الشراء والإيجار بانتظار المراجعة",
                                      "عقارات وأراضي منشورة", "عقارات اتأجرت", "العقارات حسب النوع", "شقة")
     tile = Nokogiri::HTML(response.body).css(".stat").find { _1.at_css(".label").text == "عقارات وأراضي منشورة" }
     expect(tile.at_css(".value").text).to eq("1")

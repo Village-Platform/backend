@@ -77,18 +77,23 @@ Rails.application.routes.draw do
     resources :firm_advertisements, except: :show do
       delete :bulk_destroy, on: :collection
     end
-    resources :listings, only: %i[index show destroy] do
+    resources :listings, only: %i[index show edit update destroy] do
       collection do
         patch :bulk_approve
         delete :bulk_destroy
+        patch :bulk_restore
       end
       member do
         patch :approve
         patch :reject
         patch :inspection
+        patch :republish
+        patch :expire
+        patch :mark_closed
+        patch :restore
       end
     end
-    resources :wanted_requests, only: %i[index show destroy] do
+    resources :wanted_requests, only: %i[index show edit update destroy] do
       collection do
         patch :bulk_approve
         delete :bulk_destroy
@@ -96,8 +101,24 @@ Rails.application.routes.draw do
       member do
         patch :approve
         patch :reject
+        patch :republish
+        patch :mark_closed
       end
     end
+    resources :listing_categories do
+      collection do
+        patch :bulk_activate
+        patch :bulk_deactivate
+        delete :bulk_destroy
+      end
+      member do
+        patch :toggle
+      end
+    end
+    resources :listing_reports, only: %i[index destroy] do
+      delete :bulk_destroy, on: :collection
+    end
+    resources :saved_searches, only: :index
     resources :articles do
       collection do
         patch :bulk_approve
@@ -126,6 +147,7 @@ Rails.application.routes.draw do
       end
     end
     resource :app_settings, only: %i[ show update ]
+    resource :market_settings, only: %i[ show update ] # MarketSettings
     resources :feature_flags, except: :show do
       collection do
         patch :bulk_enable
@@ -209,7 +231,7 @@ Rails.application.routes.draw do
       resources :listings, only: %i[index show create], concerns: :favoritable do
         resource :report, only: :create, controller: "listing_reports"
       end
-      # مطلوب: what residents are looking for. contact = "عندي اللي بيدوّر عليه".
+      # طلبات الشراء والإيجار: what residents are looking for. contact = "عندي اللي بيدوّر عليه".
       resources :wanted_requests, only: %i[index show create] do
         get :contact, on: :member
       end

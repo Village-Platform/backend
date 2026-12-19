@@ -198,7 +198,7 @@ module Admin
     # link on the page to another domain — the operator lands on a genuine page and the first
     # thing they click takes them off-site — and a `?controller=`/`?action=` pair reroutes
     # them or raises UrlGenerationError.
-    FILTER_KEYS = %i[ q status role kind category_id section deal_type deleted page per_page ].freeze
+    FILTER_KEYS = %i[ q status role kind category_id section deal_type deleted flagged listing_category_id reason enabled page per_page ].freeze
 
     # Soft-deleted records stay listable, so they need a visible marker.
     def deleted_badge(record)

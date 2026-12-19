@@ -1,4 +1,5 @@
-# Marketplace (سوق أجهور) settings, read once at boot into Rails.configuration.x.marketplace.
+# Marketplace (سوق أجهور) settings: the defaults of MarketSettings. A super admin overrides any of them
+# on the dashboard ("إعدادات السوق", no deploy); read them through MarketSettings, never from here.
 # The numbers can be overridden per environment with the ENV variables named beside them.
 shared:
   # How long an approved or renewed listing stays in the market.
@@ -12,7 +13,7 @@ shared:
   # Real estate (عقارات وأراضي): how long an approved listing stays, and how many photos it takes.
   real_estate_listing_days: <%= ENV.fetch("MARKETPLACE_REAL_ESTATE_LISTING_DAYS", 60) %>
   real_estate_max_images: <%= ENV.fetch("MARKETPLACE_REAL_ESTATE_MAX_IMAGES", 10) %>
-  # Wanted requests (مطلوب): how long an approved one stays, and how many one user may have open.
+  # Wanted requests (طلبات الشراء والإيجار): how long an approved one stays, and how many one user may have open.
   wanted_request_days: <%= ENV.fetch("MARKETPLACE_WANTED_REQUEST_DAYS", 30) %>
   max_open_wanted_requests: <%= ENV.fetch("MARKETPLACE_MAX_OPEN_WANTED_REQUESTS", 3) %>
   # Saved searches (نبهني): how many one user keeps, and the shortest gap between two pushes of one.

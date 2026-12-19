@@ -6,7 +6,8 @@ module RealEstate
   # sync! creates what is missing and updates labels, options and limits in place, matching on the
   # category `key` and the definition `key`, so it is safe to run again (seeds, the data migration,
   # bin/rails marketplace:sync_real_estate). It never deletes a definition: listings may hold its
-  # values.
+  # values. The categories' names, icons, order and visibility are the dashboard's once they exist
+  # (/admin/listing_categories): sync! sets them only on a category it creates.
   module Catalog
     ROOT_KEY = "real_estate"
 
@@ -108,12 +109,16 @@ module RealEstate
     end
 
     # A category made in the dashboard under the same name is adopted (names are unique), so a
-    # clash cannot stop the data migration.
+    # clash cannot stop the data migration. One that has its key keeps the name and icon the
+    # dashboard gave it.
     def self.upsert_category(attrs, parent:, position:)
-      category = ListingCategory.find_by(key: attrs[:key]) ||
-        ListingCategory.where(key: nil).find_by("LOWER(name) = LOWER(?)", attrs[:name]) ||
-        ListingCategory.new(position:)
-      category.update!(key: attrs[:key], name: attrs[:name], icon: attrs[:icon], parent:)
+      if (category = ListingCategory.find_by(key: attrs[:key]))
+        category.update!(parent:)
+      else
+        category = ListingCategory.where(key: nil).find_by("LOWER(name) = LOWER(?)", attrs[:name]) ||
+          ListingCategory.new(position:)
+        category.update!(key: attrs[:key], name: attrs[:name], icon: attrs[:icon], parent:)
+      end
       category
     end
 

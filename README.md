@@ -252,9 +252,10 @@ bin/rails marketplace:expire_listings
 # In production the listing-expiry CronJob calls GET /internal/cron/listing_expiry at 03:00 Cairo.
 ```
 
-The listing duration, the per-user limits (5 pending or active, 10 new a day), the report threshold and
-the blocked words are in `config/marketplace.yml`; each number can be overridden with the ENV variable
-named there (`MARKETPLACE_LISTING_DAYS`, `MARKETPLACE_MAX_OPEN_LISTINGS`, …).
+The listing duration, the per-user limits (5 pending or active, 10 new a day), the report threshold,
+the blocked words and the طلبات الشراء والإيجار and نبهني limits are set by super admins at `/admin/market_settings`
+(`MarketSettings`, no deploy). A field left empty takes `config/marketplace.yml`'s value, which the
+ENV variable named there overrides (`MARKETPLACE_LISTING_DAYS`, `MARKETPLACE_MAX_OPEN_LISTINGS`, …).
 
 ## Deploy
 

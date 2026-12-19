@@ -50,11 +50,22 @@ class ListingCategory < ApplicationRecord
   validates :key, uniqueness: true, format: { with: /\A[a-z][a-z0-9_]*\z/ }, allow_nil: true
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :one_level_deep
+  validate :known_category_stays_in_place, on: :update
+  before_destroy :keep_known_category
+
+  # The market's own icons: the keys the apps map to a built-in symbol (real estate's are its keys).
+  ICONS = { "phones" => "موبايلات", "appliances" => "أجهزة منزلية", "furniture" => "أثاث",
+            "vehicles" => "عربيات", "livestock" => "مواشي", "agriculture" => "زراعة",
+            "clothes" => "ملابس", "other" => "أخرى" }.freeze
 
   def real_estate? = key == RealEstate::Catalog::ROOT_KEY || parent&.key == RealEstate::Catalog::ROOT_KEY
 
   # The sub-type's key (flat, farm_land, …), or nil outside the real estate section.
   def sub_type = real_estate? && parent_id ? key : nil
+
+  # The code knows it by its key (the real estate section and its sub-types): it can be renamed,
+  # reordered and hidden on the dashboard, never deleted or moved.
+  def known? = key.present?
 
   # Has sub-types: listings go in one of those.
   def parent_category? = children.loaded? ? children.any? : children.exists?
@@ -67,8 +78,8 @@ class ListingCategory < ApplicationRecord
     (parent ? parent.attribute_definitions.to_a : []) + attribute_definitions.to_a
   end
 
-  def max_images = real_estate? ? Listing::CONFIG.real_estate_max_images : Listing::MAX_IMAGES
-  def listing_duration = real_estate? ? Listing::CONFIG.real_estate_listing_days.days : Listing::DURATION
+  def max_images = real_estate? ? MarketSettings.real_estate_max_images : Listing::MAX_IMAGES
+  def listing_duration = real_estate? ? MarketSettings.real_estate_listing_days.days : MarketSettings.listing_duration
 
   # Price units a listing of this sub-type may use, by deal ("sale" / "rent"); empty outside real estate.
   def price_units = RealEstate::Catalog::PRICE_UNITS.fetch(sub_type.to_s, {})
@@ -77,5 +88,16 @@ class ListingCategory < ApplicationRecord
 
   def one_level_deep
     errors.add(:parent, :invalid) if parent && (parent.parent_id || parent_id == id)
+  end
+
+  def known_category_stays_in_place
+    errors.add(:base, "لا يمكن تغيير مفتاح هذا القسم أو مكانه، فالتطبيق يعتمد عليه.") if key_was.present? && (key_changed? || parent_id_changed?)
+  end
+
+  def keep_known_category
+    return unless known?
+
+    errors.add(:base, "«#{name}» يعتمد عليه التطبيق ولا يمكن حذفه. يمكنك إخفاؤه بإلغاء التفعيل.")
+    throw :abort
   end
 end

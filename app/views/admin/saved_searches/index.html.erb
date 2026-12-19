@@ -1,0 +1,46 @@
+<%= page_header "نبهني", subtitle: "#{@meta[:total]} تنبيه — ما يبحث عنه الناس في العقارات، ويصلهم إشعار عند نشر إعلان يناسبه" %>
+
+<div class="flex flex-col gap-3 mb-4">
+  <%= filter_tabs :listing_category_id, @categories.map { [ _1.name, _1.id.to_s ] }, all_label: "كل الأنواع" %>
+  <div class="flex flex-wrap gap-2 items-center justify-between">
+    <%= filter_tabs :enabled, [ [ "شغّال", "true" ], [ "متوقف", "false" ] ] %>
+    <% if %i[ listing_category_id enabled q ].any? { params[_1].present? } %>
+      <%= link_to "إلغاء الفلاتر", admin_saved_searches_path, class: "btn btn-ghost btn-sm text-xs" %>
+    <% end %>
+  </div>
+  <%= form_with url: admin_saved_searches_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
+    <% %i[ listing_category_id enabled ].each do |key| %>
+      <%= f.hidden_field key, value: params[key] if params[key].present? %>
+    <% end %>
+    <%= f.search_field :q, value: params[:q], placeholder: "اسم التنبيه", class: "w-56", "aria-label": "بحث" %>
+    <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "بحث" do %><%= icon(:search, size: 16) %><% end %>
+  <% end %>
+</div>
+
+<div class="tbl">
+  <% if @searches.any? %>
+    <table>
+      <thead>
+        <tr><th>التنبيه</th><th>النوع</th><th>المستخدم</th><th>شغّال</th><th>آخر إشعار</th><th>تاريخ الإضافة</th></tr>
+      </thead>
+      <tbody>
+        <% @searches.each do |search| %>
+          <tr>
+            <td>
+              <span class="cell-main"><%= search.label %></span>
+              <span class="cell-sub"><%= search.summary.presence || "بدون فلاتر إضافية" %></span>
+            </td>
+            <td><%= search.category.name %></td>
+            <td><%= record_link(search.user) %></td>
+            <td><%= check_mark(search.is_enabled, label: search.is_enabled ? "شغّال" : "متوقف") %></td>
+            <td class="tabular-nums"><%= search.last_notified_at ? fmt_time(search.last_notified_at) : "—" %></td>
+            <td class="tabular-nums"><%= fmt_date(search.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("لا توجد تنبيهات") %>
+  <% end %>
+</div>
+<%= render "admin/shared/pagination", pagy: @pagy %>

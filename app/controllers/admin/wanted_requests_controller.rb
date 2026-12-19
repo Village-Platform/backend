@@ -1,7 +1,7 @@
 module Admin
-  # مطلوب: reviewing what residents ask for, through the same service as the admin API.
+  # طلبات الشراء والإيجار (wanted requests): reviewing what residents ask for, through the same service as the admin API.
   class WantedRequestsController < BaseController
-    before_action :set_request, only: %i[show destroy approve reject]
+    before_action :set_request, only: %i[show edit update destroy approve reject republish mark_closed]
     allow_reviewers :index, :show, :destroy, :approve, :reject, :bulk_approve, :bulk_destroy
 
     def index
@@ -13,6 +13,31 @@ module Admin
     end
 
     def show; end
+
+    # What a reviewer may set right: the text, the type, the deal and the budget. No review and no
+    # notification.
+    def edit
+      @categories = types
+    end
+
+    def update
+      @categories = types
+      @request.assign_attributes(request_params)
+      if @request.category_id_changed? && @categories.exclude?(@request.category)
+        @request.errors.add(:category, :inclusion)
+      end
+      if @request.errors.none? && @request.save
+        redirect_to admin_wanted_request_path(@request), notice: "تم حفظ التعديلات على الطلب."
+      else
+        render :edit, status: :unprocessable_content
+      end
+    end
+
+    def republish
+      moderate(:republish, "تم نشر الطلب لمدة #{ArabicText.digits(MarketSettings.wanted_request_days)} يوماً.")
+    end
+
+    def mark_closed = moderate(:close, "تم قفل الطلب.")
 
     def destroy
       WantedRequests::Review.remove(request: @request, reviewer: current_admin)
@@ -53,6 +78,19 @@ module Admin
     end
 
     private
+
+    def moderate(action, notice)
+      WantedRequests::Moderate.public_send(action, @request)
+      redirect_back_or_to admin_wanted_request_path(@request), notice:
+    rescue Listings::StateError
+      redirect_back_or_to admin_wanted_request_path(@request), alert: "لا يمكن تنفيذ هذا الإجراء على الطلب في حالته الحالية."
+    end
+
+    def types = ListingCategory.real_estate.where.not(parent_id: nil).ordered
+
+    def request_params
+      params.require(:wanted_request).permit(:title, :details, :category_id, :deal_type, :budget_max)
+    end
 
     def set_request
       @request = WantedRequest.find(params[:id])

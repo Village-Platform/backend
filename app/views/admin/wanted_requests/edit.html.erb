@@ -1,0 +1,25 @@
+<%= page_header "تعديل: #{@request.title_was}", subtitle: "التعديل من هنا لا يعيد الطلب للمراجعة ولا يرسل إشعاراً لصاحبه" %>
+<%= form_with model: [:admin, @request], url: admin_wanted_request_path(@request), scope: :wanted_request, class: "form card" do |f| %>
+  <%= render "admin/shared/errors", record: @request %>
+  <div class="form-grid">
+    <div class="field full"><%= f.label :title, "عنوان الطلب" %><%= f.text_field :title, maxlength: 80, required: true %></div>
+    <div class="field full"><%= f.label :details, "التفاصيل" %><%= f.text_area :details, rows: 4, maxlength: 1000 %></div>
+    <div class="field">
+      <%= f.label :category_id, "نوع العقار" %>
+      <%= f.collection_select :category_id, @categories, :id, :name %>
+    </div>
+    <div class="field">
+      <%= f.label :deal_type, "شراء أو إيجار" %>
+      <%= f.select :deal_type, enum_options(WantedRequest, :deal_type), {}, data: { plain: true } %>
+    </div>
+    <div class="field">
+      <%= f.label :budget_max, "الميزانية لحد (جنيه)" %>
+      <%= f.number_field :budget_max, min: 1, step: 1, dir: "ltr" %>
+      <div class="hint">للإيجار: في الشهر. اتركه فارغاً لو بدون ميزانية.</div>
+    </div>
+  </div>
+  <div class="form-actions">
+    <%= f.submit "حفظ", class: "btn" %>
+    <%= link_to "إلغاء", admin_wanted_request_path(@request), class: "btn btn-ghost" %>
+  </div>
+<% end %>

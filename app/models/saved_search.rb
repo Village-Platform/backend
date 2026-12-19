@@ -27,14 +27,11 @@
 #
 # A user's alert on the real estate market (نبهني): the market's filters (Listings::Filter) saved
 # under a label. When a listing that matches is approved, its owner gets a push
-# (SavedSearches::Notify), at most one per search per PUSH_GAP; matches within the gap are batched.
+# (SavedSearches::Notify), at most one per search per MarketSettings.saved_search_push_gap; matches within the gap are batched.
 #
 # `category` is the real estate parent or a sub-type; `filters` the other filters, stored normalized.
 # new_matches_count counts the market's matches approved since the user last opened it.
 class SavedSearch < ApplicationRecord
-  MAX_PER_USER = Listing::CONFIG.max_saved_searches
-  PUSH_GAP = Listing::CONFIG.saved_search_push_gap_minutes.minutes
-
   belongs_to :user, inverse_of: :saved_searches
   belongs_to :category, class_name: "ListingCategory"
 

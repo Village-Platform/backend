@@ -53,13 +53,18 @@ module Admin
                         confirm: "نقل المستخدمين المحددين إلى المحذوفات؟") ]
         end
       when :listings
+        if deleted
+          return [ (bulk_button("استعادة المحدد", bulk_restore_admin_listings_path, :restore, method: :patch,
+                                confirm: "استعادة الإعلانات المحددة؟") if super_admin) ].compact
+        end
+
         [ bulk_button("نشر المحدد", bulk_approve_admin_listings_path, :check, method: :patch,
                       confirm: "نشر الإعلانات المحددة في السوق؟"),
           bulk_button("حذف المحدد", bulk_destroy_admin_listings_path, :trash, method: :delete, danger: true,
                       confirm: "حذف الإعلانات المحددة من السوق نهائيًا؟") ]
       when :wanted_requests
         [ bulk_button("نشر المحدد", bulk_approve_admin_wanted_requests_path, :check, method: :patch,
-                      confirm: "نشر الطلبات المحددة في «مطلوب»؟"),
+                      confirm: "نشر الطلبات المحددة في «طلبات الشراء والإيجار»؟"),
           bulk_button("حذف المحدد", bulk_destroy_admin_wanted_requests_path, :trash, method: :delete, danger: true,
                       confirm: "حذف الطلبات المحددة نهائيًا؟") ]
       when :devices
@@ -77,6 +82,18 @@ module Admin
                       confirm: "تعطيل التصنيفات المحددة؟"),
           bulk_button("حذف المحدد", bulk_destroy_admin_categories_path, :trash, method: :delete, danger: true,
                       confirm: "حذف التصنيفات المحددة؟") ]
+      when :listing_categories
+        return [] unless super_admin
+
+        [ bulk_button("إظهار المحدد", bulk_activate_admin_listing_categories_path, :check, method: :patch,
+                      confirm: "إظهار الأقسام المحددة في التطبيق؟"),
+          bulk_button("إخفاء المحدد", bulk_deactivate_admin_listing_categories_path, :close, method: :patch,
+                      confirm: "إخفاء الأقسام المحددة من التطبيق؟"),
+          bulk_button("حذف المحدد", bulk_destroy_admin_listing_categories_path, :trash, method: :delete, danger: true,
+                      confirm: "حذف الأقسام المحددة؟ أقسام العقارات والأقسام التي فيها إعلانات لا تُحذف.") ]
+      when :listing_reports
+        [ (bulk_button("تجاهل المحدد", bulk_destroy_admin_listing_reports_path, :trash, method: :delete, danger: true,
+                       confirm: "تجاهل البلاغات المحددة وحذفها؟") if super_admin) ]
       when :feature_flags
         return [] unless super_admin
 

@@ -1,6 +1,6 @@
 module WantedRequests
   # A reviewer's decision on a wanted request, from the API and the dashboard alike, as for
-  # listings (Listings::Review): approve shows it for WantedRequest::DURATION, reject sends the
+  # listings (Listings::Review): approve shows it for MarketSettings.wanted_request_days, reject sends the
   # reason to the requester, remove deletes it. The requester is told after the commit.
   class Review
     PRESET_REASONS = [ "الطلب مش واضح", "مش في قسم العقارات", "معلومات المساحة أو السعر غير منطقية", "إعلان وهمي" ].freeze
@@ -16,11 +16,11 @@ module WantedRequests
 
     def approve
       now = Time.current
-      decide(:active, rejection_reason: nil, approved_at: now, expires_at: now + WantedRequest::DURATION) do
+      decide(:active, rejection_reason: nil, approved_at: now, expires_at: now + MarketSettings.wanted_request_duration) do
         raise Submissions::ReviewError, "Wanted request is not waiting for review" unless @request.pending? || @request.rejected?
       end
       announce("approved")
-      notify_owner(:wanted_request_approved)
+      notify_owner(:wanted_request_approved, days: ArabicText.digits(MarketSettings.wanted_request_days))
     end
 
     def reject(reason)
