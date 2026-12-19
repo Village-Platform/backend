@@ -1,0 +1,56 @@
+<%= page_header "مطلوب", subtitle: "#{@meta[:total]} طلب — ناس بتدوّر على عقار" %>
+
+<div class="flex flex-col gap-3 mb-4">
+  <div class="flex flex-wrap gap-2 items-center justify-between">
+    <%= filter_tabs :status, enum_options(WantedRequest, :status) %>
+    <% if params[:status].present? || params[:q].present? %>
+      <%= link_to "إلغاء الفلاتر", admin_wanted_requests_path, class: "btn btn-ghost btn-sm text-xs" %>
+    <% end %>
+  </div>
+  <%= form_with url: admin_wanted_requests_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
+    <%= f.hidden_field :status, value: params[:status] if params[:status].present? %>
+    <%= f.search_field :q, value: params[:q], placeholder: "عنوان الطلب", class: "w-56", "aria-label": "بحث" %>
+    <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "بحث" do %><%= icon(:search, size: 16) %><% end %>
+  <% end %>
+</div>
+
+<% if @requests.any? %>
+  <%= model_bulk_bar(:wanted_requests, "wanted-requests-bulk") %>
+<% end %>
+
+<div class="tbl">
+  <% if @requests.any? %>
+    <table>
+      <thead>
+        <tr><th class="w-8"><%= bulk_check_all("wanted-requests-bulk") %></th><th>الطلب</th><th>النوع</th><th>صاحب الطلب</th><th>الحالة</th><th>إجراءات</th></tr>
+      </thead>
+      <tbody>
+        <% @requests.each do |request| %>
+          <tr>
+            <td><%= bulk_check(request, "wanted-requests-bulk", label: request.title) %></td>
+            <td>
+              <%= link_to request.title, admin_wanted_request_path(request), class: "cell-main" %>
+              <span class="cell-sub"><%= fmt_time(request.created_at) %></span>
+            </td>
+            <td><%= request.category.name %> — <%= enum_label(WantedRequest, :deal_type, request.deal_type) %></td>
+            <td><%= request.owner.name %></td>
+            <td><%= enum_badge(WantedRequest, :status, request.status) %></td>
+            <td class="actions">
+              <%= row_actions do %>
+                <%= row_link "عرض", admin_wanted_request_path(request), :eye %>
+                <% if request.pending? || request.rejected? %>
+                  <%= row_button "نشر", approve_admin_wanted_request_path(request), :check, method: :patch %>
+                <% end %>
+                <%= row_button "حذف", admin_wanted_request_path(request), :trash, method: :delete, danger: true,
+                      confirm: "حذف الطلب نهائياً؟" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <%= empty_state("لا توجد طلبات") %>
+  <% end %>
+</div>
+<%= render "admin/shared/pagination", pagy: @pagy %>

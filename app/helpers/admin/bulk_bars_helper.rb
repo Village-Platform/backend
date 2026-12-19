@@ -57,6 +57,11 @@ module Admin
                       confirm: "نشر الإعلانات المحددة في السوق؟"),
           bulk_button("حذف المحدد", bulk_destroy_admin_listings_path, :trash, method: :delete, danger: true,
                       confirm: "حذف الإعلانات المحددة من السوق نهائيًا؟") ]
+      when :wanted_requests
+        [ bulk_button("نشر المحدد", bulk_approve_admin_wanted_requests_path, :check, method: :patch,
+                      confirm: "نشر الطلبات المحددة في «مطلوب»؟"),
+          bulk_button("حذف المحدد", bulk_destroy_admin_wanted_requests_path, :trash, method: :delete, danger: true,
+                      confirm: "حذف الطلبات المحددة نهائيًا؟") ]
       when :devices
         [ (bulk_button("حذف المحدد", bulk_destroy_admin_devices_path, :trash, method: :delete, danger: true,
                        confirm: "حذف الأجهزة المحددة؟") if super_admin) ]

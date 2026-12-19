@@ -236,6 +236,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.index ["active", "position"], name: "index_home_banners_on_active_and_position"
   end
 
+  create_table "listing_attribute_definitions", force: :cascade do |t|
+    t.bigint "category_id", null: false
+    t.string "key", null: false
+    t.string "value_type", null: false
+    t.string "label_ar", null: false
+    t.string "unit"
+    t.jsonb "options", default: [], null: false
+    t.boolean "required", default: false, null: false
+    t.integer "sort_order", default: 0, null: false
+    t.decimal "min_value", precision: 14, scale: 2
+    t.decimal "max_value", precision: 14, scale: 2
+    t.boolean "integer_only", default: true, null: false
+    t.integer "deal_type"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id", "key"], name: "index_listing_attribute_definitions_on_category_id_and_key", unique: true
+    t.check_constraint "value_type::text = ANY (ARRAY['number'::character varying, 'enum'::character varying, 'multi_enum'::character varying, 'text'::character varying, 'bool'::character varying]::text[])", name: "listing_attribute_definitions_value_type"
+  end
+
   create_table "listing_categories", force: :cascade do |t|
     t.string "name", null: false
     t.string "icon"
@@ -243,8 +262,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "parent_id"
+    t.string "key"
     t.index ["active", "position"], name: "index_listing_categories_on_active_and_position"
+    t.index ["key"], name: "index_listing_categories_on_key", unique: true, where: "(key IS NOT NULL)"
     t.index ["name"], name: "index_listing_categories_on_name", unique: true
+    t.index ["parent_id"], name: "index_listing_categories_on_parent_id"
   end
 
   create_table "listing_images", force: :cascade do |t|
@@ -272,7 +295,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.text "description"
     t.integer "price"
     t.integer "price_type", null: false
-    t.integer "condition", null: false
+    t.integer "condition"
     t.string "location_note"
     t.integer "status", default: 0, null: false
     t.text "rejection_reason"
@@ -286,7 +309,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.datetime "updated_at", null: false
     t.datetime "flagged_at"
     t.string "flag_reason"
+    t.integer "deal_type"
+    t.integer "rent_period"
+    t.integer "advertiser_type"
+    t.integer "price_unit"
+    t.boolean "is_inspected", default: false, null: false
+    t.string "location_area"
+    t.jsonb "specs", default: {}, null: false
+    t.decimal "area_m2", precision: 14, scale: 2
+    t.bigint "total_price"
+    t.datetime "rented_at"
+    t.datetime "first_approved_at"
     t.index "translate(lower((((COALESCE(title, ''::character varying))::text || ' '::text) || COALESCE(description, ''::text))), 'أإآٱةىًٌٍَُِّْـ'::text, 'ااااهي'::text) gin_trgm_ops", name: "index_listings_on_search_text_trigram", using: :gin
+    t.index ["category_id", "total_price"], name: "index_listings_active_on_category_and_total_price", where: "(status = 1)"
     t.index ["category_id"], name: "index_listings_on_category_id"
     t.index ["expires_at"], name: "index_listings_active_on_expires_at", where: "(status = 1)"
     t.index ["owner_id", "status"], name: "index_listings_on_owner_id_and_status"
@@ -353,6 +388,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.datetime "updated_at", null: false
     t.index ["code_digest"], name: "index_recovery_codes_on_code_digest", unique: true
     t.index ["user_id"], name: "index_recovery_codes_on_user_id"
+  end
+
+  create_table "saved_searches", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "category_id", null: false
+    t.string "label", null: false
+    t.jsonb "filters", default: {}, null: false
+    t.boolean "is_enabled", default: true, null: false
+    t.datetime "last_opened_at"
+    t.datetime "last_notified_at"
+    t.datetime "pending_since"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_saved_searches_enabled_on_category_id", where: "is_enabled"
+    t.index ["category_id"], name: "index_saved_searches_on_category_id"
+    t.index ["user_id", "created_at"], name: "index_saved_searches_on_user_id_and_created_at"
   end
 
   create_table "solid_queue_batch_executions", force: :cascade do |t|
@@ -567,6 +618,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.index ["role"], name: "index_users_on_role"
   end
 
+  create_table "wanted_requests", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.bigint "category_id", null: false
+    t.integer "deal_type", null: false
+    t.string "title", null: false
+    t.text "details"
+    t.bigint "budget_max"
+    t.decimal "area_min_m2", precision: 14, scale: 2
+    t.decimal "area_max_m2", precision: 14, scale: 2
+    t.jsonb "specs", default: {}, null: false
+    t.integer "status", default: 0, null: false
+    t.text "rejection_reason"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "approved_at"
+    t.datetime "expires_at"
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_wanted_requests_on_category_id"
+    t.index ["expires_at"], name: "index_wanted_requests_active_on_expires_at", where: "(status = 1)"
+    t.index ["owner_id", "status"], name: "index_wanted_requests_on_owner_id_and_status"
+    t.index ["status", "category_id", "created_at"], name: "index_wanted_requests_on_status_and_category_id_and_created_at"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "articles", "topics", column: "notify_topic_id", on_delete: :nullify
@@ -582,6 +658,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
   add_foreign_key "firms", "categories"
   add_foreign_key "firms", "users", column: "owner_id"
   add_foreign_key "firms", "users", column: "reviewed_by_id"
+  add_foreign_key "listing_attribute_definitions", "listing_categories", column: "category_id", on_delete: :cascade
+  add_foreign_key "listing_categories", "listing_categories", column: "parent_id"
   add_foreign_key "listing_images", "listings", on_delete: :cascade
   add_foreign_key "listing_reports", "listings", on_delete: :cascade
   add_foreign_key "listing_reports", "users", column: "reporter_id"
@@ -595,6 +673,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
   add_foreign_key "notifications", "users"
   add_foreign_key "reactions", "users", on_delete: :cascade
   add_foreign_key "recovery_codes", "users", on_delete: :cascade
+  add_foreign_key "saved_searches", "listing_categories", column: "category_id"
+  add_foreign_key "saved_searches", "users", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
@@ -607,4 +687,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
   add_foreign_key "topic_subscriptions", "topics"
   add_foreign_key "topic_subscriptions", "users"
   add_foreign_key "totp_credentials", "users", on_delete: :cascade
+  add_foreign_key "wanted_requests", "listing_categories", column: "category_id"
+  add_foreign_key "wanted_requests", "users", column: "owner_id"
+  add_foreign_key "wanted_requests", "users", column: "reviewed_by_id"
 end

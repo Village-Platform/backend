@@ -40,13 +40,18 @@ RSpec.describe "Admin dashboard", type: :request do
     expect(Nokogiri::HTML(response.body).css(".chart")).to be_empty
   end
 
-  it "queues pending firms and articles" do
+  it "queues pending firms, articles, listings and wanted requests" do
     create(:firm, status: :pending)
+    create(:listing)
+    create(:listing, :flat)
     get "/admin"
     rows = Nokogiri::HTML(response.body).css(".todo-row")
     expect(rows.map { |row| row["href"] }).to contain_exactly(admin_firms_path(status: "pending"),
-                                                              admin_articles_path(review_status: "pending"))
+                                                              admin_articles_path(review_status: "pending"),
+                                                              admin_listings_path(status: "pending"),
+                                                              admin_wanted_requests_path(status: "pending"))
     expect(rows.first.at_css(".count").text).to eq("1")
+    expect(rows.find { _1["href"] == admin_listings_path(status: "pending") }.at_css(".count").text).to eq("2")
   end
 
   it "lists recent activity newest first" do

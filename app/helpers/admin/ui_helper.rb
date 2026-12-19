@@ -59,6 +59,7 @@ module Admin
     # commas like every other figure on the dashboard (the chart prints 2,450).
     # Marketplace prices are whole pounds.
     def listing_price(listing)
+      return listing.price_text if listing.real_estate? # per unit and total, in Arabic
       return enum_label(Listing, :price_type, "free") if listing.price_free?
 
       price = "#{number_with_delimiter(listing.price, delimiter: ",")} ج.م"
@@ -115,7 +116,7 @@ module Admin
 
     # Firms, articles and marketplace listings waiting for a reviewer: the sidebar badge and the topbar bell.
     def pending_reviews_count
-      @pending_reviews_count ||= Firm.pending.count + Article.pending.count + Listing.pending.count
+      @pending_reviews_count ||= Firm.pending.count + Article.pending.count + Listing.pending.count + WantedRequest.pending.count
     end
 
     # Sidebar sections are a caption above their links; this keeps that markup in one place.
@@ -197,7 +198,7 @@ module Admin
     # link on the page to another domain — the operator lands on a genuine page and the first
     # thing they click takes them off-site — and a `?controller=`/`?action=` pair reroutes
     # them or raises UrlGenerationError.
-    FILTER_KEYS = %i[ q status role kind category_id deleted page per_page ].freeze
+    FILTER_KEYS = %i[ q status role kind category_id section deal_type deleted page per_page ].freeze
 
     # Soft-deleted records stay listable, so they need a visible marker.
     def deleted_badge(record)

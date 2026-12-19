@@ -14,16 +14,16 @@ module Home
 
     module_function
 
-    def call(user:)
-      { user: user && user_section(user) }.merge(shared)
+    def call(user:, real_estate: true)
+      { user: user && user_section(user) }.merge(shared(real_estate:))
     end
 
-    def shared
-      Rails.cache.fetch(CACHE_KEY, expires_in: CACHE_TTL) do
+    def shared(real_estate: true)
+      Rails.cache.fetch([ CACHE_KEY, real_estate ? "with_real_estate" : "without_real_estate" ], expires_in: CACHE_TTL) do
         {
           categories: categories,
           latest_news: latest_news,
-          new_in_market: new_in_market,
+          new_in_market: new_in_market(real_estate:),
           featured_businesses: featured_businesses,
           emergency_numbers: emergency_numbers
         }.as_json
@@ -71,8 +71,9 @@ module Home
       }
     end
 
-    def new_in_market
-      Listing.visible.latest_first.includes(images: { file_attachment: :blob }).limit(MARKET_ITEMS).map do |listing|
+    def new_in_market(real_estate: true)
+      scope = real_estate ? Listing.visible : Listing.visible.without_real_estate
+      scope.latest_first.includes(*Listing::SERIALIZER_INCLUDES).limit(MARKET_ITEMS).map do |listing|
         cover = listing.images.first
         {
           id: listing.id,
@@ -81,7 +82,9 @@ module Home
           price: listing.price,
           price_type: listing.price_type,
           price_text: listing.price_text,
-          created_at: listing.created_at
+          created_at: listing.created_at,
+          # Real estate only: price is then per unit, and price_text the one to show.
+          deal_type: listing.deal_type
         }
       end
     end

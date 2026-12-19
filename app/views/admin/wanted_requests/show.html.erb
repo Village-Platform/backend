@@ -1,0 +1,50 @@
+<%= page_header @request.title, subtitle: "مطلوب — #{@request.category.name}" do %>
+  <%= enum_badge(WantedRequest, :status, @request.status) %>
+  <% if @request.pending? || @request.rejected? %>
+    <%= button_to approve_admin_wanted_request_path(@request), method: :patch, class: "btn" do %><%= icon(:check, size: 16) %> نشر الطلب<% end %>
+  <% end %>
+  <%= button_to admin_wanted_request_path(@request), method: :delete, class: "btn btn-danger",
+        form: { data: { confirm: "حذف الطلب نهائياً؟", confirm_tone: "danger" } } do %>
+    <%= icon(:trash, size: 16) %> حذف
+  <% end %>
+<% end %>
+
+<% if @request.pending? || @request.active? %>
+  <section class="card mb-4">
+    <div class="card-header"><h2><%= @request.pending? ? "مراجعة الطلب" : "إيقاف الطلب" %></h2></div>
+    <p><small>النشر يُظهر الطلب في «مطلوب» لمدة <%= WantedRequest::DURATION.in_days.to_i %> يوماً ويرسل إشعاراً لصاحبه.</small></p>
+    <%= form_with url: reject_admin_wanted_request_path(@request), method: :patch, data: { confirm: "رفض هذا الطلب؟" } do |f| %>
+      <div class="field">
+        <%= f.label :preset, "سبب الرفض" %>
+        <%= f.select :preset, WantedRequests::Review::PRESET_REASONS, { include_blank: "أخرى (اكتب السبب)" } %>
+      </div>
+      <div class="field">
+        <%= f.label :reason, "تفاصيل" %>
+        <%= f.text_area :reason, rows: 2, placeholder: "اختياري مع سبب جاهز، ومطلوب مع «أخرى»" %>
+      </div>
+      <%= button_tag type: "submit", class: "btn btn-danger" do %><%= icon(:close) %> رفض الطلب<% end %>
+    <% end %>
+  </section>
+<% end %>
+
+<%= record_tabs do |t| %>
+  <% t.tab :details, "التفاصيل" do %>
+    <section class="card">
+      <dl class="details">
+        <dt>رقم الطلب</dt><dd class="ltr">#<%= @request.id %></dd>
+        <dt>النوع</dt><dd><%= @request.category.name %> — <%= enum_label(WantedRequest, :deal_type, @request.deal_type) %></dd>
+        <dt>اللي بيدوّر عليه</dt><dd><%= @request.facts.join(" · ").presence || "—" %></dd>
+        <dt>التفاصيل</dt><dd><%= simple_format(@request.details.presence || "—") %></dd>
+        <dt>صاحب الطلب</dt>
+        <dd><%= @request.owner.name %> — <span class="ltr"><%= @request.owner.phone %></span></dd>
+        <% if @request.rejection_reason.present? %>
+          <dt>سبب الرفض</dt><dd class="text-bad"><%= @request.rejection_reason %></dd>
+        <% end %>
+        <% if @request.expires_at %><dt>ينتهي في</dt><dd><%= fmt_time(@request.expires_at) %></dd><% end %>
+        <dt>تاريخ الإضافة</dt><dd><%= fmt_time(@request.created_at) %></dd>
+      </dl>
+    </section>
+  <% end %>
+  <% t.record :owner, "صاحب الطلب", @request.owner %>
+  <% t.record :reviewer, "المراجِع", @request.reviewed_by, empty: "لم يراجعه أحد بعد" %>
+<% end %>

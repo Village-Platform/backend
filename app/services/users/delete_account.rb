@@ -2,7 +2,7 @@ module Users
   # Deletes a user's account at their request (Google Play account-deletion policy).
   #
   # The users row is kept as an anonymised tombstone: other rows (articles, reviews) still point at
-  # it. Everything personal is removed: firms, marketplace listings and favorites, notifications, the profile picture,
+  # it. Everything personal is removed: firms, marketplace listings, wanted requests, saved searches and favorites, notifications, the profile picture,
   # and the user's own name / phone / email / password. Their phones become guests and leave the user's push topics.
   # Authentication refuses any user with `deleted_at` set.
   class DeleteAccount
@@ -23,6 +23,9 @@ module Users
         @user.firms.with_deleted.find_each(&:destroy_fully!)
         # Listings too: their details show the seller's phone. Their photos go with them.
         @user.listings.with_deleted.find_each(&:destroy_fully!)
+        # Wanted requests hold the user's own words and hand out their phone.
+        WantedRequest.where(owner: @user).delete_all
+        SavedSearch.where(user: @user).delete_all
         @user.favorites.delete_all
         @user.notifications.delete_all
         @user.devices.each { |device| Devices::Detach.call(device:) }

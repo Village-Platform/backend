@@ -8,6 +8,7 @@ module Admin
       @firms = Firm.pending.includes(:category, :owner).order(:created_at).limit(50)
       @articles = Article.pending.includes(:author).order(:created_at).limit(50)
       @listings = Listing.pending.includes(:owner, :category).order(:created_at).limit(50)
+      @wanted_requests = WantedRequest.pending.includes(:owner, :category).order(:created_at).limit(50)
     end
   end
 end

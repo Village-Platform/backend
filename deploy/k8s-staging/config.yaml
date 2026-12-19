@@ -8,6 +8,8 @@ data:
   SEED_DEMO: "1"
   # Always DorfSys staging, never production's API (the app learns it from GET /api/v1/app_config).
   DORFSYS_API_URL: https://staging-api.dorfsys.com
+  # Real estate for every client, so debug builds before the version bump can test it.
+  MARKETPLACE_REAL_ESTATE_MIN_APP_VERSION: ""
   # Staging telemetry stays apart from production's in Grafana.
   OTEL_SERVICE_NAME: aghour-api-staging
   # SUPER_ADMIN_PASSWORD in ../k8s/config.yaml is public (this repo is): staging's village-env secret

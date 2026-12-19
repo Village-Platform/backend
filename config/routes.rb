@@ -85,6 +85,17 @@ Rails.application.routes.draw do
       member do
         patch :approve
         patch :reject
+        patch :inspection
+      end
+    end
+    resources :wanted_requests, only: %i[index show destroy] do
+      collection do
+        patch :bulk_approve
+        delete :bulk_destroy
+      end
+      member do
+        patch :approve
+        patch :reject
       end
     end
     resources :articles do
@@ -177,16 +188,30 @@ Rails.application.routes.draw do
           member do
             post :sold
             post :renew
+            post :rented
+            post :available
           end
+        end
+        resources :wanted_requests, only: :index, controller: "my_wanted_requests" do
+          post :close, on: :member
+        end
+        resources :saved_searches, only: %i[index create update destroy] do
+          post :open, on: :member
         end
         resources :favorites, only: :index, controller: "my_favorites" # listings (the first kind; kept as is)
         get "favorites/firms", to: "my_favorites#firms"
         get "favorites/articles", to: "my_favorites#articles"
       end
 
-      resources :listing_categories, only: :index
+      resources :listing_categories, only: :index do
+        get :attributes, on: :member
+      end
       resources :listings, only: %i[index show create], concerns: :favoritable do
         resource :report, only: :create, controller: "listing_reports"
+      end
+      # مطلوب: what residents are looking for. contact = "عندي اللي بيدوّر عليه".
+      resources :wanted_requests, only: %i[index show create] do
+        get :contact, on: :member
       end
       # Public profiles (UsersController#show); 404 for users with nothing public.
       resources :users, only: :show
@@ -228,6 +253,13 @@ Rails.application.routes.draw do
 
       namespace :admin do
         resources :listings, only: %i[index show destroy] do
+          member do
+            patch :approve
+            patch :reject
+            patch :inspection
+          end
+        end
+        resources :wanted_requests, only: %i[index show] do
           member do
             patch :approve
             patch :reject

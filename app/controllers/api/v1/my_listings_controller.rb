@@ -2,12 +2,13 @@ module Api
   module V1
     class MyListingsController < BaseController
       include ImageUploadParam
+      include ListingAttributesParam
 
       before_action :authenticate_user!
       before_action :set_listing, except: :index
 
       def index
-        scope = current_user.listings.includes(:category, images: { file_attachment: :blob }).latest_first
+        scope = current_user.listings.includes(*Listing::SERIALIZER_INCLUDES).latest_first
         scope = scope.where(status: statuses) if params[:status].present?
 
         records, meta = paginate(scope)
@@ -16,7 +17,7 @@ module Api
 
       def update
         authorize @listing
-        Listings::Update.call(listing: @listing, attributes: listing_attributes,
+        Listings::Update.call(listing: @listing, attributes: listing_attributes, specs: listing_attributes_param,
                               images: image_upload_list(:images, ids: true, strip_metadata: true))
         render_record(@listing.reload, ListingSerializer, user: current_user)
       end
@@ -30,6 +31,20 @@ module Api
       def renew
         authorize @listing, :update?
         Listings::Renew.call(listing: @listing)
+        render_record(@listing, ListingSerializer, user: current_user)
+      end
+
+      # POST /me/listings/:id/rented: a rent listing closed as rented (اتأجر).
+      def rented
+        authorize @listing, :update?
+        Listings::MarkRented.call(listing: @listing)
+        render_record(@listing, ListingSerializer, user: current_user)
+      end
+
+      # POST /me/listings/:id/available: back on the market (متاحة تاني), without review.
+      def available
+        authorize @listing, :update?
+        Listings::MarkAvailable.call(listing: @listing)
         render_record(@listing, ListingSerializer, user: current_user)
       end
 

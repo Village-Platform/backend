@@ -3,10 +3,10 @@ module Notifications
   # "screen" to a route and open the inbox for any screen they do not know, which is what keeps old
   # app versions safe when a screen is added here (add it, then ship an app that handles it).
   class Destination
-    SCREENS = %w[ none article firm category my_listing food_order ].freeze
-    # my_listing opens the recipient's own record, and food_order a DorfSys order by its tracking
-    # token: system notifications only.
-    ADMIN_SCREENS = (SCREENS - %w[ my_listing food_order ]).freeze
+    SCREENS = %w[ none article firm category my_listing food_order my_wanted_request saved_search ].freeze
+    # my_listing, my_wanted_request and saved_search open the recipient's own record, and food_order
+    # a DorfSys order by its tracking token: system notifications only.
+    ADMIN_SCREENS = (SCREENS - %w[ my_listing food_order my_wanted_request saved_search ]).freeze
 
     attr_reader :screen, :id
 
@@ -38,6 +38,8 @@ module Notifications
       when "firm" then Firm.visible.find_by(id:)
       when "category" then Category.find_by(id:)
       when "my_listing" then Listing.find_by(id:)
+      when "my_wanted_request" then WantedRequest.find_by(id:)
+      when "saved_search" then SavedSearch.find_by(id:)
       when "food_order" then id # the order lives in DorfSys; the app reads it from there
       end
     end
@@ -57,6 +59,7 @@ module Notifications
       when "firm" then routes.admin_firm_path(id)
       when "category" then routes.admin_category_path(id)
       when "my_listing" then routes.admin_listing_path(id)
+      when "my_wanted_request" then routes.admin_wanted_request_path(id)
       else routes.admin_root_path
       end
     end

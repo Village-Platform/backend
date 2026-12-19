@@ -1,6 +1,13 @@
 <%= page_header "سوق أجهور", subtitle: "#{@meta[:total]} إعلان" %>
 
 <div class="flex flex-col gap-3 mb-4">
+  <%= filter_tabs :section, [ [ "عقارات وأراضي", "real_estate" ], [ "باقي السوق", "market" ] ] %>
+  <% if params[:section] == "real_estate" %>
+    <div class="flex flex-wrap gap-2 items-center">
+      <%= filter_tabs :category_id, @real_estate_types.map { [ _1.name, _1.id.to_s ] }, all_label: "كل الأنواع" %>
+      <%= filter_tabs :deal_type, enum_options(Listing, :deal_type), all_label: "بيع وإيجار" %>
+    </div>
+  <% end %>
   <div class="flex flex-wrap gap-2 items-center justify-between">
     <%= filter_tabs :status, enum_options(Listing, :status) %>
     <div class="flex gap-2 items-center">
@@ -8,7 +15,7 @@
             class: [ "tab", ("tab-on" if params[:flagged].present?) ] do %>
         <span>مُعلَّمة للمراجعة</span>
       <% end %>
-      <% if params[:status].present? || params[:q].present? || params[:flagged].present? %>
+      <% if %i[ status q flagged section category_id deal_type ].any? { params[_1].present? } %>
         <%= link_to "إلغاء الفلاتر", admin_listings_path, class: "btn btn-ghost btn-sm text-xs" %>
       <% end %>
     </div>
@@ -17,6 +24,9 @@
   <%= form_with url: admin_listings_path, method: :get, class: "flex flex-wrap gap-2 items-center" do |f| %>
     <%= f.hidden_field :status, value: params[:status] if params[:status].present? %>
     <%= f.hidden_field :flagged, value: params[:flagged] if params[:flagged].present? %>
+    <% %i[ section category_id deal_type ].each do |key| %>
+      <%= f.hidden_field key, value: params[key] if params[key].present? %>
+    <% end %>
     <%= f.search_field :q, value: params[:q], placeholder: "عنوان أو وصف الإعلان", class: "w-56", "aria-label": "بحث" %>
     <%= button_tag type: "submit", class: "btn btn-ghost", name: nil, title: "بحث" do %><%= icon(:search, size: 16) %><% end %>
   <% end %>
@@ -48,7 +58,17 @@
                 </div>
               </div>
             </td>
-            <td><%= listing.category.name %></td>
+            <td>
+              <% if listing.real_estate? %>
+                <span class="cell-main"><%= listing.category.name %></span>
+                <span class="cell-sub">
+                  <%= listing.category.parent&.name %><% if listing.deal_type %> · <%= enum_label(Listing, :deal_type, listing.deal_type) %><% end %>
+                </span>
+                <% if listing.is_inspected %><%= badge("تمت المعاينة", "green") %><% end %>
+              <% else %>
+                <%= listing.category.name %>
+              <% end %>
+            </td>
             <td><%= listing_price(listing) %></td>
             <td><%= listing.owner.name %></td>
             <td><%= @report_counts.fetch(listing.id, 0) %></td>
