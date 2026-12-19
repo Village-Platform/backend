@@ -10,10 +10,6 @@ module Api
       def feature_context
         @feature_context ||= FeatureFlags::Context.from_request(request, current_user)
       end
-
-      def real_estate_enabled?
-        RealEstate.supported?(feature_context)
-      end
     end
   end
 end

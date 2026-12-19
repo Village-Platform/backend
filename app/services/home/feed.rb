@@ -3,7 +3,7 @@ module Home
   # every caller, so they are built once and cached for CACHE_TTL; only `user` is per request.
   # Each section is one or two queries with its associations preloaded.
   module Feed
-    CACHE_KEY = "home/feed/v2".freeze
+    CACHE_KEY = "home/feed/v3".freeze
     CACHE_TTL = 60.seconds
     NEWS_ITEMS = 2
     MARKET_ITEMS = 6
@@ -14,16 +14,16 @@ module Home
 
     module_function
 
-    def call(user:, real_estate: true)
-      { user: user && user_section(user) }.merge(shared(real_estate:))
+    def call(user:)
+      { user: user && user_section(user) }.merge(shared)
     end
 
-    def shared(real_estate: true)
-      Rails.cache.fetch([ CACHE_KEY, real_estate ? "with_real_estate" : "without_real_estate" ], expires_in: CACHE_TTL) do
+    def shared
+      Rails.cache.fetch(CACHE_KEY, expires_in: CACHE_TTL) do
         {
           categories: categories,
           latest_news: latest_news,
-          new_in_market: new_in_market(real_estate:),
+          new_in_market: new_in_market,
           featured_businesses: featured_businesses,
           emergency_numbers: emergency_numbers
         }.as_json
@@ -71,9 +71,8 @@ module Home
       }
     end
 
-    def new_in_market(real_estate: true)
-      scope = real_estate ? Listing.visible : Listing.visible.without_real_estate
-      scope.latest_first.includes(*Listing::SERIALIZER_INCLUDES).limit(MARKET_ITEMS).map do |listing|
+    def new_in_market
+      Listing.visible.latest_first.includes(*Listing::SERIALIZER_INCLUDES).limit(MARKET_ITEMS).map do |listing|
         cover = listing.images.first
         {
           id: listing.id,

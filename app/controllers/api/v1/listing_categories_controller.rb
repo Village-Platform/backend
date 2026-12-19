@@ -4,7 +4,6 @@ module Api
       # Top-level categories; one with sub-types (عقارات وأراضي) lists them in `sub_types`.
       def index
         scope = ListingCategory.active.roots.ordered.includes(:children)
-        scope = scope.where.not(id: ListingCategory.real_estate.select(:id)) unless real_estate_enabled?
         records, meta = paginate(scope, per_page: Pagination::MAX_PER_PAGE)
         render_collection(records, meta, ListingCategorySerializer)
       end

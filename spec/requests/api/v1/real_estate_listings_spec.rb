@@ -353,58 +353,34 @@ RSpec.describe "Real estate listings", type: :request do
     end
   end
 
-  describe "older apps" do
-    let(:old_app) { auth_headers(owner).merge("X-App-Version" => "10.0.3", "X-Platform" => "android") }
-    let(:new_app) { auth_headers(owner).merge("X-App-Version" => "10.1.0", "X-Platform" => "android") }
+  describe "every client, whatever its version" do
     let!(:flat) { create(:listing, :flat, :active) }
     let!(:phone) { create(:listing, :active) }
 
-    around do |example|
-      config = Rails.configuration.x.marketplace
-      config.real_estate_min_app_version = "10.1.0"
-      example.run
-    ensure
-      config.real_estate_min_app_version = ""
-    end
+    [
+      { "X-App-Version" => "10.0.3", "X-Platform" => "android" },
+      { "X-App-Version" => "10.1.0", "X-Platform" => "android" },
+      { "X-App-Version" => "1.0.0", "X-Platform" => "web" },
+      { "X-Platform" => "ios" },
+      {}
+    ].each do |client|
+      it "gets real estate and every other category (#{client.presence || 'no headers'})" do
+        headers = auth_headers(owner).merge(client)
 
-    it "leaves real estate out of their market, categories and home feed" do
-      get "/api/v1/listings", headers: old_app
-      expect(json["data"].map { _1["id"] }).to eq([ phone.id ])
-
-      get "/api/v1/listing_categories", headers: old_app
-      expect(json["data"].map { _1["key"] }).not_to include("real_estate")
-
-      get "/api/v1/home", headers: old_app
-      expect(json.dig("data", "new_in_market").map { _1["id"] }).to eq([ phone.id ])
-    end
-
-    it "shows it to the PWA, on any device" do
-      %w[web ios].each do |platform|
-        get "/api/v1/listings", headers: auth_headers(owner).merge("X-App-Version" => "1.0.0", "X-Platform" => platform)
+        get "/api/v1/listings", headers: headers
         expect(json["data"].map { _1["id"] }).to contain_exactly(flat.id, phone.id)
 
-        get "/api/v1/listing_categories", headers: auth_headers(owner).merge("X-Platform" => platform)
-        expect(json["data"].map { _1["key"] }).to include("real_estate")
+        get "/api/v1/listing_categories", headers: headers
+        roots = json["data"]
+        expect(roots.size).to eq(ListingCategory.active.roots.count)
+        expect(roots.map { _1["key"] }).to include("real_estate")
+        expect(roots.find { _1["key"] == "real_estate" }["sub_types"].map { _1["key"] }).to eq(%w[ flat house farm_land building_plot shop ])
+
+        get "/api/v1/home", headers: headers
+        market = json.dig("data", "new_in_market")
+        expect(market.map { _1["id"] }).to contain_exactly(flat.id, phone.id)
+        expect(market.find { _1["id"] == flat.id }).to include("deal_type" => "rent", "price_text" => flat.price_text)
       end
-    end
-
-    it "leaves it out for a client that names no platform" do
-      get "/api/v1/listings", headers: auth_headers(owner)
-      expect(json["data"].map { _1["id"] }).to eq([ phone.id ])
-    end
-
-    it "shows it to apps that read the price unit" do
-      get "/api/v1/listings", headers: new_app
-      expect(json["data"].map { _1["id"] }).to contain_exactly(flat.id, phone.id)
-
-      get "/api/v1/listing_categories", headers: new_app
-      expect(json["data"].map { _1["key"] }).to include("real_estate")
-
-      get "/api/v1/home", headers: new_app
-      market = json.dig("data", "new_in_market")
-      expect(market.map { _1["id"] }).to contain_exactly(flat.id, phone.id)
-      expect(market.find { _1["id"] == flat.id }).to include("deal_type" => "rent", "price_text" => flat.price_text)
-      expect(market.find { _1["id"] == phone.id }["deal_type"]).to be_nil
     end
   end
 

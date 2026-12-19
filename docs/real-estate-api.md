@@ -9,12 +9,9 @@ Paths are under `/api/v1`. Every call carries `Authorization: Bearer <token>`; *
 signed-in user's token (a guest token gets `401`). Errors are always
 `{ "error": { "code", "message", "details"? } }` with Arabic messages ready to show.
 
-Nothing existing is renamed or removed. Old Android versions never see real estate: their `price` is
-the price per unit here (m², قيراط, month), which they would show as the whole price. The market
-(`GET /listings`), `GET /listing_categories` and the home feed leave it out unless the client is the
-PWA (`X-Platform: web` or `ios`) or the Android app from `real_estate_min_app_version`
-(`config/marketplace.yml`, `10.1.0`; empty in development, test and staging) on, by `X-Platform` /
-`X-App-Version` (or the device's registration).
+Nothing existing is renamed or removed. Every client, on every app version and platform, gets real
+estate in the market (`GET /listings`), `GET /listing_categories` and the home feed. A client that
+does not read `price_text` / `price_unit` shows `price`, which is the price per unit here (m², قيراط, month).
 Posting straight into the section answers `422` with "اختار نوع العقار (شقة، بيت، أرض…)" on `category`.
 
 | Endpoint | Change |
